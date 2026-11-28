@@ -68,6 +68,13 @@ namespace FairyTales.Lessons.EditorTools
                 ti.maxTextureSize = 2048;
                 ti.npotScale = TextureImporterNPOTScale.None;
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                // Explicit on phones: left to the default, Android stored them as raw RGBA (6.3 MB a page).
+                foreach (var platform in new[] { "Android", "iPhone" })
+                    ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                    {
+                        name = platform, overridden = true, maxTextureSize = 2048,
+                        format = TextureImporterFormat.ASTC_5x5, compressionQuality = 100,
+                    });
                 ti.SaveAndReimport();
             }
         }
