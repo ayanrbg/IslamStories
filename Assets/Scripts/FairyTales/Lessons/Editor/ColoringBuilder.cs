@@ -66,7 +66,9 @@ namespace FairyTales.Lessons.EditorTools
                 ti.wrapMode = TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Trilinear;
                 ti.maxTextureSize = 2048;
-                ti.npotScale = TextureImporterNPOTScale.None;
+                // Power of two (1280×960 → 1024×1024; the page is drawn stretched back to 4:3): left NPOT
+                // with mipmaps, phones got it uncompressed — 6.3 MB a page.
+                ti.npotScale = TextureImporterNPOTScale.ToNearest;
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
                 // Explicit on phones: left to the default, Android stored them as raw RGBA (6.3 MB a page).
                 foreach (var platform in new[] { "Android", "iPhone" })
