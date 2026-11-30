@@ -176,6 +176,7 @@ namespace FairyTales.Lessons.EditorTools
             card.lines = Raw(pic, "Lines");
             card.title = AutoFit(Txt(face, "Мечеть", FontXB, 30, Pal.Ink, CardW / 2, CardH - 30, CardW - 40, 46), 20);
             s.cardTemplate = card;
+            s.home.transform.SetAsLastSibling();
         }
 
         private static RawImage Raw(Box p, string name)
@@ -242,7 +243,11 @@ namespace FairyTales.Lessons.EditorTools
             float tx(int col) => 76 + col * 150;
             var fill = Tool(panel, "Fill", Art("icon_bucket"), tx(0), top + 40);
             var crayon = Tool(panel, "Crayon", Art("icon_crayon"), tx(1), top + 40);
-            var undo = Tool(panel, "Undo", Art("icon_undo"), tx(2), top + 40);
+            var undo = Tool(panel, "Undo", Art("icon_undo"), tx(1), top + 40);
+            // One crayon does both (tap fills, drag draws): the tool switch only confused
+            // small children, so it stays in the prefab but hidden.
+            fill.button.gameObject.SetActive(false);
+            crayon.button.gameObject.SetActive(false);
             s.fillTool = fill.button; s.fillToolFace = fill.face;
             s.crayonTool = crayon.button; s.crayonToolFace = crayon.face;
             s.undo = undo.button;
@@ -262,6 +267,10 @@ namespace FairyTales.Lessons.EditorTools
                 else list.Add(sw);
             }
             s.swatches = list.ToArray();
+
+            // Back stays on top of everything: on a 4:3 tablet the picture and the trace pad
+            // reach the corner, and the later sibling would take the tap.
+            s.back.transform.SetAsLastSibling();
         }
 
         private static (Button button, Image face) Tool(Box p, string name, Sprite icon, float cx, float cy)

@@ -8,10 +8,15 @@ using UnityEngine.UI;
 namespace FairyTales.Lessons
 {
     /// <summary>
-    /// The picture being coloured. Two tools, and neither ever goes over a line:
+    /// The picture being coloured. Nothing ever goes over a line:
+    ///   • Auto (the default, the only one the screen offers) — a tap pours the colour into
+    ///     the area under the finger, a drag draws with the crayon. A small child never has
+    ///     to pick a tool first.
     ///   • Fill — a tap pours the colour into the area under the finger; it spreads from
     ///     the finger in a circle.
-    ///   • Crayon — the finger draws, but only inside the area where the stroke started.
+    ///   • Crayon — the finger draws, but only inside the area where the stroke started. A
+    ///     stroke that starts on a tiny detail (an eye, a line) moves to the area the finger
+    ///     heads into, so it doesn't get stuck painting a speck.
     /// The «magic» crayon gives each area its colour from the original drawing.
     ///
     /// The paint is a texture the size of the page under the line art (<see cref="lines"/>);
@@ -20,16 +25,17 @@ namespace FairyTales.Lessons
     /// </summary>
     public class ColoringCanvas : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
-        public enum Tool { Fill, Crayon }
+        public enum Tool { Fill, Crayon, Auto }
 
         public RawImage paint;
         public RawImage lines;
 
-        public Tool tool = Tool.Fill;
+        public Tool tool = Tool.Auto;
         public Color32 color = new(232, 69, 60, 255);
         /// <summary>Each area in its original colour instead of <see cref="color"/>.</summary>
         public bool magic;
-        public float crayonRadius = 26f;
+        /// <summary>Crayon radius in page pixels (a 1280-wide page): about a child's fingertip.</summary>
+        public float crayonRadius = 40f;
         /// <summary>Off when another screen owns the input (the lesson task «Обведи» shows the page only).</summary>
         public bool interactive = true;
 
@@ -64,6 +70,14 @@ namespace FairyTales.Lessons
         private int _strokeArea = -1;
         private Vector2 _last;
         private bool _strokeChanged;
+        // Where and when the finger came down, and how far it has gone since (page pixels):
+        // in Auto a short, still touch is a tap (fill), anything else a crayon stroke.
+        private Vector2 _down;
+        private float _downAt, _travel;
+        /// <summary>The stroke started on a speck and may still move to the area the finger heads into.</summary>
+        private bool _repick;
+
+        private const float TapTravel = 18f, TapSeconds = 0.45f, RepickTravel = 70f;
 
         private struct Step
         {
@@ -211,6 +225,15 @@ namespace FairyTales.Lessons
                 return;
             }
             _pointer = e.pointerId;
+            _down = p;
+            _downAt = Time.unscaledTime;
+            _travel = 0;
+            _repick = IsSpeck(area);
+            BeginStroke(area, p);
+        }
+
+        private void BeginStroke(int area, Vector2 p)
+        {
             _strokeArea = area;
             _strokeChanged = false;
             Remember(area);
@@ -222,6 +245,22 @@ namespace FairyTales.Lessons
         {
             if (e.pointerId != _pointer || _strokeArea < 0) return;
             if (!ToPixel(e, out var p, clamp: true)) return;
+            _travel += Vector2.Distance(_last, p);
+
+            // Started on a speck: the first real area the finger moves into takes the stroke.
+            if (_repick)
+            {
+                int here = AreaAt(p);
+                if (here > 0 && here != _strokeArea && !IsSpeck(here))
+                {
+                    _repick = false;
+                    RevertLast();
+                    BeginStroke(here, p);
+                    return;
+                }
+                if (_travel > RepickTravel) _repick = false;
+            }
+
             float step = Mathf.Max(2f, crayonRadius * 0.35f);
             float d = Vector2.Distance(_last, p);
             int n = Mathf.CeilToInt(d / step);
@@ -231,7 +270,39 @@ namespace FairyTales.Lessons
 
         public void OnPointerUp(PointerEventData e)
         {
-            if (e.pointerId == _pointer) EndStroke();
+            if (e.pointerId != _pointer) return;
+            bool tap = tool == Tool.Auto && _strokeArea >= 0 && _travel < TapTravel
+                       && Time.unscaledTime - _downAt < TapSeconds;
+            if (!tap)
+            {
+                EndStroke();
+                return;
+            }
+            // A tap: take the dab back and pour the colour into the area instead.
+            int area = AreaAt(_down);
+            RevertLast();
+            _pointer = int.MinValue;
+            _strokeArea = -1;
+            if (area > 0) StartFill(area, _down);
+        }
+
+        /// <summary>An area smaller than a fingertip dab: a line, an eye, a button.</summary>
+        private bool IsSpeck(int area)
+        {
+            if (_start == null || area + 1 >= _start.Length) return false;
+            float r = crayonRadius;
+            return _start[area + 1] - _start[area] < Mathf.PI * r * r * 1.5f;
+        }
+
+        /// <summary>Puts back the pixels the last step changed and forgets it (the stroke being replaced).</summary>
+        private void RevertLast()
+        {
+            if (_undo.Count == 0) return;
+            var s = _undo[^1];
+            int a = _start[s.area];
+            for (int j = 0; j < s.before.Length; j++) _px[_order[a + j]] = s.before[j];
+            DropLastUndo();
+            _upload = true;
         }
 
         private void EndStroke()

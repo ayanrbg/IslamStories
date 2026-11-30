@@ -558,7 +558,16 @@ namespace FairyTales.Lessons.EditorTools
         {
             Shadow(p, cx, cy, d * 0.8f, d * 0.8f, 0.12f, 8, a);
             var b = Circle(p, name, bg, cx, cy, d, a);
-            b.Go.AddComponent<UnityEngine.UI.Button>();
+            // The face takes taps (Image.raycastTarget is off by default in this kit, which
+            // left the corner home/back buttons dead), and an invisible pad around it makes
+            // the target bigger than the drawing: a small finger near the edge still counts.
+            var face = b.Go.GetComponent<Image>();
+            face.raycastTarget = true;
+            float hit = Mathf.Max(d + 48f, 150f);
+            var pad = Node(b, "Hit", d / 2, d / 2, hit, hit);
+            AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
+            var button = b.Go.AddComponent<UnityEngine.UI.Button>();
+            button.targetGraphic = face;
             Img(b, "Icon", icon, d / 2, d / 2, d * iconScale, d * iconScale, A.C, fg);
             return b;
         }

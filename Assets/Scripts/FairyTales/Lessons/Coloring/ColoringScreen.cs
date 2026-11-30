@@ -220,7 +220,8 @@ namespace FairyTales.Lessons
             doneBanner.gameObject.SetActive(false);
             if (_selected == null) Select(swatches.Length > 0 ? swatches[0] : magic);
             else Select(_selected);
-            SetTool(canvas.tool);
+            // One crayon for everything: a tap fills, a drag draws (the tool buttons are hidden).
+            SetTool(ColoringCanvas.Tool.Auto);
             _wasDone = canvas.Progress() >= 1f;
             _openedAt = Time.realtimeSinceStartup;
             RefreshUndo();
@@ -280,7 +281,8 @@ namespace FairyTales.Lessons
             canvas.tool = tool;
             fillToolFace.color = tool == ColoringCanvas.Tool.Fill ? toolOn : toolOff;
             crayonToolFace.color = tool == ColoringCanvas.Tool.Crayon ? toolOn : toolOff;
-            Pop(tool == ColoringCanvas.Tool.Fill ? fillTool.transform : crayonTool.transform);
+            if (tool == ColoringCanvas.Tool.Fill) Pop(fillTool.transform);
+            else if (tool == ColoringCanvas.Tool.Crayon) Pop(crayonTool.transform);
         }
 
         private void Select(ColoringSwatch s)
