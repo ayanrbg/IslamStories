@@ -66,6 +66,10 @@ namespace FairyTales.Lessons.EditorTools
             ("28_HomeB_Scrolled", "Главная · вариант B, прокручено вниз", S_HomeShelvesDown),
             ("29_HomeC_LessonFirst", "Главная · вариант C «Урок дня + разделы»", S_HomeLessonFirst),
             ("30_Lessons_Topics", "Раздел «Уроки» · темы", S_LessonTopics),
+            ("31_Tales_Library", "Сказки · библиотека в стиле уроков", S_TalesLibrary),
+            ("32_Tale_Detail", "Сказки · карточка сказки", S_TaleDetail),
+            ("33_Tale_Reading", "Сказки · чтение", S_TaleReading),
+            ("34_Tale_End", "Сказки · конец сказки", S_TaleEnd),
         };
 
         // ───────────────────────────── menu ─────────────────────────────
