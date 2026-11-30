@@ -67,5 +67,11 @@ namespace FairyTales
         // Daily lessons (Nooria 2.0, see NOORIA_2_DEV_PLAN.md). Shared scripts check
         // this before showing any lessons UI.
         public const bool LessonsEnabled = true;
+
+        // Tale covers come from the server drawn as a book (the picture with page edges
+        // on the right and at the bottom). True shows the picture alone, cut out of the
+        // book in the app (CoverProvider.Plain) — Nooria 2.0 global redesign, 2026-11-30.
+        // Bala: false.
+        public const bool PlainCovers = true;
     }
 }
