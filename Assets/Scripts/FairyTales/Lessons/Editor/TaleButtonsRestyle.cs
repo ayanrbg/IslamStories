@@ -10,28 +10,30 @@ using static FairyTales.Lessons.EditorTools.UI;
 namespace FairyTales.Lessons.EditorTools
 {
     /// <summary>
-    /// Gives the buttons of the tale screens (library, tale card, reading, narration) the
-    /// look of the lessons: round white buttons with a crayon outline, raised sticker
-    /// buttons and cards with a darker base. Only the drawing changes — every button keeps
-    /// its GameObject, Button, size, texts and fonts (the fonts carry the Arabic, Urdu and
-    /// Bengali fallbacks), so the shared scripts and their references are untouched.
+    /// Gives the tale screens (library, tale card, reading, narration) the look of the
+    /// lessons: round white buttons with a crayon outline, raised sticker buttons and cards
+    /// with a darker base, the reading text on a white sticker card, and TT Rounds Neue for
+    /// every text (its fallbacks carry Arabic; Urdu, Bengali and extended Latin come from
+    /// the global TMP list, all on the same 0.10 SDF spread). Every object keeps its
+    /// GameObject, components and size, so the shared scripts and their references are
+    /// untouched.
     ///
     /// The old picture stays on the button's Image, made transparent (it still takes the
     /// taps); the new drawing is a child «Sticker» behind the button's own children.
     /// Running it again rebuilds the stickers. Islam Stories only (the scene is per app).
     ///
-    ///   Nooria ▸ Restyle tale buttons
+    ///   Nooria ▸ Restyle tale screens
     /// </summary>
     public static class TaleButtonsRestyle
     {
         private const string StickerName = "Sticker";
 
-        // The primary colour of these screens: their labels are white with a purple outline
-        // (G-M-OUTLINE), which reads on gold as on the old «Открыть все истории», not on rose.
-        private static readonly Color Gold = Pal.Hex("FFC94A");
+        private static readonly string[] TaleScreens =
+            { "LibraryScreen", "TaleDetailScreen", "ReadingScreen", "NarrationSetupScreen", "NarrationProgressScreen", "VoiceRecordingScreen" };
+        private static Material _titleMat;
         private static readonly List<string> Log = new();
 
-        [MenuItem("Nooria/Restyle tale buttons")]
+        [MenuItem("Nooria/Restyle tale screens")]
         public static string Run()
         {
             Shapes.Ensure();
@@ -44,16 +46,16 @@ namespace FairyTales.Lessons.EditorTools
             Round("LibraryScreen", "TopBar/GameObject (1)/LeftButtons/BtnHome", Shapes.Home, Color.white, Pal.MintDark, 0.5f);
             Round("LibraryScreen", "TopBar/GameObject (1)/LeftButtons/BtnSettings", Shapes.Gear, Color.white, Pal.LavDeep, 0.5f);
             Round("LibraryScreen", "TopBar/GameObject (1)/LeftButtons/BtnMail", mail, Color.white, Pal.Rose, 0.5f);
-            Raised("LibraryScreen", "TopBar/GameObject (1)/BtnUnlockAll", Gold, 0.74f, 0.46f, null);
+            Raised("LibraryScreen", "TopBar/GameObject (1)/BtnUnlockAll", Pal.LavDeep, 0.74f, 0.46f, Color.white);
 
             // Tale card: back, «Читать» / «Слушать», the voice cards, «Начать» (parent voice).
             Round("TaleDetailScreen", "MainPanel/UpperTab/BtnBack", Shapes.Home, Color.white, Pal.MintDark, 0.5f);
             Round("TaleDetailScreen", "TopBar/BtnBack", Shapes.Arrow, Color.white, Pal.Sub, 0.42f);
-            Card("TaleDetailScreen", "MainPanel/container/btns/BtnRead", Gold, 0.86f, 0.8f, null);
+            Card("TaleDetailScreen", "MainPanel/container/btns/BtnRead", Pal.Rose, 0.86f, 0.8f, Color.white);
             Card("TaleDetailScreen", "MainPanel/container/btns/BtnListen", Color.white, 0.92f, 0.88f, Pal.Ink, "btn img");
             foreach (var v in new[] { "BtnVoiceMale", "BtnVoiceFemale", "BtnVoiceParent" })
                 Card("TaleDetailScreen", "VoicePanel/VoiceCards/" + v, Color.white, 0.92f, 0.88f, Pal.Ink);
-            Raised("TaleDetailScreen", "ParentPanel/Content/NewRecordCard/BtnStart", Gold, 0.94f, 0.66f, null);
+            Raised("TaleDetailScreen", "ParentPanel/Content/NewRecordCard/BtnStart", Pal.Rose, 0.94f, 0.66f, Color.white);
 
             // Reading: home, page count, contents, the page arrows, the contents' close.
             Round("ReadingScreen", "ContentGroup/TopBar/GameObject/BtnBack", Shapes.Home, Color.white, Pal.MintDark, 0.5f);
@@ -65,15 +67,18 @@ namespace FairyTales.Lessons.EditorTools
 
             // Narration setup and progress.
             Round("NarrationSetupScreen", "safe area/BtnBack", Shapes.Arrow, Color.white, Pal.Sub, 0.42f);
-            Raised("NarrationSetupScreen", "GameObject/Cont/tab/BtnRecordNew", Gold, 0.86f, 0.56f, null);
+            Raised("NarrationSetupScreen", "GameObject/Cont/tab/BtnRecordNew", Pal.Rose, 0.86f, 0.56f, Color.white);
             Round("NarrationProgressScreen", "SafeArea/BtnBack", Shapes.Cross, Color.white, Pal.Sub, 0.4f);
-            Raised("NarrationProgressScreen", "BtnDone", Gold, 0.86f, 0.5f, null);
+            Raised("NarrationProgressScreen", "BtnDone", Pal.Rose, 0.86f, 0.5f, Color.white);
 
             // The menu-music buttons have nothing to mute any more. The screens switch them
             // back on by code, so they are faded out and taken out of the layout instead.
             foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
                 if (t.gameObject.scene.IsValid() && t.name.StartsWith("BtnMusic") && t.GetComponent<Button>() != null)
                     Mute(t);
+
+            TextCard();
+            Fonts();
 
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -213,6 +218,102 @@ namespace FairyTales.Lessons.EditorTools
             if (le == null) le = t.gameObject.AddComponent<LayoutElement>();
             le.ignoreLayout = true;
             Log.Add("muted " + t.name);
+        }
+
+        // ─────────────────────────── reading text ───────────────────────────
+
+        /// <summary>The page text on a white sticker card that stretches with the panel (its height follows the text).</summary>
+        private static void TextCard()
+        {
+            var t = Find("ReadingScreen", "ContentGroup/GameObject/TextPanel");
+            if (t == null) return;
+            var box = Prepare(t);
+            var holder = Node(box, StickerName, box.W / 2, box.H / 2, box.W, box.H);
+            Sticker(holder, "Body", box.W / 2, box.H / 2, box.W, box.H, 44, Color.white, 8, A.C, 0.04f);
+            foreach (var rt in new[] { holder.Rt, (RectTransform)holder.Rt.Find("Body") })
+            {
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+            }
+            Behind(holder);
+            Log.Add("text card");
+        }
+
+        // ─────────────────────────── fonts ───────────────────────────
+
+        private static void Fonts()
+        {
+            _titleMat = AssetDatabase.LoadAssetAtPath<Material>($"{Shapes.Dir}/TitleOutline.mat");
+            int n = 0;
+            foreach (var t in Resources.FindObjectsOfTypeAll<TMP_Text>())
+            {
+                if (!t.gameObject.scene.IsValid() || !OnTaleScreen(t.transform)) continue;
+                Restyle(t);
+                n++;
+            }
+            // The tale cards (Prefabs/UI/TaleCard) keep their book covers with the old title
+            // font and badges: the user likes them as they are (2026-11-30).
+            Log.Add("fonts " + n);
+        }
+
+        private static bool OnTaleScreen(Transform t)
+        {
+            for (var s = t; s != null; s = s.parent)
+                if (System.Array.IndexOf(TaleScreens, s.name) >= 0
+                    && s.GetComponent<global::FairyTales.UI.Core.BaseScreen>() != null) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// TT Rounds by role, like the lessons: ExtraBold on buttons (white on a coloured
+        /// face, ink on a white one), ExtraBold white with the dark title outline over
+        /// pictures and dark panels, Bold ink for the rest. Input fields keep their colours.
+        /// </summary>
+        private static void Restyle(TMP_Text t)
+        {
+            t.fontStyle &= ~FontStyles.Bold;
+            t.enableVertexGradient = false;
+            var face = StickerFace(t.transform);
+            if (face != null && t.GetComponentInParent<Button>(true) == null)
+            {
+                // Text on a card that isn't a button: the page text of a tale.
+                Set(t, FontB, null);
+                t.color = Pal.Ink;
+            }
+            else if (face != null)
+            {
+                Set(t, FontXB, null);
+                t.color = Light(face.color) ? Pal.Ink : Color.white;
+            }
+            else if (t.GetComponentInParent<TMP_InputField>(true) != null) Set(t, FontB, null);
+            else if (Light(t.color)) Set(t, FontXB, _titleMat);
+            else
+            {
+                Set(t, FontB, null);
+                t.color = Pal.Ink;
+            }
+        }
+
+        private static void Set(TMP_Text t, TMP_FontAsset font, Material mat)
+        {
+            t.font = font;
+            t.fontSharedMaterial = mat != null ? mat : font.material;
+        }
+
+        private static bool Light(Color c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f > 0.72f;
+
+        /// <summary>The face of the sticker drawn on the button this text belongs to, if any.</summary>
+        private static Image StickerFace(Transform t)
+        {
+            for (var s = t.parent; s != null; s = s.parent)
+            {
+                var sticker = s.Find(StickerName);
+                if (sticker == null) continue;
+                var face = sticker.Find("Face") ?? sticker.Find("Body/Face");
+                return face != null ? face.GetComponent<Image>() : null;
+            }
+            return null;
         }
 
         /// <summary>White pill with a crayon outline (the page counter).</summary>

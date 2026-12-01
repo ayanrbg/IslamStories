@@ -62,11 +62,11 @@ namespace FairyTales.UI.Narration
             {
                 var cached = CoverProvider.GetCached(_tale.id);
                 if (cached != null)
-                    coverImage.sprite = CoverProvider.Plain(cached);
+                    coverImage.sprite = cached;
                 else
                     StartCoroutine(CoverProvider.GetAsync(_tale.id, s =>
                     {
-                        if (s != null && coverImage) coverImage.sprite = CoverProvider.Plain(s);
+                        if (s != null && coverImage) coverImage.sprite = s;
                     }));
             }
 

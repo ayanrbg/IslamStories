@@ -95,7 +95,7 @@ namespace FairyTales.UI.Library
             {
                 // Cover already in memory: the card is simply there — it arrives with
                 // the screen's own slide, a fade on top would only delay it.
-                if (coverImage) coverImage.sprite = CoverProvider.Plain(cached);
+                if (coverImage) coverImage.sprite = cached;
                 Appear(instant: true);
             }
             else
@@ -107,7 +107,7 @@ namespace FairyTales.UI.Library
                 {
                     _coverCoroutine = null;
                     if (_tale == null || _tale.id != id) return;
-                    if (s != null && coverImage) coverImage.sprite = CoverProvider.Plain(s);
+                    if (s != null && coverImage) coverImage.sprite = s;
                     Appear();
                 }, _api));
             }

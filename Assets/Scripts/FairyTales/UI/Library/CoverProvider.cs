@@ -106,38 +106,6 @@ namespace FairyTales.UI.Library
                 new Vector2(0.5f, 0.5f)));
         }
 
-        private static readonly Dictionary<Sprite, Sprite> PlainCache = new();
-
-        // The book template every cover is drawn on (624×678): the picture fills the
-        // top-left part with rounded top corners, page edges run down the right side and
-        // along the bottom. The picture's own dark band at its foot stays — the card's
-        // title sits on it.
-        private const float BookW = 624f, BookH = 678f;
-        private const float PicLeft = 16f, PicRight = 580f, PicTop = 16f, PicBottom = 596f;
-
-        /// <summary>
-        /// The cover's picture without the book around it, when <see cref="AppConfig.PlainCovers"/>
-        /// is on; otherwise, or for an image that isn't on the book template (the default
-        /// placeholder), the cover as it is. No pixels are copied: the result is a sprite on
-        /// the same texture.
-        /// </summary>
-        public static Sprite Plain(Sprite cover)
-        {
-            if (!AppConfig.PlainCovers || cover == null) return cover;
-            if (PlainCache.TryGetValue(cover, out var plain) && plain != null) return plain;
-            var r = cover.rect;
-            if (r.height <= 0 || Mathf.Abs(r.width / r.height - BookW / BookH) > 0.02f) return cover;
-            var rect = new Rect(
-                r.x + PicLeft / BookW * r.width,
-                r.y + (1f - PicBottom / BookH) * r.height,
-                (PicRight - PicLeft) / BookW * r.width,
-                (PicBottom - PicTop) / BookH * r.height);
-            plain = Sprite.Create(cover.texture, rect, new Vector2(0.5f, 0.5f), cover.pixelsPerUnit);
-            plain.name = cover.name + " (plain)";
-            PlainCache[cover] = plain;
-            return plain;
-        }
-
         private static Sprite GetDefault()
         {
             if (_default == null)
