@@ -1,0 +1,6 @@
+for i in 1 2 3; do
+bash gen.sh meal_$i 3:4 "Exactly two people: Kazakh mother about thirty years old in a soft rose hijab and her little five year old son in a white embroidered takiya cap and mint shirt, sitting side by side at a dinner table with one bowl of soup and round bread, both hold open palms in front of them in dua, both smiling warmly, the child is small and chubby-cheeked, faces towards the camera, vertical composition, space above heads"
+bash gen.sh bed_$i 3:4 "Exactly two people: Kazakh mother about thirty years old in a soft rose hijab and modest homewear, sitting on a bed cuddling her little five year old daughter in lavender pajamas with two braids, both looking at a smartphone held horizontally in the mother's hands and laughing happily, golden bedside lamp light, deep blue evening window, bright faces, vertical composition, space above heads"
+bash gen.sh hero_$i 3:4 "Little five year old Kazakh girl with chubby cheeks, lavender hijab, cream modest long dress, sitting on a soft rug, holding a smartphone horizontally in both hands, the dark back of the phone faces the camera, looking at the screen with delight and laughing, golden warm light, front view, bright face, vertical composition, space above the head"
+done
+echo DONE2
