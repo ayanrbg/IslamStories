@@ -70,8 +70,10 @@ namespace FairyTales.Lessons.EditorTools
             Pill("ReadingScreen", "ContentGroup/TopBar/GameObject/page count", Pal.Ink);
             Music("ReadingScreen", "ContentGroup/TopBar/cont/BtnMusic (1)", soundOn, soundOff);
             Round("ReadingScreen", "ContentGroup/TopBar/cont/BtnTOC", list, Color.white, Pal.Sub, 0.44f, 110);
-            Round("ReadingScreen", "ContentGroup/GameObject/BtnPrev", Shapes.Arrow, Color.white, Pal.Sub, 0.42f, 112);
-            Round("ReadingScreen", "ContentGroup/GameObject/BtnNext", Shapes.Arrow, Pal.Rose, Color.white, 0.42f, 112, flip: true);
+            // Page arrows: big enough for a child to spot at once.
+            Round("ReadingScreen", "ContentGroup/GameObject/BtnPrev", Shapes.Arrow, Color.white, Pal.Sub, 0.44f, 150, shiftX: -14);
+            Round("ReadingScreen", "ContentGroup/GameObject/BtnNext", Shapes.Arrow, Pal.Rose, Color.white, 0.44f, 150, flip: true, shiftX: 14);
+            ReadingPanels();
             Round("ReadingScreen", "TableOfContents/BtnClose", Shapes.Cross, Color.white, Pal.Sub, 0.4f);
 
             // Narration setup and progress.
@@ -87,6 +89,7 @@ namespace FairyTales.Lessons.EditorTools
 
             TextCard();
             Fonts();
+            UnlockAllText();
             PopPanels();
 
             var scene = SceneManager.GetActiveScene();
@@ -153,9 +156,11 @@ namespace FairyTales.Lessons.EditorTools
         /// so the whole drawing takes the tap.
         /// </summary>
         private static float Round(string screen, string path, Sprite icon, Color bg, Color fg, float iconScale,
-            float d = 0, bool flip = false)
+            float d = 0, bool flip = false, float shiftX = 0) => RoundAt(Find(screen, path), icon, bg, fg, iconScale, d, flip, shiftX);
+
+        private static float RoundAt(Transform t, Sprite icon, Color bg, Color fg, float iconScale,
+            float d = 0, bool flip = false, float shiftX = 0)
         {
-            var t = Find(screen, path);
             if (t == null) return 0;
             var box = Prepare(t);
             if (d <= 0) d = Mathf.Min(box.W, box.H) * 0.86f;
@@ -175,7 +180,10 @@ namespace FairyTales.Lessons.EditorTools
             }
             // A button turned upside down (the old «back» arrow was the «next» one rotated)
             // keeps its drawing upright.
-            if (Mathf.Abs(Mathf.DeltaAngle(t.localEulerAngles.z, 180f)) < 1f) holder.Rt.localRotation = Quaternion.Euler(0, 0, 180);
+            bool upsideDown = Mathf.Abs(Mathf.DeltaAngle(t.localEulerAngles.z, 180f)) < 1f;
+            if (upsideDown) holder.Rt.localRotation = Quaternion.Euler(0, 0, 180);
+            // Moved sideways on screen (the parent of an upside-down button is turned too).
+            holder.Rt.anchoredPosition += new Vector2(upsideDown ? -shiftX : shiftX, 0);
             Behind(holder);
             // The old drawing's own icon child, if it had one, gives way to ours.
             var oldIcon = t.Find("Icon");
@@ -264,36 +272,52 @@ namespace FairyTales.Lessons.EditorTools
             if (le != null) le.ignoreLayout = false;
         }
 
+        private static Transform _unlockAll;
+        private static readonly Color Gold = Pal.Hex("FFB830"), GoldTop = Pal.Hex("FFD95A"), GoldBase = Pal.Hex("D9761A");
+
         /// <summary>
-        /// «Открыть все истории»: a golden raised pill with a sparkle, a soft light streak
-        /// sweeping across it now and then and a little breath (Shimmer). Text sized to the
-        /// pill, not to the whole old button.
+        /// «Открыть все истории»: a glossy golden pill (warm gradient, a gloss band on top,
+        /// sparkles) with a crayon treasure chest of books popping out on the left, white
+        /// text with a brown-gold outline. Now and then a light streak sweeps across it and
+        /// it breathes up a little (Shimmer).
         /// </summary>
         private static void UnlockAll(string screen, string path)
         {
             var t = Find(screen, path);
             if (t == null) return;
             var box = Prepare(t);
-            float w = 600, h = 116;
+            float w = 690, h = 118;
+            float cx = box.W / 2 + 20, cy = box.H / 2 - 4;
             var holder = Node(box, StickerName, box.W / 2, box.H / 2, box.W, box.H);
-            var face = Sticker(holder, "Body", box.W / 2, box.H / 2 - 5, w, h, h / 2, Pal.Yellow, 10, A.C, 0.12f, Pal.Orange, 0.22f);
+            var face = Sticker(holder, "Body", cx, cy, w, h, h / 2, Gold, 10, A.C, 0.1f, GoldBase, 0.24f);
+            // Warm gradient under the paper grain, a gloss band over the top half.
+            var grad = Inset(face, "Gradient", 0, 0, 0, 0);
+            AddImage(grad, Shapes.Gradient("gold_pill2", GoldTop, Pal.Hex("FF9A1F")), Color.white);
+            grad.Rt.SetAsFirstSibling();
+            var gloss = Node(face, "Gloss", w / 2, 26, w - 70, 30);
+            var gl = AddImage(gloss, Shapes.Rounded, new Color(1, 1, 1, 0.42f));
+            gl.type = Image.Type.Sliced;
+            gl.pixelsPerUnitMultiplier = Shapes.RoundedRadius / 15f;
             // Light streak, clipped by the face's mask.
             var shine = Node(face, "Shine", 0, h / 2, 70, h * 1.8f, A.L);
-            AddImage(shine, Shapes.Rounded, new Color(1, 1, 1, 0.55f)).type = Image.Type.Sliced;
+            AddImage(shine, Shapes.Rounded, new Color(1, 1, 1, 0.5f)).type = Image.Type.Sliced;
             shine.Rt.localRotation = Quaternion.Euler(0, 0, -20);
-            // A sparkle on the left; the text takes the rest.
-            Img(face, "Star", Shapes.Sparkle, 66, h / 2, 64, 64, A.L, Color.white);
-            Img(face, "Star2", Shapes.Sparkle, 104, h / 2 - 28, 28, 28, A.L, Color.white);
+            Img(face, "Star", Shapes.Sparkle, w - 46, 40, 30, 30, A.L, Color.white);
+            Img(face, "Star2", Shapes.Sparkle, w - 70, 84, 18, 18, A.L, Color.white);
+            // The chest pops out over the left end (outside the mask).
+            var chest = Art("icon_chest");
+            if (chest != null) Img(holder, "Chest", chest, cx - w / 2 + 30, cy - 14, 156, 156);
+            Img(holder, "Spark", Shapes.Sparkle, cx - w / 2 - 34, cy - 62, 34, 34, A.C, Color.white);
             Behind(holder);
             foreach (var text in t.GetComponentsInChildren<TMP_Text>(true))
             {
                 var rt = text.rectTransform;
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(36, -3);
-                rt.sizeDelta = new Vector2(w - 170, h - 24);
+                rt.anchoredPosition = new Vector2(20 + 52, 0);
+                rt.sizeDelta = new Vector2(w - 210, h - 30);
                 text.enableAutoSizing = true;
                 text.fontSizeMin = 24;
-                text.fontSizeMax = 40;
+                text.fontSizeMax = 44;
                 text.alignment = TextAlignmentOptions.Center;
                 text.enableWordWrapping = false;
             }
@@ -302,12 +326,25 @@ namespace FairyTales.Lessons.EditorTools
             sh.shine = shine.Rt;
             sh.pulse = (RectTransform)t;
             Target(t, face);
+            _unlockAll = t;
             Log.Add("unlock-all");
         }
 
+        /// <summary>After the font pass: the gold button's label is white with a brown-gold outline.</summary>
+        private static void UnlockAllText()
+        {
+            if (_unlockAll == null) return;
+            var mat = TextMat("TextOn_Gold", Pal.Darker(GoldBase, 0.7f), 0.45f, 0.2f, false);
+            foreach (var text in _unlockAll.GetComponentsInChildren<TMP_Text>(true))
+            {
+                Set(text, FontXB, mat);
+                text.color = Color.white;
+            }
+        }
+
         /// <summary>
-        /// «Читать» / «Слушать»: two equal coloured cards, our crayon picture on a white plate
-        /// above a white label with a darker outline of the card's colour.
+        /// «Читать» / «Слушать»: two equal coloured cards, our crayon picture above a white
+        /// label with a darker outline of the card's colour.
         /// </summary>
         private static void ChoiceCard(string screen, string path, string iconChild, Sprite art, Color fill, string hideChild = null)
         {
@@ -318,8 +355,6 @@ namespace FairyTales.Lessons.EditorTools
             Card(screen, path, fill, 0.95f, 0.92f, Color.white, hideChild);
             var face = t.Find(StickerName + "/Body/Face");
             var plateBox = new Box { Rt = (RectTransform)face, W = ((RectTransform)face).rect.width, H = ((RectTransform)face).rect.height };
-            var plate = Circle(plateBox, "Plate", Color.white, plateBox.W / 2, 92, 140);
-            OutlineRound(plate);
             var icon = t.Find(iconChild);
             if (icon != null && art != null)
             {
@@ -329,8 +364,8 @@ namespace FairyTales.Lessons.EditorTools
                 img.preserveAspect = true;
                 var irt = (RectTransform)icon;
                 irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.sizeDelta = new Vector2(124, 124);
-                // Centre of the plate in the button's space: face centre is 6 px below the button's.
+                irt.sizeDelta = new Vector2(150, 150);
+                // 92 px below the face's top; the face centre is 6 px below the button's.
                 irt.anchoredPosition = new Vector2(0, -6 + (plateBox.H / 2 - 92));
             }
             foreach (var text in t.GetComponentsInChildren<TMP_Text>(true))
@@ -358,8 +393,8 @@ namespace FairyTales.Lessons.EditorTools
             img.preserveAspect = true;
             var rt = (RectTransform)t;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-            rt.sizeDelta = new Vector2(150, 150);
-            rt.anchoredPosition = new Vector2(0, -12);
+            rt.sizeDelta = new Vector2(118, 118);
+            rt.anchoredPosition = new Vector2(0, -24);
         }
 
         /// <summary>A crayon picture from Assets/UI/Lessons/Art (made with Higgsfield), imported as a single sprite.</summary>
@@ -404,6 +439,159 @@ namespace FairyTales.Lessons.EditorTools
 
         // ─────────────────────────── panels ───────────────────────────
 
+        /// <summary>
+        /// The reading screen's «≡» menu and text size panel as white sticker cards: menu rows
+        /// are soft lavender stickers with a round icon, the size panel has round «A» / big «A»
+        /// buttons that step the slider and a thick crayon slider with a big knob.
+        /// </summary>
+        private static void ReadingPanels()
+        {
+            var reading = Find("ReadingScreen", "ContentGroup");
+            if (reading == null) return;
+            var so = new SerializedObject(reading.GetComponentInParent<global::FairyTales.UI.Core.BaseScreen>(true));
+            var settings = (so.FindProperty("settingsPanel")?.objectReferenceValue as GameObject)?.transform;
+            var size = (so.FindProperty("textSizePanel")?.objectReferenceValue as GameObject)?.transform;
+            var slider = so.FindProperty("textSizeSlider")?.objectReferenceValue as Slider;
+
+            if (settings != null)
+            {
+                PanelCard(settings);
+                RoundAt(settings.Find("close-btn"), Shapes.Cross, Color.white, Pal.Sub, 0.4f, 60);
+                MenuRow(settings.Find("TOC-btn"), Icon("list"), null, 34);
+                MenuRow(settings.Find("size-btn ") ?? settings.Find("size-btn"), null, "Aa", -78);
+            }
+            if (size != null)
+            {
+                PanelCard(size);
+                RoundAt(size.Find("close"), Shapes.Cross, Color.white, Pal.Sub, 0.4f, 64);
+                var row = size.Find("GameObject");
+                if (row != null)
+                {
+                    StepButton(row.Find("field1"), slider, -0.15f, 30);
+                    StepButton(row.Find("field2"), slider, 0.15f, 54);
+                }
+                if (slider != null) CrayonSlider(slider);
+            }
+        }
+
+        /// <summary>A panel's flat picture gives way to a white sticker card of the same size.</summary>
+        private static void PanelCard(Transform p)
+        {
+            var back = p.Find("back");
+            if (back != null && back.GetComponent<Image>() is { } bi) bi.color = new Color(1, 1, 1, 0);
+            var box = Prepare(p);
+            var holder = Node(box, StickerName, box.W / 2, box.H / 2, box.W, box.H);
+            Sticker(holder, "Body", box.W / 2, box.H / 2 - 4, box.W, box.H - 8, 44, Color.white, 8, A.C, 0.04f);
+            Behind(holder);
+            Log.Add("panel " + p.name);
+        }
+
+        /// <summary>A menu row: soft lavender sticker, a round coloured icon on the left, the label after it.</summary>
+        private static void MenuRow(Transform row, Sprite icon, string glyph, float y)
+        {
+            if (row == null) return;
+            var rrt = (RectTransform)row;
+            rrt.anchoredPosition = new Vector2(0, y);
+            rrt.sizeDelta = new Vector2(372, 100);
+            var sep = row.Find("separator");
+            if (sep != null) sep.gameObject.SetActive(false);
+            var box = Prepare(row);
+            var holder = Node(box, StickerName, box.W / 2, box.H / 2, box.W, box.H);
+            var face = Sticker(holder, "Body", box.W / 2, box.H / 2 - 3, box.W, box.H - 10, 32, Pal.LavSoft, 6, A.C, 0.06f);
+            var dot = Circle(holder, "Dot", Pal.LavDeep, 54, box.H / 2 - 3, 64);
+            if (glyph != null)
+            {
+                var g = Txt(dot, glyph, FontXB, 28, Color.white, 32, 31, 64, 64);
+                g.gameObject.name = "Glyph";
+            }
+            Behind(holder);
+            var old = row.Find("icon");
+            if (old != null)
+            {
+                old.gameObject.SetActive(icon != null);
+                if (icon != null)
+                {
+                    var img = old.GetComponent<Image>();
+                    img.sprite = icon;
+                    img.color = Color.white;
+                    img.preserveAspect = true;
+                    var irt = (RectTransform)old;
+                    irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0, 0.5f);
+                    irt.pivot = new Vector2(0.5f, 0.5f);
+                    irt.anchoredPosition = new Vector2(54, -3);
+                    irt.sizeDelta = new Vector2(32, 32);
+                }
+            }
+            foreach (var text in row.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (text.name == "Glyph") continue;
+                var trt = text.rectTransform;
+                trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+                trt.anchoredPosition = new Vector2(46, -3);
+                trt.sizeDelta = new Vector2(250, 60);
+                text.alignment = TextAlignmentOptions.MidlineLeft;
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 22;
+                text.fontSizeMax = 34;
+            }
+            Target(row, face);
+            Log.Add("row " + row.name.Trim());
+        }
+
+        /// <summary>The «A» at an end of the size slider becomes a round button that steps it.</summary>
+        private static void StepButton(Transform t, Slider slider, float step, float letter)
+        {
+            if (t == null) return;
+            var rt = (RectTransform)t;
+            rt.sizeDelta = new Vector2(96, 96);
+            if (t.GetComponent<Button>() == null) t.gameObject.AddComponent<Button>();
+            RoundAt(t, null, Pal.LavSoft, Pal.LavDeep, 0.5f, 88);
+            var s = t.GetComponent<SliderStep>();
+            if (s == null) s = t.gameObject.AddComponent<SliderStep>();
+            s.slider = slider;
+            s.step = step;
+            foreach (var text in t.GetComponentsInChildren<TMP_Text>(true))
+            {
+                text.text = "A";
+                text.enableAutoSizing = false;
+                text.fontSize = letter;
+                text.alignment = TextAlignmentOptions.Center;
+                var trt = text.rectTransform;
+                trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+                trt.anchoredPosition = new Vector2(0, 2);
+                trt.sizeDelta = new Vector2(88, 80);
+            }
+        }
+
+        /// <summary>Thick rounded track and fill, a big white knob with a crayon ring.</summary>
+        private static void CrayonSlider(Slider slider)
+        {
+            var rt = (RectTransform)slider.transform;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, 48);
+            float bar = 48 * 0.5f;
+            foreach (var (path, color) in new[] { ("Background", Pal.Lav), ("Fill Area/Fill", Pal.LavDeep) })
+            {
+                var t = slider.transform.Find(path);
+                if (t == null) continue;
+                var img = t.GetComponent<Image>();
+                img.sprite = Shapes.Rounded;
+                img.type = Image.Type.Sliced;
+                img.color = color;
+                img.pixelsPerUnitMultiplier = Shapes.RoundedRadius / (bar / 2);
+            }
+            var handle = slider.handleRect;
+            if (handle == null) return;
+            var old = handle.Find("Knob");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            handle.GetComponent<Image>().color = new Color(1, 1, 1, 0);
+            var hb = new Box { Rt = handle, W = handle.rect.width, H = handle.rect.height };
+            var knob = Node(hb, "Knob", hb.W / 2, hb.H / 2, 64, 64);
+            Shadow(knob, 32, 36, 54, 54, 0.18f, 6);
+            var face = Circle(knob, "Face", Color.white, 32, 32, 64);
+            OutlineRound(face);
+            Log.Add("slider");
+        }
+
         /// <summary>The reading screen's panels pop in instead of snapping on (PopIn).</summary>
         private static void PopPanels()
         {
@@ -430,7 +618,7 @@ namespace FairyTales.Lessons.EditorTools
             int n = 0;
             foreach (var t in Resources.FindObjectsOfTypeAll<TMP_Text>())
             {
-                if (!t.gameObject.scene.IsValid() || !OnTaleScreen(t.transform)) continue;
+                if (!t.gameObject.scene.IsValid() || !OnTaleScreen(t.transform) || t.name == "Glyph") continue;
                 Restyle(t);
                 n++;
             }
