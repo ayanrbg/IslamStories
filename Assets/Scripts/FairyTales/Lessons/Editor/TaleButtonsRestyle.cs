@@ -46,6 +46,7 @@ namespace FairyTales.Lessons.EditorTools
 
             // Library: home / settings / mail in the corner, sound on the right, «Открыть все истории».
             Round("LibraryScreen", "TopBar/GameObject (1)/LeftButtons/BtnHome", Shapes.Home, Color.white, Pal.MintDark, 0.5f);
+            LeftColumn(Find("LibraryScreen", "TopBar/GameObject (1)/LeftButtons"));
             Round("LibraryScreen", "TopBar/GameObject (1)/LeftButtons/BtnSettings", Shapes.Gear, Color.white, Pal.LavDeep, 0.5f);
             Round("LibraryScreen", "TopBar/GameObject (1)/LeftButtons/BtnMail", mail, Color.white, Pal.Rose, 0.5f);
             Music("LibraryScreen", "TopBar/GameObject (1)/BtnMusic (1)", soundOn, soundOff);
@@ -71,8 +72,8 @@ namespace FairyTales.Lessons.EditorTools
             Music("ReadingScreen", "ContentGroup/TopBar/cont/BtnMusic (1)", soundOn, soundOff);
             Round("ReadingScreen", "ContentGroup/TopBar/cont/BtnTOC", list, Color.white, Pal.Sub, 0.44f, 110);
             // Page arrows: big enough for a child to spot at once.
-            Round("ReadingScreen", "ContentGroup/GameObject/BtnPrev", Shapes.Arrow, Color.white, Pal.Sub, 0.44f, 150, shiftX: -14);
-            Round("ReadingScreen", "ContentGroup/GameObject/BtnNext", Shapes.Arrow, Pal.Rose, Color.white, 0.44f, 150, flip: true, shiftX: 14);
+            Round("ReadingScreen", "ContentGroup/GameObject/BtnPrev", Shapes.Arrow, Color.white, Pal.Sub, 0.44f, 150, shiftX: -32);
+            Round("ReadingScreen", "ContentGroup/GameObject/BtnNext", Shapes.Arrow, Pal.Rose, Color.white, 0.44f, 150, flip: true, shiftX: 32);
             ReadingPanels();
             Round("ReadingScreen", "TableOfContents/BtnClose", Shapes.Cross, Color.white, Pal.Sub, 0.4f);
 
@@ -317,7 +318,9 @@ namespace FairyTales.Lessons.EditorTools
                 rt.sizeDelta = new Vector2(w - 210, h - 30);
                 text.enableAutoSizing = true;
                 text.fontSizeMin = 24;
-                text.fontSizeMax = 44;
+                text.fontSizeMax = 52;
+                text.characterSpacing = 0; // the old label was letter-spaced, which shrank it
+                text.wordSpacing = 0;
                 text.alignment = TextAlignmentOptions.Center;
                 text.enableWordWrapping = false;
             }
@@ -455,15 +458,19 @@ namespace FairyTales.Lessons.EditorTools
 
             if (settings != null)
             {
+                // The menu hangs right under the «≡» button and grows out of its corner.
+                var srt = (RectTransform)settings;
+                srt.pivot = new Vector2(1, 1);
+                srt.anchoredPosition = new Vector2(0, -250);
                 PanelCard(settings);
-                RoundAt(settings.Find("close-btn"), Shapes.Cross, Color.white, Pal.Sub, 0.4f, 60);
+                BareCross(settings.Find("close-btn"), 46);
                 MenuRow(settings.Find("TOC-btn"), Icon("list"), null, 34);
                 MenuRow(settings.Find("size-btn ") ?? settings.Find("size-btn"), null, "Aa", -78);
             }
             if (size != null)
             {
                 PanelCard(size);
-                RoundAt(size.Find("close"), Shapes.Cross, Color.white, Pal.Sub, 0.4f, 64);
+                BareCross(size.Find("close"), 50);
                 var row = size.Find("GameObject");
                 if (row != null)
                 {
@@ -472,6 +479,53 @@ namespace FairyTales.Lessons.EditorTools
                 }
                 if (slider != null) CrayonSlider(slider);
             }
+        }
+
+        /// <summary>
+        /// The library's home / settings / mail go down the left edge in a column instead of
+        /// a row along the top (the first one stays where it was). Rerun-safe.
+        /// </summary>
+        private static void LeftColumn(Transform t)
+        {
+            if (t == null) return;
+            var rt = (RectTransform)t;
+            var row = t.GetComponent<HorizontalLayoutGroup>();
+            if (row != null) Object.DestroyImmediate(row);
+            var col = t.GetComponent<VerticalLayoutGroup>();
+            if (col == null) col = t.gameObject.AddComponent<VerticalLayoutGroup>();
+            col.spacing = 4;
+            col.padding = new RectOffset(0, 0, 0, 0);
+            col.childAlignment = TextAnchor.UpperLeft;
+            col.childControlWidth = col.childControlHeight = false;
+            col.childForceExpandWidth = col.childForceExpandHeight = false;
+            // Top-left pivot; the first button's centre stays 112 below the top as before.
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(66, -112 + 70);
+            rt.sizeDelta = new Vector2(140, 3 * 140 + 2 * 4);
+            Log.Add("left column");
+        }
+
+        /// <summary>Moves a RectTransform's pivot without moving it on screen (rerun-safe).</summary>
+        private static void PivotKeep(RectTransform rt, Vector2 pivot)
+        {
+            var delta = pivot - rt.pivot;
+            rt.pivot = pivot;
+            rt.anchoredPosition += new Vector2(delta.x * rt.rect.width, delta.y * rt.rect.height);
+        }
+
+        /// <summary>A plain crayon-ink cross with a generous invisible tap area (no circle around it).</summary>
+        private static void BareCross(Transform t, float size)
+        {
+            if (t == null) return;
+            var box = Prepare(t);
+            var holder = Node(box, StickerName, box.W / 2, box.H / 2, box.W, box.H);
+            var hit = Node(holder, "Hit", box.W / 2, box.H / 2, 100, 100);
+            AddImage(hit, null, new Color(1, 1, 1, 0)).raycastTarget = true;
+            var cross = Img(holder, "Cross", Shapes.Cross, box.W / 2, box.H / 2, size, size, A.C, Pal.Sub);
+            Behind(holder);
+            Target(t, cross);
+            Log.Add("cross " + t.name);
         }
 
         /// <summary>A panel's flat picture gives way to a white sticker card of the same size.</summary>
@@ -499,29 +553,16 @@ namespace FairyTales.Lessons.EditorTools
             var holder = Node(box, StickerName, box.W / 2, box.H / 2, box.W, box.H);
             var face = Sticker(holder, "Body", box.W / 2, box.H / 2 - 3, box.W, box.H - 10, 32, Pal.LavSoft, 6, A.C, 0.06f);
             var dot = Circle(holder, "Dot", Pal.LavDeep, 54, box.H / 2 - 3, 64);
+            // The icon sits in the dot itself, so it is centred exactly.
             if (glyph != null)
             {
                 var g = Txt(dot, glyph, FontXB, 28, Color.white, 32, 31, 64, 64);
                 g.gameObject.name = "Glyph";
             }
+            else if (icon != null) Img(dot, "Icon", icon, 32, 32, 34, 34, A.C, Color.white);
             Behind(holder);
             var old = row.Find("icon");
-            if (old != null)
-            {
-                old.gameObject.SetActive(icon != null);
-                if (icon != null)
-                {
-                    var img = old.GetComponent<Image>();
-                    img.sprite = icon;
-                    img.color = Color.white;
-                    img.preserveAspect = true;
-                    var irt = (RectTransform)old;
-                    irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0, 0.5f);
-                    irt.pivot = new Vector2(0.5f, 0.5f);
-                    irt.anchoredPosition = new Vector2(54, -3);
-                    irt.sizeDelta = new Vector2(32, 32);
-                }
-            }
+            if (old != null) old.gameObject.SetActive(false);
             foreach (var text in row.GetComponentsInChildren<TMP_Text>(true))
             {
                 if (text.name == "Glyph") continue;
@@ -605,6 +646,25 @@ namespace FairyTales.Lessons.EditorTools
                 if (go == null) { Log.Add("no " + field); continue; }
                 if (go.GetComponent<PopIn>() == null) go.AddComponent<PopIn>();
                 Log.Add("pop " + go.name);
+            }
+            // The dim behind the menu fades in rather than snapping (no growing: it fills the screen).
+            if (so.FindProperty("settingsOverlay")?.objectReferenceValue is Component overlay)
+            {
+                var pop = overlay.GetComponent<PopIn>();
+                if (pop == null) pop = overlay.gameObject.AddComponent<PopIn>();
+                pop.from = 1f;
+                pop.duration = 0.22f;
+                Log.Add("fade " + overlay.name);
+            }
+            // The contents: its pages grow in a little under the popup's own fade.
+            var toc = Find("ReadingScreen", "TableOfContents/Panel");
+            if (toc != null)
+            {
+                var pop = toc.GetComponent<PopIn>();
+                if (pop == null) pop = toc.gameObject.AddComponent<PopIn>();
+                pop.from = 0.92f;
+                pop.duration = 0.34f;
+                Log.Add("pop contents");
             }
         }
 
