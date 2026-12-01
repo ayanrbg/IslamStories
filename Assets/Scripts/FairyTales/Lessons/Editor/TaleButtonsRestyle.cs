@@ -79,6 +79,7 @@ namespace FairyTales.Lessons.EditorTools
 
             TextCard();
             Fonts();
+            PopPanels();
 
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -238,6 +239,24 @@ namespace FairyTales.Lessons.EditorTools
             }
             Behind(holder);
             Log.Add("text card");
+        }
+
+        // ─────────────────────────── panels ───────────────────────────
+
+        /// <summary>The reading screen's panels pop in instead of snapping on (PopIn).</summary>
+        private static void PopPanels()
+        {
+            var reading = Find("ReadingScreen", "ContentGroup");
+            if (reading == null) return;
+            var screen = reading.GetComponentInParent<global::FairyTales.UI.Core.BaseScreen>(true);
+            var so = new SerializedObject(screen);
+            foreach (var field in new[] { "settingsPanel", "textSizePanel", "volumePanel" })
+            {
+                var go = so.FindProperty(field)?.objectReferenceValue as GameObject;
+                if (go == null) { Log.Add("no " + field); continue; }
+                if (go.GetComponent<PopIn>() == null) go.AddComponent<PopIn>();
+                Log.Add("pop " + go.name);
+            }
         }
 
         // ─────────────────────────── fonts ───────────────────────────

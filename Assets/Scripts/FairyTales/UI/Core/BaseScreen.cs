@@ -120,10 +120,29 @@ namespace FairyTales.UI.Core
                 StopAllCoroutines();
                 Canvas.enabled = false;
                 Rect.anchoredPosition = Vector2.zero;
+                Rect.localScale = Vector3.one;
                 OnHidden();
                 onComplete?.Invoke();
             });
             _seq = seq;
+        }
+
+        /// <summary>Fades the whole screen; ScreenManager animates it during a transition.</summary>
+        public CanvasGroup Fader => CanvasGroup;
+
+        /// <summary>
+        /// Prepare the screen for a transition: drawn, populated (OnPrepare), not taking taps,
+        /// shifted by <paramref name="offset"/> at <paramref name="alpha"/>, unscaled.
+        /// </summary>
+        public void PrepareAt(Vector2 offset, float alpha)
+        {
+            KillAnimation();
+            Canvas.enabled = true;
+            OnPrepare();
+            CanvasGroup.alpha = alpha;
+            CanvasGroup.blocksRaycasts = false;
+            Rect.anchoredPosition = offset;
+            Rect.localScale = Vector3.one;
         }
 
         /// <summary>Prepare screen before coordinated slide (activate, set alpha, position).</summary>
@@ -142,6 +161,7 @@ namespace FairyTales.UI.Core
         {
             KillAnimation();
             Rect.anchoredPosition = Vector2.zero;
+            Rect.localScale = Vector3.one;
             CanvasGroup.blocksRaycasts = true;
             OnShown();
         }
@@ -155,6 +175,7 @@ namespace FairyTales.UI.Core
             CanvasGroup.blocksRaycasts = false;
             Canvas.enabled = false;
             Rect.anchoredPosition = Vector2.zero;
+            Rect.localScale = Vector3.one;
             OnHidden();
         }
 
@@ -165,6 +186,7 @@ namespace FairyTales.UI.Core
             Canvas.enabled = true;
             OnPrepare();
             Rect.anchoredPosition = Vector2.zero;
+            Rect.localScale = Vector3.one;
             CanvasGroup.alpha = 1f;
             CanvasGroup.interactable = true;
             CanvasGroup.blocksRaycasts = true;
@@ -179,6 +201,7 @@ namespace FairyTales.UI.Core
             CanvasGroup.blocksRaycasts = false;
             Canvas.enabled = false;
             Rect.anchoredPosition = Vector2.zero;
+            Rect.localScale = Vector3.one;
             OnHidden();
         }
 

@@ -122,7 +122,7 @@ namespace FairyTales.UI.Core
 
             var prev = _current;
             _current = next;
-            BeginTransition(prev, next);
+            BeginTransition(prev, next, Route(screenType, over: false));
         }
 
         /// <summary>
@@ -158,29 +158,114 @@ namespace FairyTales.UI.Core
             else Show(type);
         }
 
-        /// <summary>
-        /// Single entry point for a screen swap. Both paths mark the manager as
-        /// transitioning and end by asserting that only the incoming screen is drawn.
-        /// </summary>
-        private void BeginTransition(BaseScreen prev, BaseScreen next)
+        // ───────────────────────────── where we are going ─────────────────────────────
+
+        /// <summary>How a transition moves, from the way the user is going.</summary>
+        private enum Move
         {
-            // Both slide-enabled → coordinated swipe-up (move as one unit)
-            if (prev != null && prev.SlideEnabled && next.SlideEnabled)
+            /// <summary>Deeper (library → tale): in from the right, the old one drifts left.</summary>
+            Forward,
+            /// <summary>Back to a screen on the way here, or home: the mirror of Forward.</summary>
+            Back,
+            /// <summary>A screen opened on top (reading, a lesson, the avatar): grows in from the middle.</summary>
+            Over,
+            /// <summary>Closing a screen opened on top: it shrinks away, the one under it comes back.</summary>
+            Under,
+        }
+
+        /// <summary>
+        /// The screens behind the current one, oldest first; covered = the next screen was
+        /// opened on top of it (ShowOver). Lets a «back» look like going back.
+        /// </summary>
+        private readonly List<(System.Type type, bool covered)> _trail = new();
+
+        private Move Route(System.Type target, bool over)
+        {
+            int i = _trail.FindLastIndex(e => e.type == target);
+            if (i >= 0)
             {
-                CoordinatedSlide(prev, next);
+                // Back to a screen on the way here: the trail ends at it again.
+                bool under = _trail[i].covered && i == _trail.Count - 1;
+                _trail.RemoveRange(i, _trail.Count - i);
+                return under ? Move.Under : Move.Back;
+            }
+            if (!over && IsHome(target))
+            {
+                _trail.Clear();
+                return Move.Back;
+            }
+            return over ? Move.Over : Move.Forward;
+        }
+
+        private static bool IsHome(System.Type t) =>
+            t == HomeScreen || (HomeScreen == null && t == typeof(LibraryScreen));
+
+        // Transition timing: long enough to read as one gesture, short enough not to wait for.
+        private const float MoveTime = 0.42f;
+        private const float ZoomTime = 0.36f;
+        // How far the screens travel, as a share of the screen width: a drift, not a full
+        // slide. The shared background stays still, so only the content glides.
+        private const float InShift = 0.22f, OutShift = 0.1f;
+        private const float ZoomFrom = 0.94f;
+
+        /// <summary>
+        /// Single entry point for a screen swap. Every path marks the manager as
+        /// transitioning and ends by asserting that only the incoming screen is drawn.
+        /// </summary>
+        private void BeginTransition(BaseScreen prev, BaseScreen next, Move move)
+        {
+            if (prev == null)
+            {
+                next.ShowImmediate();
                 return;
             }
+            // Remember where we came from for a later «back».
+            if (move == Move.Forward || move == Move.Over) _trail.Add((prev.GetType(), move == Move.Over));
 
-            // Fallback: independent animations. This path used to leave _transitioning
-            // unset, so a second Show() could start on top of it and strand both screens.
-            MarkTransitionStarted(Mathf.Max(next.AnimDuration, prev != null ? prev.AnimDuration : 0f));
-            if (prev != null) prev.Hide();
-            next.Show(onComplete: () =>
+            float w = Mathf.Max(next.Rect.rect.width, 1f);
+            var seq = DOTween.Sequence().SetUpdate(true);
+            float time;
+            switch (move)
             {
+                case Move.Forward:
+                case Move.Back:
+                {
+                    float dir = move == Move.Forward ? 1f : -1f;
+                    time = MoveTime;
+                    next.PrepareAt(new Vector2(dir * w * InShift, 0f), 0f);
+                    seq.Append(next.Rect.DOAnchorPosX(0f, time).SetEase(Ease.OutCubic));
+                    seq.Join(next.Fader.DOFade(1f, time * 0.8f).SetEase(Ease.OutQuad));
+                    seq.Join(prev.Rect.DOAnchorPosX(-dir * w * OutShift, time * 0.75f).SetEase(Ease.InOutQuad));
+                    seq.Join(prev.Fader.DOFade(0f, time * 0.6f).SetEase(Ease.InQuad));
+                    break;
+                }
+                case Move.Over:
+                    time = ZoomTime;
+                    next.PrepareAt(Vector2.zero, 0f);
+                    next.Rect.localScale = Vector3.one * ZoomFrom;
+                    seq.Append(next.Rect.DOScale(1f, time).SetEase(Ease.OutCubic));
+                    seq.Join(next.Fader.DOFade(1f, time * 0.7f).SetEase(Ease.OutQuad));
+                    break;
+                default: // Under
+                    time = ZoomTime;
+                    next.PrepareAt(Vector2.zero, 0f);
+                    seq.Append(prev.Rect.DOScale(ZoomFrom, time).SetEase(Ease.InCubic));
+                    seq.Join(prev.Fader.DOFade(0f, time).SetEase(Ease.InQuad));
+                    seq.Join(next.Fader.DOFade(1f, time * 0.8f).SetEase(Ease.OutQuad));
+                    break;
+            }
+            MarkTransitionStarted(time);
+            seq.OnComplete(() =>
+            {
+                _slideSeq = null;
+                prev.FinalizeHidden();
+                next.FinalizeShown();
+                next.Fader.alpha = 1f;
                 _transitioning = false;
                 HideAllExcept(next);
                 FlushPending();
             });
+            _slideSeq = seq;
         }
 
         /// <summary>
@@ -232,41 +317,10 @@ namespace FairyTales.UI.Core
                 if (screen != keep && screen.IsVisible) screen.HideImmediate();
         }
 
-        // Gap (canvas units) kept between the two screens during a coordinated slide.
-        private const float SlideGap = 40f;
-
-        private void CoordinatedSlide(BaseScreen prev, BaseScreen next)
-        {
-            var duration = next.AnimDuration;
-            MarkTransitionStarted(duration);
-
-            prev.Rect.anchoredPosition = Vector2.zero;
-            next.PrepareBelow();
-            // Push incoming screen an extra SlideGap below so a small space
-            // stays between them as they travel together. Screens that let content
-            // hang past their edge while moving (the library finishes the card row the
-            // screen edge cuts through) get that much more room, so nothing overlaps.
-            var gap = SlideGap + prev.BeginSlideOut();
-            next.Rect.anchoredPosition = new Vector2(0f, -(next.Rect.rect.height + gap));
-
-            var seq = DOTween.Sequence();
-            seq.Append(prev.Rect.DOAnchorPosY(prev.Rect.rect.height + gap, duration).SetEase(Ease.InOutCubic));
-            seq.Join(next.Rect.DOAnchorPosY(0f, duration).SetEase(Ease.InOutCubic));
-            seq.OnComplete(() =>
-            {
-                _slideSeq = null;
-                prev.FinalizeHidden();
-                next.FinalizeShown();
-                _transitioning = false;
-                HideAllExcept(next);
-                FlushPending();
-            });
-            _slideSeq = seq;
-        }
-
         /// <summary>
-        /// Slide next screen in on top of current, then hide current instantly.
-        /// No overlap flicker — prev stays as background until next fully covers it.
+        /// Opens a screen on top of the current one (reading, a lesson): it grows in from
+        /// the middle over the current screen, which goes once it is covered; closing it
+        /// later shrinks it away.
         /// </summary>
         public void ShowOver<T>() where T : BaseScreen => ShowOver(typeof(T));
 
@@ -284,15 +338,7 @@ namespace FairyTales.UI.Core
 
             var prev = _current;
             _current = next;
-            MarkTransitionStarted(next.AnimDuration);
-
-            next.Show(onComplete: () =>
-            {
-                prev?.HideImmediate();
-                _transitioning = false;
-                HideAllExcept(next);
-                FlushPending();
-            });
+            BeginTransition(prev, next, Route(screenType, over: true));
         }
 
         public void ShowImmediate<T>() where T : BaseScreen
@@ -304,6 +350,7 @@ namespace FairyTales.UI.Core
 
             _current?.HideImmediate();
             _current = next;
+            _trail.Clear();
             next.ShowImmediate();
             HideAllExcept(next);
         }
