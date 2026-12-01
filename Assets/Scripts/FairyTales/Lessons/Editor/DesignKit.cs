@@ -137,6 +137,16 @@ namespace FairyTales.Lessons.EditorTools
                 float w2 = Mathf.Abs(Len(x - 62, y - 64) - 46) - 5; if (x < 84) w2 = 99f;
                 return Mathf.Min(Mathf.Min(box, cone), Mathf.Min(w1, w2));
             });
+            // The speaker with a cross where the waves were: sound off.
+            Write("speaker_off", 128, 128, (x, y) =>
+            {
+                float box = RoundRect(x, y, 30, 64, 14, 18, 4);
+                float cone = Tri(new Vector2(x, y), new Vector2(30, 64), new Vector2(62, 26), new Vector2(62, 102)) - 2;
+                var p = new Vector2(x, y);
+                float cross = Mathf.Min(Seg(p, new Vector2(80, 48), new Vector2(110, 80)),
+                    Seg(p, new Vector2(80, 80), new Vector2(110, 48))) - 6;
+                return Mathf.Min(Mathf.Min(box, cone), cross);
+            });
             Write("arrow", 128, 128, (x, y) => Mathf.Min(
                 Seg(new Vector2(x, y), new Vector2(76, 30), new Vector2(42, 64)),
                 Seg(new Vector2(x, y), new Vector2(42, 64), new Vector2(76, 98))) - 10);
