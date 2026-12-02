@@ -1,0 +1,71 @@
+// ===== Kazakh speech / language app (no religious content), render: OUT=logoped node games.js K =====
+const crop = (src, rx, ry, rw, rh, w, h, st = '') => `<div style="width:${w}px;height:${h}px;border-radius:22px;background:url('${src}') ${(-rx * w / rw).toFixed(1)}px ${(-ry * h / rh).toFixed(1)}px/${(2048 * w / rw).toFixed(1)}px ${(1152 * h / rh).toFixed(1)}px no-repeat;${st}"></div>`;
+const kcard = (inner, t, sub, x, y, sel, w = 230) => at(x, y, w, 0, `${inner}<b>${t}</b>${sub ? `<small class="mut" style="font-size:17px">${sub}</small>` : ''}`, sel ? 'transform:rotate(-3deg) scale(1.06);box-shadow:0 0 0 7px #D94A73,0 16px 30px rgba(43,31,92,.3)' : '', 'acard');
+const balloon = (x, y, c, t, r = 52, pop) => at(x, y, r * 2, r * 2.9, `<svg width="${r * 2}" height="${r * 2.9}" viewBox="0 0 100 145"><path d="M50 100 Q 46 120 54 145" stroke="#7A6A8C" stroke-width="2" fill="none"/><ellipse cx="50" cy="50" rx="46" ry="52" fill="${c}" stroke="rgba(43,31,92,.35)" stroke-width="2"/><path d="M45 101 L55 101 L50 94Z" fill="${c}"/><ellipse cx="34" cy="30" rx="9" ry="14" fill="#fff" opacity=".45"/></svg><span style="position:absolute;left:0;right:0;top:${r * .62}px;text-align:center;font:800 ${r * .62}px TT;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.25)">${t}</span>`, pop ? 'filter:drop-shadow(0 0 18px rgba(255,230,120,.95))' : '');
+const tr = t => `<i class="ru">${t}</i>`;
+const KS = ['Тыңда', 'Қайтала', 'Тап', 'Жеңіс'];
+Object.assign(screens, {
+  'K0_home': () => at(0, 0, 1266, 585, '', 'background:linear-gradient(160deg,#FFF6E6,#FFE7C6)') + at(40, 26, 0, 0, face('kzG', 74, 1.5, '#F2B84B', 4)) + at(132, 30, 0, 0, '<small class="mut">Сәлем,</small><h2 style="font-size:34px">Айым!</h2>')
+    + at(800, 36, 0, 0, `<div style="display:flex;gap:12px"><div class="pill"><img src="${A('reward_star')}" style="height:32px">36</div><div class="pill">5 күн қатарынан</div><div class="pill">Ата-анаға</div></div>`)
+    + [['k_hug', 40, 260, 900, 506, 'Сөздер', 'Жануарлар, тағам, үй'], ['k_crow', 250, 120, 900, 506, 'Дыбыстар', 'Қ, Ғ, Ң, Р…'], ['k_dinner', 20, 300, 1300, 731, 'Әжемен сөйлесейік', 'Күнделікті сөйлеу'], ['k_wash', 300, 80, 900, 506, 'Күн тәртібі', 'Жуыну, тамақ, ұйқы'], ['k_family', 300, 300, 1300, 731, 'Отбасым', 'Ана, әке, әже, ата'], ['k_mirror', 0, 0, 1100, 619, 'Тіл жаттығуы', 'Артикуляция']].map(([n, rx, ry, rw, rh, t, sub], i) =>
+      at(40 + (i % 3) * 400, 126 + Math.floor(i / 3) * 228, 380, 212, crop(R(n), rx, ry, rw, rh, 380, 212, 'border-radius:28px') + `<div class="tcap"><b>${t}</b><span>${sub}</span></div>`, 'border-radius:28px;overflow:hidden;box-shadow:0 10px 24px rgba(60,30,10,.22)')).join(''),
+
+  'K1_1_pick': () => scene(R('k_pick'), 'center 30%') + close() + stars(0, 4) + say(250, 90, 'Кімнің атын айтамыз?', 'bl')
+    + kcard(crop(R('k_find'), 40, 360, 470, 403, 206, 176), 'Сиыр', 'корова', 430, 200, 1) + kcard(crop(R('k_find'), 640, 330, 380, 326, 206, 176), 'Жылқы', 'лошадь', 690, 210, 0) + kcard(crop(R('k_find'), 180, 730, 260, 223, 206, 176), 'Ешкі', 'коза', 950, 210, 0)
+    + hand(600, 420),
+  'K1_2_video': () => veil(R('k_hug'), .55) + close() + steps(KS, 0) + stars(0, 4)
+    + at(80, 96, 0, 0, arch('kzB', 380, 380, 1.15, .5, .55, '#1F9D7A')) + at(98, 112, 0, 40, '<u style="background:#1F9D7A"></u>Ерлан айтады', '', 'tag') + at(100, 494, 340, 14, '<i style="width:58%"></i>', '', 'bar')
+    + at(540, 96, 0, 0, crop(R('k_hug'), 1000, 150, 760, 760, 360, 360, 'border-radius:34px;box-shadow:0 0 0 7px #fff,0 12px 28px rgba(43,31,92,.25)'))
+    + at(940, 170, 290, 0, `<h1 style="font-size:66px">Сиыр</h1><div style="margin:10px 0 12px"><span class="syl">Си · ыр</span></div>${tr('корова')}`, 'text-align:center;padding:26px 0', 'card')
+    + at(1030, 420, 110, 110, svg('sound', 50, '#fff', 2.2), 'border-radius:50%;background:#D94A73;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 12px rgba(217,74,115,.2)'),
+  'K1_3_repeat': () => veil(R('k_hug'), .55) + close() + steps(KS, 1) + stars(1, 4)
+    + at(80, 96, 0, 0, arch('kzG', 380, 380, 1.15, .5, .6, '#D94A73')) + at(98, 112, 0, 40, '<u style="background:#D94A73"></u>Бұл сен, Айым', '', 'tag')
+    + at(96, 494, 350, 66, `<div class="micb">${MIC(28)}</div>${wave(20, 20)}`, 'display:flex;align-items:center;gap:16px;padding:0 18px', 'card')
+    + at(560, 96, 0, 0, crop(R('k_hug'), 1000, 150, 760, 760, 340, 340, 'border-radius:34px;box-shadow:0 0 0 7px #fff,0 12px 28px rgba(43,31,92,.25)')) + at(600, 70, 0, 0, '<div class="bubble">«Сиыр!»</div>')
+    + at(930, 150, 0, 0, '<div class="ok">Жарайсың, Айым!</div>') + pic(A('reward_star'), 1010, 230, 140, 'transform:rotate(12deg);filter:drop-shadow(0 8px 10px rgba(120,60,0,.3))') + sparks([[990, 230, 30], [1170, 260, 24], [1150, 380, 30]])
+    + at(930, 420, 300, 0, '<p style="font-size:22px;text-align:center;font-weight:700">Дыбыстау: <b style="color:#1F9D7A">өте жақсы</b></p>') + confetti(24, (x, y) => y > 60),
+  'K1_4_find': () => scene(R('k_find'), 'center 30%') + close() + steps(KS, 2) + stars(2, 4) + say(500, 96, 'Сиырды тап!', 'tl')
+    + at(28, 196, 290, 230, '', 'border-radius:50%;box-shadow:0 0 0 7px rgba(255,255,255,.9),0 0 46px 16px rgba(255,226,122,.85)') + hand(200, 330, 88, -12) + sparks([[30, 190, 28], [290, 200, 22], [260, 410, 24]], '#FFE27A'),
+  'K1_5_win': () => scene(R('k_hug'), 'center 30%') + close() + stars(4, 4)
+    + at(720, 110, 500, 0, `<small class="lab">ЖАҢА СӨЗ!</small><h1 style="font-size:48px;margin:10px 0 6px">Сиыр</h1>${tr('корова')}<div style="display:flex;gap:12px;margin-top:22px"><div class="pill"><img src="${A('reward_star')}" style="height:32px">+4</div><div class="pill">Сөздігің: 24 сөз</div></div>`, 'padding:30px 36px', 'card')
+    + btn(`Келесі ${svg('next', 26, '#fff', 3)}`, 740, 420, 250) + confetti(28, (x, y) => (x > 700 && y > 90) || x < 640),
+
+  'K2_1_gym': () => scene(R('k_mirror'), 'center 25%') + close() + stars(1, 4) + at(0, 26, 1266, 0, '<div class="title" style="font-size:28px">Тіл жаттығуы</div>', 'text-align:center')
+    + at(760, 110, 0, 0, face('kzB', 190, 1.25, '#D94A73', 7)) + at(728, 312, 260, 0, '<div class="tag" style="height:40px"><u style="background:#D94A73"></u>Бұл сен, Ерлан</div>', 'text-align:center')
+    + at(990, 110, 240, 230, `<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="#EEE8FA" stroke-width="12" fill="none"/><circle cx="60" cy="60" r="50" stroke="#1F9D7A" stroke-width="12" fill="none" stroke-dasharray="314" stroke-dashoffset="105" stroke-linecap="round" transform="rotate(-90 60 60)"/><text x="60" y="72" text-anchor="middle" font-family="TT" font-weight="800" font-size="34" fill="#2B1F5C">3</text></svg><b style="display:block;font-size:24px;margin-top:6px">«Шар»</b><small class="mut">Ұртыңды шардай үрле</small>`, 'text-align:center;padding:16px', 'card')
+    + at(700, 380, 540, 0, `<div class="exl">${[['Шар', 1], ['Күрек', 0], ['Сағат', 0], ['Ат тұяғы', 0]].map(([t], i) => `<span class="${i === 0 ? 'on' : ''}">${i === 0 ? svg('check', 18, '#fff', 3.4) : ''}${t}</span>`).join('')}</div>`)
+    + say(700, 460, 'Мұғаліммен бірге қайтала!', 'tl'),
+  'K2_2_sound': () => scene(R('k_crow'), 'center 30%') + close() + stars(2, 4) + say(70, 96, 'Қарға сияқты айтшы!', 'tl')
+    + at(800, 100, 420, 0, `<div style="display:flex;align-items:center;gap:22px"><div class="bigL">Қ</div><div><h2 style="font-size:36px">Қарға</h2>${tr('ворона')}<p style="font-size:24px;font-weight:800;margin-top:8px;color:#C93D67">«Қарқ-қарқ!»</p></div></div><div class="sylrow">${['Қа', 'Қо', 'Құ', 'Қы'].map((t, i) => `<span class="${i ? '' : 'on'}">${t}</span>`).join('')}</div>`, 'padding:26px 30px', 'card')
+    + at(950, 430, 110, 110, MIC(54), '', 'mic'),
+  'K2_3_balloons': () => scene(R('k_balloons'), 'center 70%') + close() + stars(3, 4) + say(70, 96, '«Ба» буынын тап!', 'tl')
+    + balloon(430, 60, '#F2766B', 'па') + balloon(620, 120, '#7CC4F0', 'ба', 56, 1) + balloon(800, 50, '#9FD67A', 'ма') + balloon(980, 110, '#F6C553', 'та') + balloon(1120, 40, '#C9A2F0', 'ба')
+    + sparks([[600, 100, 34], [740, 130, 26], [700, 270, 22]], '#FFE27A') + hand(700, 230, 86, -12),
+
+  'K3_1_grandma': () => scene(R('k_dinner'), 'center 25%') + close() + stars(0, 3) + at(0, 22, 1266, 0, '<div class="title" style="font-size:24px">Әже тек қазақша сөйлейді</div>', 'text-align:center')
+    + at(560, 90, 0, 0, `<div class="talk"><b>Тағы бауырсақ аласың ба,<br>күнім?</b>${tr('Хочешь ещё баурсаков, солнышко?')}</div>`),
+  'K3_2_answer': () => scene(R('k_dinner'), 'center 25%') + at(0, 0, 1266, 585, '', 'background:rgba(43,31,92,.45)') + close() + stars(0, 3)
+    + at(0, 40, 1266, 0, '<h2 style="font-size:36px;color:#fff">Әжеге не дейсің?</h2>', 'text-align:center')
+    + [['Иә, рахмет, әже!', 'Да, спасибо, бабушка!', 1], ['Жоқ, тоқпын', 'Нет, я наелась', 0], ['Сәлеметсіз бе!', 'Здравствуйте!', 0]].map(([t, r, ok], i) =>
+      at(120 + i * 350, 150, 320, 220, `<b style="font-size:30px;display:block">${t}</b>${tr(r)}${ok ? `<div class="tick">${svg('check', 30, '#fff', 3.4)}</div>` : ''}`, `display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;padding:20px;${ok ? 'box-shadow:0 0 0 7px #1F9D7A,0 16px 30px rgba(0,0,0,.3);transform:rotate(-2deg) scale(1.05)' : ''}`, 'card')).join('') + hand(330, 330),
+  'K3_3_say': () => scene(R('k_dinner'), 'center 25%') + close() + stars(3, 3)
+    + at(600, 90, 0, 0, `<div class="talk"><b>Бәрекелді, күнім!</b>${tr('Умница, солнышко!')}</div>`)
+    + at(40, 420, 0, 0, `<div class="card" style="display:flex;align-items:center;gap:18px;padding:14px 24px 14px 14px">${face('kzG', 86, 1.4, '#D94A73', 5)}<div><b style="font-size:28px">«Иә, рахмет, әже!»</b><div style="margin-top:6px">${wave(22, 22, 6, 4, 34)}</div></div></div>`) + confetti(20, (x, y) => x > 560 || y > 380),
+
+  'K4_1_wash': () => scene(R('k_wash'), 'center 30%') + close() + stars(1, 3) + say(680, 100, 'Қолыңды жу! Не керек?', 'tl')
+    + at(680, 220, 0, 0, `<div style="display:flex;gap:14px">${[['Сабын', 'мыло', 1], ['Су', 'вода', 1], ['Сүлгі', 'полотенце', 0], ['Қасық', 'ложка', 0]].map(([t, r, ok]) => `<div class="wchip ${ok ? 'ok' : ''}"><b>${t}</b>${tr(r)}</div>`).join('')}</div>`) + hand(980, 300, 86, -12),
+  'K4_2_teeth': () => scene(R('k_teeth'), 'center 30%') + close() + stars(2, 3) + say(700, 100, 'Тісіңді тазала!', 'tl')
+    + at(700, 200, 380, 0, `<b style="font-size:54px">1:20</b><div class="bar" style="height:16px;margin:14px 0"><i style="width:60%"></i></div><p style="font-size:22px">Жоғары — төмен, оң — сол</p>`, 'padding:24px 30px;text-align:center', 'card'),
+  'K4_3_night': () => scene(R('k_bed'), 'center 30%') + close() + stars(3, 3)
+    + at(680, 110, 0, 0, `<div class="talk"><b>Қайырлы түн, Айым!</b>${tr('Спокойной ночи, Айым!')}</div>`)
+    + at(680, 300, 0, 0, `<div class="pill" style="height:66px;font-size:24px"><span class="micb" style="width:48px;height:48px">${MIC(26)}</span>Анаңа жауап бер</div>`),
+
+  'K5_family': () => scene(R('k_family'), 'center 30%') + close() + stars(2, 4) + say(56, 96, 'Ата қайда?', 'tl')
+    + [['Әже', 150, 230], ['Ата', 440, 226, 1], ['Ана', 592, 160], ['Әке', 830, 140], ['Айым', 196, 330]].map(([t, x, y, hi]) => at(x - 50, y, 100, 0, `<div class="ftag ${hi ? 'hi' : ''}">${t}</div>`)).join('') + hand(470, 260, 80, -14),
+
+  'K6_parent': () => at(0, 0, 1266, 585, '', 'background:#F6F2FB') + at(40, 28, 0, 0, `<div style="display:flex;align-items:center;gap:16px">${face('kzG', 64, 1.5, '#fff', 3)}<div><h2 style="font-size:30px">Айымның аптасы</h2><small class="mut">5 жас · Ата-анаға есеп</small></div></div>`)
+    + at(40, 120, 380, 200, `<small class="lab">СӨЗДІК ҚОРЫ</small><h1 style="font-size:64px;margin:8px 0">124</h1><p style="font-size:22px;color:#1F9D7A;font-weight:800">+18 осы аптада</p>`, 'padding:24px 28px', 'card')
+    + at(440, 120, 380, 200, `<small class="lab">КҮН САЙЫН</small><div class="chart">${[12, 15, 9, 18, 14, 20, 16].map(v => `<i style="height:${v * 5}px"></i>`).join('')}</div><p class="mut" style="font-size:18px;margin-top:6px">орташа 15 минут</p>`, 'padding:24px 28px', 'card')
+    + at(840, 120, 386, 420, `<small class="lab">ДЫБЫСТАР</small>${[['Қ', 82], ['Ғ', 46], ['Ң', 35], ['Р', 64], ['Ө', 90]].map(([l, p]) => `<div class="snd"><b>${l}</b><div class="bar" style="height:14px;flex:1"><i style="width:${p}%"></i></div><span>${p}%</span></div>`).join('')}`, 'padding:24px 28px', 'card')
+    + at(40, 340, 780, 200, `<small class="lab">КЕЛЕСІ ҚАДАМ</small><h2 style="font-size:30px;margin:10px 0 8px">«Ғ» дыбысы: «Ғарыш», «Ағаш», «Бағбан»</h2><p style="font-size:21px" class="mut">Күніне 5 минут тіл жаттығуы және 3 жаңа сөз</p>`, 'padding:24px 28px', 'card'),
+});
