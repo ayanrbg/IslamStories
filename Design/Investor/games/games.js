@@ -3,7 +3,9 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../../..');
 const url = p => 'file:///' + encodeURI(path.resolve(ROOT, p).replace(/\\/g, '/'));
-const A = n => url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${n}.png`);
+const A = n => CH && n === 'char_girl' ? url(`Design/Investor/games/cut/kids${CH}_01.png`) : CH && n === 'char_friend' ? url(`Design/Investor/games/cut/kids${CH}_02.png`) : url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${n}.png`);
+// character set: CH=A|B swaps Aisha/Ali for the new-eyes versions
+const CH = process.env.CH || '', OUT = process.env.OUT || 'screens';
 const F = n => url(`Assets/Fonts/${n}.ttf`), V = n => url(`Design/Investor/photos/variants/${n}.jpg`), P = n => url(`Design/Investor/photos/${n}.png`);
 
 const M = { girlA: [P('girl_2_sq'), 1, .525, .62], boyA: [P('boy_3_sq'), 1, .51, .70],
@@ -366,7 +368,7 @@ h1,h2,h3{font-weight:800;line-height:1.12;text-wrap:balance}b{font-weight:700}sm
 
 (async () => {
   trace.pts = JSON.parse(fs.readFileSync(path.join(__dirname, 'cut/cow_contour.json'), 'utf8'));
-  const want = process.argv.slice(2), out = path.join(__dirname, 'screens'), hd = path.join(__dirname, 'html');
+  const want = process.argv.slice(2), out = path.join(__dirname, OUT), hd = path.join(__dirname, 'html');
   for (const d of [out, hd]) fs.mkdirSync(d, { recursive: true });
   for (const [n, f] of Object.entries(screens)) {
     if (want.length && !want.some(w => n.startsWith(w))) continue;
