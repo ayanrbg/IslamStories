@@ -42,7 +42,7 @@ const trail = (x0, y0, cx, cy, x1, y1, n = 9) => { let s = `<svg width="1266" he
   for (let i = 1; i < n; i++) { const t = i / n, x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1, sz = 14 + 18 * t; s += spark(x - sz / 2 + (i % 2 ? 10 : -10), y - sz / 2, sz, i % 3 ? '#FFE27A' : '#fff', i * 20); } return s; };
 const hand = (x, y, h = 92, r = -15) => pic(A('icon_hand'), x, y, h, `transform:rotate(${r}deg);filter:drop-shadow(0 6px 8px rgba(30,15,60,.3))`);
 const veil = (bg, a = .45, c = '255,249,236') => at(0, 0, 1266, 585, '', `background:linear-gradient(rgba(${c},${a}),rgba(${c},${a})),url('${bg}') center/cover`);
-const scene = bg => at(0, 0, 1266, 585, '', `background:url('${bg}') center/cover`);
+const scene = (bg, pos = 'center') => at(0, 0, 1266, 585, '', `background:url('${bg}') ${pos}/cover`);
 const btn = (t, x, y, w, c = '', h = 62) => at(x, y, w, h, t, '', 'btn ' + c);
 const pill = (t, x, y, st = '') => at(x, y, 0, 0, `<div class="pill">${t}</div>`, st);
 const wave = (n, on, w = 7, g = 5, H = 54, c = '#1F9D7A') => `<svg width="${n * (w + g)}" height="${H}">${Array.from({ length: n }, (_, i) => { const h = 10 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * .45)) * (H - 10); return `<rect x="${i * (w + g)}" y="${(H - h) / 2}" width="${w}" height="${h}" rx="${w / 2}" fill="${i < on ? c : '#E3DAF5'}"/>`; }).join('')}</svg>`;
@@ -336,6 +336,17 @@ Object.assign(screens, {
     + at(110, 96, 0, 0, `<div class="talk"><b>Бисмиллаһ деп алыңдар,<br>балапандарым!</b><i>Скажите «Бисмиллях» и берите, мои птенчики!</i></div>`)
     + at(28, 470, 0, 0, `<div class="pill" style="height:66px;font-size:24px"><span class="micb" style="width:48px;height:48px">${MIC(26)}</span>Немерелер не дейді? Қайтала!</div>`),
 });
+Object.assign(screens, {
+  // ===== dinner-style scenes: the picture is the whole screen, UI on top =====
+  'T_1_table': () => scene(R('sc_table'), 'center 15%') + close() + stars(0, 3) + say(700, 150, 'Қарным ашты!<br>Маған не бересің?', 'bl2')
+    + at(690, 330, 0, 0, `<div style="display:flex;gap:14px">${FOOD.map(([f, t], i) => `<div class="mini2${i ? '' : ' sel'}"><img src="${G(f)}"><b>${t}</b></div>`).join('')}</div>`) + hand(780, 440),
+  'T_2_steppe': () => scene(R('sc_steppe'), 'center 25%') + close() + stars(4, 4)
+    + at(836, 250, 400, 0, `<small class="lab">БІЛЕСІҢ БЕ?</small><h2 style="font-size:30px;margin:10px 0 8px">Құрандағы ең ұзын сүре — «Бақара».</h2><p style="font-size:22px">Бұл сөз <b class="nm">«Сиыр»</b> деген мағына береді.</p><div style="margin-top:4px">${AR('سُورَةُ الْبَقَرَة', 34)}</div>`, 'padding:24px 30px', 'card')
+    + say(836, 120, 'Сиыр! Қайтала!', 'tl'),
+  'T_3_wash': () => scene(R('sc_wash'), 'center 20%') + close() + steps(WUDU, 1)
+    + at(700, 130, 0, 0, `<div class="cnt">${[1, 1, 0].map(o => `<i class="${o ? 'on' : ''}"></i>`).join('')}<b>2 / 3</b></div>`)
+    + say(700, 210, 'Қолды үш рет жуамыз', 'tl') + pill('Оң қолдан бастаймыз', 700, 300),
+});
 const css = `
 ${[['Medium', 500], ['Bold', 700], ['ExtraBold', 800]].map(([n, w]) => `@font-face{font-family:TT;font-weight:${w};src:url("${F(`TTRoundsNeue-${n}-KZ`)}")}`).join('')}
 @font-face{font-family:Naskh;font-weight:700;src:url("${F('NotoNaskhArabic-Bold')}")}
@@ -375,6 +386,7 @@ h1,h2,h3{font-weight:800;line-height:1.12;text-wrap:balance}b{font-weight:700}sm
 .path{display:flex;align-items:center;background:rgba(255,255,255,.92);border-radius:40px;padding:12px 18px;box-shadow:0 8px 20px rgba(43,31,92,.18)}.path i{width:52px;height:52px;border-radius:50%;background:#EEE8FA;color:#8A7EAE;font:800 24px/52px TT;text-align:center;font-style:normal;flex:none}.path i.on{background:#F2B84B;color:#fff;box-shadow:0 0 16px 4px rgba(242,184,75,.6)}.path b{flex:1;height:6px;background:#EEE8FA;margin:0 4px;border-radius:3px}
 .ptag{margin-top:12px;text-align:center;font-weight:800;font-size:26px;background:#fff;border-radius:20px;padding:4px 0;box-shadow:0 5px 12px rgba(43,31,92,.18)}
 .say.br:after{right:46px;bottom:-12px}
+.mini2{width:120px;background:#fff;border-radius:22px;padding:8px;text-align:center;box-shadow:0 8px 18px rgba(60,30,10,.25)}.mini2 img{height:72px;max-width:100px;object-fit:contain}.mini2 b{display:block;font-size:17px;font-weight:800}.mini2.sel{box-shadow:0 0 0 5px #1F9D7A,0 8px 18px rgba(60,30,10,.25);transform:rotate(-3deg)}
 .talk{position:relative;background:#FFFDF7;border-radius:30px;padding:20px 30px;box-shadow:0 10px 26px rgba(60,30,10,.28);white-space:nowrap}.talk b{display:block;font-weight:800;font-size:31px;line-height:1.2}.talk i{display:block;margin-top:8px;font-size:21px;color:#7A6A8C}.talk:after{content:'';position:absolute;right:-12px;top:46px;width:32px;height:32px;background:#FFFDF7;transform:rotate(45deg);border-radius:4px}
 .done{background:#E7F6EE;border-radius:24px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:23px;white-space:nowrap}.done .box{width:44px;height:44px;border-radius:14px;background:#1F9D7A;display:flex;align-items:center;justify-content:center;flex:none}.by{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px;color:#1B6B50}`;
 
