@@ -1,0 +1,70 @@
+// ===== Kazakh speech app: the four step-by-step games (S*), render: OUT=logoped_games node games.js S =====
+const kl = (ch, fs, c, st = '') => `<span class="kl" style="font-size:${fs}px;color:${c};--d:${Math.round(fs * .045)}px;${st}">${ch}</span>`;
+const KLET = [['Ә', '#F2A33A'], ['Қ', '#E5527D'], ['Ғ', '#2FB08A'], ['Ң', '#4A8FE0'], ['Ө', '#9B59D0'], ['Ұ', '#F2766B']];
+const QSTR = [['M520 150 L520 440', 100], ['M780 150 L540 300', 55], ['M560 290 L800 440 L800 500', 0]]; // Қ: stem, upper arm, lower arm + tail
+const qTrace = (done) => `<svg width="1266" height="585" style="position:absolute;left:0;top:0"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+${QSTR.map(([d]) => `<path d="${d}" stroke="#2B1F5C" stroke-width="96" opacity=".9"/><path d="${d}" stroke="#fff" stroke-width="82"/>`).join('')}
+${QSTR.map(([d]) => `<path d="${d}" stroke="#B9A9F0" stroke-width="7" stroke-dasharray="1 22"/>`).join('')}
+${QSTR.map(([d, p]) => p ? `<path d="${d}" pathLength="100" stroke="#E5527D" stroke-width="82" stroke-dasharray="${p} 200"/>` : '').join('')}</g>
+${done ? '' : `<g transform="translate(652,227)"><circle r="34" fill="#9B59D0" stroke="#fff" stroke-width="6"/><path d="M12 -8 L-12 8 M-12 -4 L-12 8 L0 8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`}
+${[[470, 150, 1], [800, 128, 2], [600, 318, 3]].map(([x, y, n]) => `<g transform="translate(${x},${y})"><circle r="22" fill="${n < 3 ? '#1F9D7A' : '#fff'}" stroke="#2B1F5C" stroke-width="4"/><text y="8" text-anchor="middle" font-family="TT" font-weight="800" font-size="22" fill="${n < 3 ? '#fff' : '#2B1F5C'}">${n}</text></g>`).join('')}</svg>`;
+const SW = ['Тыңда', 'Қайтала', 'Тап', 'Боя', 'Сыз'];
+const fcard = (img, t, r, x, y, sel, bg = '#FFF6E6') => at(x, y, 230, 0, `<div class="apic" style="background:${bg};height:170px"><img src="${img}" style="max-height:150px;max-width:190px"></div><b>${t}</b>${tr(r)}${sel ? `<div class="tick">${svg('check', 30, '#fff', 3.4)}</div>` : ''}`, sel ? 'transform:rotate(-3deg) scale(1.06);box-shadow:0 0 0 7px #1F9D7A,0 16px 30px rgba(0,0,0,.3)' : '', 'acard');
+Object.assign(screens, {
+  // --- 1. Сөздер: colouring and tracing (the other steps are K1_*) ---
+  'S1_5_color': () => { const x0 = 320, y0 = 100, h = 450, w = h * 1470 / 1256;
+    return veil(R('k_pick'), .62) + close() + steps(SW, 3) + stars(3, 4)
+      + pic(G('kcow_grey'), x0, y0, h) + pic(G('kcow_01'), x0, y0, h, 'clip-path:polygon(0 0,50% 0,56% 14%,49% 28%,57% 42%,50% 57%,58% 72%,51% 86%,55% 100%,0 100%)')
+      + pic(A('icon_crayon'), x0 + w * .5, y0 + h * .34, 160, 'transform:rotate(6deg);filter:drop-shadow(0 10px 10px rgba(30,15,60,.3))')
+      + sparks([[x0 + w * .48, y0 + h * .28, 30], [x0 + w * .6, y0 + h * .6, 22], [x0 + w * .45, y0 + h * .8, 26]], '#fff')
+      + at(1110, 120, 96, 0, ['#8A5A2E', '#F6B4C2', '#F2C14E', '#3A9BD9', '#2FA84F'].map((c, i) => `<i style="background:${c};${i ? '' : 'box-shadow:0 0 0 5px #fff,0 0 0 9px #2B1F5C'}"></i>`).join(''), '', 'pal')
+      + say(56, 104, 'Сиырды боя!', 'tl'); },
+  'S1_6_trace': () => { const x0 = 330, y0 = 110, h = 430, w = h * 1470 / 1256, pts = JSON.parse(fs.readFileSync(path.join(__dirname, 'cut/kcow_contour.json'), 'utf8')), n = Math.round(pts.length * .6);
+    const P = (a) => a.map(([u, v], i) => `${i ? 'L' : 'M'}${(x0 + u * w).toFixed(1)} ${(y0 + v * h).toFixed(1)}`).join(''), [ex, ey] = [x0 + pts[n][0] * w, y0 + pts[n][1] * h];
+    return veil(R('k_pick'), .66) + close() + steps(SW, 4) + stars(4, 4) + pic(G('kcow_01'), x0, y0, h, 'opacity:.14')
+      + `<svg width="1266" height="585" style="position:absolute;left:0;top:0"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${P(pts)}Z" stroke="#fff" stroke-width="22" opacity=".85"/><path d="${P(pts)}Z" stroke="#2B1F5C" stroke-width="7" stroke-dasharray="0.1 17"/><path d="${P(pts.slice(0, n + 1))}" stroke="#2B1F5C" stroke-width="12"/></g></svg>`
+      + at(ex - 30, ey - 30, 60, 60, '', 'border-radius:50%;background:#D94A73;box-shadow:0 0 0 6px #fff,0 6px 14px rgba(30,15,60,.35)') + hand(ex - 2, ey + 6, 90, -18)
+      + say(56, 104, 'Сиырды сызып шық!', 'tl'); },
+
+  // --- 2. Әріптер: Kazakh letters ---
+  'S2_1_letters': () => scene(R('kbg_sky'), 'center 40%') + close() + stars(0, 3) + at(0, 30, 1266, 0, '<div class="title">Әріпті таңда</div>', 'text-align:center')
+    + KLET.map(([ch, c], i) => at(83 + i * 186, 170, 170, 220, `<div class="lt" style="height:160px;padding:0">${kl(ch, 120, c)}</div>`, ch === 'Қ' ? 'transform:translateY(-14px) rotate(-3deg) scale(1.06);box-shadow:0 0 0 7px #F2B84B,0 0 46px 10px rgba(242,184,75,.55)' : '', 'ltile')).join('')
+    + hand(400, 370) + sparks([[250, 150, 28], [560, 420, 20], [1100, 160, 22]], '#FFE27A'),
+  'S2_2_find': () => { const bub = (ch, c, x, y, s, hit) => at(x, y, s, s, kl(ch, s * .6, c), `border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,.12) 70%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.6)${hit ? ',0 0 0 7px #F2B84B,0 0 50px 14px rgba(255,214,110,.8)' : ''}`);
+    return scene(R('kbg_sky'), 'center 40%') + close() + stars(1, 3) + say(56, 100, 'Қ әрпін тап!', 'tl')
+      + bub('Ғ', '#2FB08A', 120, 250, 160) + bub('Қ', '#E5527D', 360, 110, 180, 1) + bub('Ә', '#F2A33A', 600, 260, 160) + bub('Ң', '#4A8FE0', 840, 140, 170) + bub('Қ', '#E5527D', 1010, 300, 160) + bub('Ө', '#9B59D0', 760, 380, 130)
+      + hand(470, 240, 86, -12) + sparks([[350, 100, 30], [530, 120, 22], [520, 290, 20]], '#FFE27A'); },
+  'S2_3_trace': () => veil(R('kbg_sky'), .35, '40,20,80') + close() + stars(2, 3) + qTrace(false)
+    + at(0, 30, 1266, 0, '<div class="title">Әріпті сызып шық</div>', 'text-align:center')
+    + at(70, 120, 150, 150, kl('Қ', 110, '#E5527D'), 'display:flex;align-items:center;justify-content:center', 'mini'),
+  'S2_4_word': () => scene(R('k_rabbit'), 'center 40%') + close() + stars(3, 3)
+    + at(720, 90, 480, 0, `<div style="font:800 84px/1 TT;letter-spacing:2px"><span style="color:#E5527D">Қ</span>оян</div>${tr('заяц')}<div class="sylrow"><span class="on">Қо</span><span>ян</span></div>`, 'padding:30px 36px;text-align:center', 'card')
+    + at(750, 380, 0, 0, `<div class="pill" style="height:70px;font-size:24px"><span class="micb" style="width:50px;height:50px">${MIC(28)}</span>«Қоян» деп айт</div>`) + at(1090, 382, 66, 66, svg('sound', 30, '#fff', 2.4), 'background:#D94A73', 'round'),
+  'S2_5_done': () => scene(R('k_rabbit'), 'center 40%') + close() + stars(3, 3)
+    + at(720, 110, 480, 0, `<div style="display:flex;align-items:center;gap:22px"><div class="bigL">Қ</div><div><small class="lab">ЖАҢА ӘРІП!</small><h2 style="font-size:36px;margin-top:6px">Жарайсың, Айым!</h2></div></div><p style="font-size:23px;margin-top:16px">Қоян, қарға, қасық — бәрі <b style="color:#C93D67">Қ</b> әрпінен басталады</p>`, 'padding:28px 32px', 'card')
+    + btn(`Келесі ${svg('next', 26, '#fff', 3)}`, 740, 430, 250) + confetti(28, (x, y) => (x > 700 && y > 90) || (x < 420 && y > 200)),
+
+  // --- 3. Тамақ: feed Ерлан ---
+  'S3_1_hungry': () => scene(R('k_table_boy'), 'center 30%') + close() + stars(0, 3) + say(700, 120, 'Қарным ашты!<br>Маған не бересің?', 'bl2'),
+  'S3_2_choose': () => scene(R('k_table_boy'), 'center 30%') + at(0, 0, 1266, 585, '', 'background:rgba(43,31,92,.45)') + close() + stars(0, 3)
+    + at(0, 40, 1266, 0, '<h2 style="font-size:36px;color:#fff">Ерланға не береміз?</h2>', 'text-align:center')
+    + fcard(G('kfood_01'), 'Алма', 'яблоко', 250, 130, 1) + fcard(G('kfood_03'), 'Бауырсақ', 'баурсак', 520, 140, 0) + fcard(G('kfood_milk'), 'Сүт', 'молоко', 790, 140, 0, '#fff') + hand(420, 400),
+  'S3_3_feed': () => scene(R('k_table_boy'), 'center 30%') + close() + stars(1, 3)
+    + `<svg width="1266" height="585" style="position:absolute;left:0;top:0"><path d="M1000 330 Q 760 120 520 470" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/></svg>`
+    + pic(G('kfood_01'), 930, 260, 120, 'opacity:.22') + pic(G('kfood_01'), 790, 200, 130, 'opacity:.45') + pic(G('kfood_01'), 640, 250, 140, 'filter:drop-shadow(0 12px 12px rgba(60,30,10,.35))') + hand(720, 340, 92, -24)
+    + say(700, 96, '«Алма» деп айт!', 'tl') + at(1060, 100, 70, 70, MIC(32), '', 'mic'),
+  'S3_4_yum': () => scene(R('k_table_eat'), 'center 30%') + close() + stars(3, 3) + say(700, 110, 'Рахмет! Өте дәмді!', 'bl2')
+    + at(700, 240, 460, 0, `<small class="lab">ЖАҢА СӨЗДЕР</small><div style="display:flex;gap:12px;margin-top:12px">${[['Алма', 'яблоко'], ['Рахмет', 'спасибо'], ['Дәмді', 'вкусно']].map(([t, r]) => `<div class="wchip yes" style="flex:1"><b>${t}</b>${tr(r)}</div>`).join('')}</div>`, 'padding:24px 28px', 'card')
+    + confetti(22, (x, y) => (x > 660 && y > 90) || x < 640),
+
+  // --- 4. Тазалық: wash hands ---
+  'S4_1_muddy': () => scene(R('k_muddy'), 'center 30%') + close() + stars(0, 3) + say(640, 120, 'Қолым кір болды!<br>Не істейміз?', 'bl2')
+    + btn(`Қол жуамыз! ${svg('next', 26, '#fff', 3)}`, 660, 300, 330),
+  'S4_2_soap': () => scene(R('k_wash'), 'center 30%') + close() + stars(1, 3) + say(680, 100, 'Сабынмен ысқыла!', 'tl')
+    + at(240, 330, 0, 0, bubbles(0, 0, 22, 30).replace(/244,196,236/g, '255,255,255').replace(/214,170,240/g, '225,240,255'))
+    + at(680, 200, 380, 0, `<b style="font-size:52px">12 / 20</b><div class="bar" style="height:16px;margin:14px 0"><i style="width:60%"></i></div><p style="font-size:22px">Алақан, саусақ, білек</p>`, 'padding:24px 30px;text-align:center', 'card')
+    + at(680, 430, 0, 0, `<div class="pill" style="height:66px;font-size:24px"><span class="micb" style="width:48px;height:48px">${MIC(26)}</span>«Сабын» деп айт</div>`),
+  'S4_3_towel': () => scene(R('k_towel'), 'center 30%') + close() + stars(3, 3)
+    + at(560, 110, 560, 0, `<small class="lab">ТАП-ТАЗА!</small><h2 style="font-size:40px;margin:10px 0 16px">Жарайсың, Ерлан!</h2><div style="display:flex;gap:12px">${[['Сабын', 'мыло'], ['Су', 'вода'], ['Сүлгі', 'полотенце']].map(([t, r]) => `<div class="wchip yes" style="flex:1"><b>${t}</b>${tr(r)}</div>`).join('')}</div>`, 'padding:28px 32px', 'card')
+    + btn(`Келесі ${svg('next', 26, '#fff', 3)}`, 580, 430, 250) + confetti(26, (x, y) => (x > 540 && y > 90) || x < 300),
+});

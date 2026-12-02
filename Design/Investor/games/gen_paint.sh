@@ -2,6 +2,7 @@
 # painterly picture-book style (reference: warm family-dinner storybook frame). usage: gen_paint.sh name aspect prompt [white]
 cd "$(dirname "$0")"; name="$1"; ar="$2"; p="$3"
 STYLE="Warm cozy modern children's picture book illustration, soft digital gouache painting with gentle brush texture, warm golden evening light, soft shading and depth, expressive cartoon faces with big natural eyes (white of the eye, brown iris, highlight, eyelids, eyelashes), clear eyebrows, rosy cheeks, detailed soft hair, friendly emotions, rich but calm colors. No text, no letters."
+[ "${name#kbg_}" != "$name" ] && STYLE="Warm cozy modern children's picture book illustration, soft digital gouache painting with gentle brush texture, warm golden light, soft shading and depth, rich but calm colors. Absolutely no people, no faces, no characters. No text, no letters."
 [ "$4" = white ] && STYLE="$STYLE Characters separate with a gap, fully visible, isolated on a plain pure white background, no shadows."
 [ -s "raw/$name.png" ] && { echo "have $name"; exit 0; }
 for a in 1 2 3; do
