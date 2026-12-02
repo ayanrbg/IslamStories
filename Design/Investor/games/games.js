@@ -4,8 +4,11 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const ROOT = path.resolve(__dirname, '../../..');
 const url = p => 'file:///' + encodeURI(path.resolve(ROOT, p).replace(/\\/g, '/'));
 // our characters with redrawn eyes (eyesfix/out) replace the originals
+// STYLE=book: dinner-scene picture-book characters and backgrounds
+const BOOK = process.env.STYLE === 'book' ? { char_girl: 'bookK_01', char_friend: 'bookK_02', char_mom: 'bookF_mom', char_dad: 'bookM_01', char_grandma: 'bookF_gma', char_grandpa: 'bookM_02', face_09: 'bookK_face' } : {};
+const BOOKBG = process.env.STYLE === 'book' ? { bg_steppe: 'bgb_steppe', bg_room: 'bgb_room', bg_wash: 'bgb_wash' } : {};
 const EYEFIX = n => fs.existsSync(path.join(__dirname, 'eyesfix/out', n + '.png'));
-const A = n => CH && n === 'char_girl' ? url(`Design/Investor/games/cut/kids${CH}_01.png`) : CH && n === 'char_friend' ? url(`Design/Investor/games/cut/kids${CH}_02.png`) : EYEFIX(n) ? url(`Design/Investor/games/eyesfix/out/${n}.png`) : url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${n}.png`);
+const A = n => BOOK[n] ? url(`Design/Investor/games/cut/${BOOK[n]}.png`) : CH && n === 'char_girl' ? url(`Design/Investor/games/cut/kids${CH}_01.png`) : CH && n === 'char_friend' ? url(`Design/Investor/games/cut/kids${CH}_02.png`) : EYEFIX(n) ? url(`Design/Investor/games/eyesfix/out/${n}.png`) : url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${BOOKBG[n] || n}.png`);
 // character set: CH=A|B swaps Aisha/Ali for the new-eyes versions
 const CH = process.env.CH || '', OUT = process.env.OUT || 'screens';
 const F = n => url(`Assets/Fonts/${n}.ttf`), V = n => url(`Design/Investor/photos/variants/${n}.jpg`), P = n => url(`Design/Investor/photos/${n}.png`);
