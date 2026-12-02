@@ -325,6 +325,12 @@ Object.assign(screens, {
     + pill(`<img src="${A('reward_star')}" style="height:34px">+3 жұлдыз`, 70, 460) + confetti(22, (x, y) => (x < 580 && y > 130) || x > 600 && y > 90),
 });
 
+Object.assign(screens, {
+  // ===== style test: painterly picture book =====
+  '9_1_dinner': () => at(0, 0, 1266, 585, '', `background:url('${R('paint_dinner')}') center 25%/cover`) + at(0, 0, 1266, 585, '', 'background:linear-gradient(180deg,rgba(40,20,10,.25),transparent 30%)') + close() + stars(0, 3)
+    + at(110, 96, 0, 0, `<div class="talk"><b>Бисмиллаһ деп алыңдар,<br>балапандарым!</b><i>Скажите «Бисмиллях» и берите, мои птенчики!</i></div>`)
+    + at(28, 470, 0, 0, `<div class="pill" style="height:66px;font-size:24px"><span class="micb" style="width:48px;height:48px">${MIC(26)}</span>Немерелер не дейді? Қайтала!</div>`),
+});
 const css = `
 ${[['Medium', 500], ['Bold', 700], ['ExtraBold', 800]].map(([n, w]) => `@font-face{font-family:TT;font-weight:${w};src:url("${F(`TTRoundsNeue-${n}-KZ`)}")}`).join('')}
 @font-face{font-family:Naskh;font-weight:700;src:url("${F('NotoNaskhArabic-Bold')}")}
@@ -364,6 +370,7 @@ h1,h2,h3{font-weight:800;line-height:1.12;text-wrap:balance}b{font-weight:700}sm
 .path{display:flex;align-items:center;background:rgba(255,255,255,.92);border-radius:40px;padding:12px 18px;box-shadow:0 8px 20px rgba(43,31,92,.18)}.path i{width:52px;height:52px;border-radius:50%;background:#EEE8FA;color:#8A7EAE;font:800 24px/52px TT;text-align:center;font-style:normal;flex:none}.path i.on{background:#F2B84B;color:#fff;box-shadow:0 0 16px 4px rgba(242,184,75,.6)}.path b{flex:1;height:6px;background:#EEE8FA;margin:0 4px;border-radius:3px}
 .ptag{margin-top:12px;text-align:center;font-weight:800;font-size:26px;background:#fff;border-radius:20px;padding:4px 0;box-shadow:0 5px 12px rgba(43,31,92,.18)}
 .say.br:after{right:46px;bottom:-12px}
+.talk{position:relative;background:#FFFDF7;border-radius:30px;padding:20px 30px;box-shadow:0 10px 26px rgba(60,30,10,.28);white-space:nowrap}.talk b{display:block;font-weight:800;font-size:31px;line-height:1.2}.talk i{display:block;margin-top:8px;font-size:21px;color:#7A6A8C}.talk:after{content:'';position:absolute;right:-12px;top:46px;width:32px;height:32px;background:#FFFDF7;transform:rotate(45deg);border-radius:4px}
 .done{background:#E7F6EE;border-radius:24px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:23px;white-space:nowrap}.done .box{width:44px;height:44px;border-radius:14px;background:#1F9D7A;display:flex;align-items:center;justify-content:center;flex:none}.by{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px;color:#1B6B50}`;
 
 (async () => {
