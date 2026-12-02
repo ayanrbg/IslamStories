@@ -3,7 +3,9 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../../..');
 const url = p => 'file:///' + encodeURI(path.resolve(ROOT, p).replace(/\\/g, '/'));
-const A = n => CH && n === 'char_girl' ? url(`Design/Investor/games/cut/kids${CH}_01.png`) : CH && n === 'char_friend' ? url(`Design/Investor/games/cut/kids${CH}_02.png`) : url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${n}.png`);
+// our characters with redrawn eyes (eyesfix/out) replace the originals
+const EYEFIX = n => fs.existsSync(path.join(__dirname, 'eyesfix/out', n + '.png'));
+const A = n => CH && n === 'char_girl' ? url(`Design/Investor/games/cut/kids${CH}_01.png`) : CH && n === 'char_friend' ? url(`Design/Investor/games/cut/kids${CH}_02.png`) : EYEFIX(n) ? url(`Design/Investor/games/eyesfix/out/${n}.png`) : url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${n}.png`);
 // character set: CH=A|B swaps Aisha/Ali for the new-eyes versions
 const CH = process.env.CH || '', OUT = process.env.OUT || 'screens';
 const F = n => url(`Assets/Fonts/${n}.ttf`), V = n => url(`Design/Investor/photos/variants/${n}.jpg`), P = n => url(`Design/Investor/photos/${n}.png`);
