@@ -6,7 +6,8 @@ const url = p => 'file:///' + encodeURI(path.resolve(ROOT, p).replace(/\\/g, '/'
 const A = n => url(`Assets/UI/Lessons/Art/${n}.png`), G = n => url(`Design/Investor/games/cut/${n}.png`), R = n => url(`Design/Investor/games/raw/${n}.png`);
 const F = n => url(`Assets/Fonts/${n}.ttf`), V = n => url(`Design/Investor/photos/variants/${n}.jpg`), P = n => url(`Design/Investor/photos/${n}.png`);
 
-const M = { girlA: [P('girl_2_sq'), 1, .525, .62], boyA: [P('boy_3_sq'), 1, .51, .70] };
+const M = { girlA: [P('girl_2_sq'), 1, .525, .62], boyA: [P('boy_3_sq'), 1, .51, .70],
+  mom: [V('momp_1'), 1, .455, .37], dad: [V('dadp_1'), 1, .385, .37], apa: [V('apa_1'), 1, .468, .37], ata: [V('ata_1'), 1, .452, .40] };
 const at = (x, y, w, h, inner = '', st = '', c = '') => `<div class="${c}" style="position:absolute;left:${x}px;top:${y}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}${st}">${inner}</div>`;
 const pic = (src, x, y, h, st = '') => `<img src="${src}" style="position:absolute;left:${x}px;top:${y}px;height:${h}px;${st}">`;
 const place = (who, w, h, k, fx, fy) => { const [s, r, cx, cy] = M[who], W = w * k, H = W * r; return { s, W, H, x: Math.min(0, Math.max(w - W, w * fx - cx * W)), y: Math.min(0, Math.max(h - H, h * fy - cy * H)) }; };
@@ -204,6 +205,124 @@ const screens = {
     + btn(`Келесі ${svg('next', 26, '#fff', 3)}`, 600, 420, 250) + confetti(26, (x, y) => x > 540 || (x > 120 && x < 470 && y > 100)),
 };
 
+// ---------- games 5–8 ----------
+const face = (who, d, k = 2, ring = '#fff', b = 4) => { const p = place(who, d, d, k, .5, .52); return `<div style="width:${d}px;height:${d}px;border-radius:50%;flex:none;box-shadow:0 0 0 ${b}px ${ring},0 4px 12px rgba(43,31,92,.2);background:url('${p.s}') ${p.x}px ${p.y}px/${p.W}px ${p.H}px no-repeat"></div>`; };
+const words = (list, hi, fs, st = '') => `<div class="ayah" style="font-size:${fs}px;${st}">${list.map((w, i) => `<span class="${hi[i] || ''}">${w}</span>`).join('')}</div>`;
+const A1 = ['بِسْمِ', 'اللَّهِ', 'الرَّحْمَٰنِ', 'الرَّحِيمِ'], A2 = ['الْحَمْدُ', 'لِلَّهِ', 'رَبِّ', 'الْعَالَمِينَ'];
+const SURA = ['Тыңда', 'Қайтала', 'Құрастыр', 'Жатта'], FAM = ['Таны', 'Қайтала', 'Тап', 'Көмектес'], NIGHT = ['Тіс', 'Дұға', 'Шам'];
+const dim = (bg, k = .5) => at(0, 0, 1266, 585, '', `background:url('${bg}') center/cover;filter:brightness(${k}) saturate(.8)`);
+const BLANKET = 'polygon(559px 339px,593px 299px,680px 280px,803px 271px,1063px 314px,1080px 481px,606px 440px)';
+const bed = (k = 1) => { const f = k < 1 ? `filter:brightness(${k}) saturate(.8)` : '';
+  return at(0, 0, 1266, 585, '', `background:url('${R('bg_bedroom')}') center/cover;${f}`) + pic(A('face_09'), 528, 178, 150, `transform:rotate(-72deg);${f}`)
+    + at(0, 0, 1266, 585, '', `background:url('${R('bg_bedroom')}') center/cover;clip-path:${BLANKET};${f}`); };
+Object.assign(screens, {
+  // ===== 5. Сүре жаттайық =====
+  '5_1_pick': () => scene(R('bg_mosque')) + close() + stars(0, 3)
+    + at(0, 30, 1266, 0, '<div class="title">Сүре жаттайық</div>', 'text-align:center')
+    + [['الفَاتِحَة', 'Фатиха', 7, '#FCE6C9'], ['الإِخْلَاص', 'Ықылас', 4, '#DDF1D6'], ['الفَلَق', 'Фәләқ', 5, '#E4E9FB'], ['النَّاس', 'Нас', 6, '#FBE3EC']].map(([ar, kz, n, bg], i) =>
+      at(118 + i * 262, 130, 240, 300, `<div class="apic" style="background:${bg};height:180px">${AR(ar, 56, '#2B1F5C')}</div><b>${kz}</b><small class="mut" style="font-size:20px;margin-top:4px">${n} аят</small>`, i ? '' : 'transform:rotate(-3deg) scale(1.07);box-shadow:0 0 0 7px #F2B84B,0 16px 30px rgba(43,31,92,.3)', 'acard')).join('')
+    + hand(300, 380) + sparks([[96, 140, 28], [356, 112, 22], [1150, 400, 24]], '#F2B84B'),
+
+  '5_2_listen': () => veil(R('bg_mosque'), .6) + close() + steps(SURA, 0) + stars(0, 3)
+    + at(70, 100, 0, 0, arch('boyA', 330, 350, 1.05, .5, .6, '#1F9D7A')) + at(88, 116, 0, 40, '<u style="background:#1F9D7A"></u>Жүсіп оқиды', '', 'tag')
+    + at(96, 470, 280, 14, '<i style="width:46%"></i>', '', 'bar')
+    + at(440, 100, 770, 440, `<small class="lab">ФАТИХА · 1-АЯТ</small>${words(A1, ['hi', 'hi'], 64, 'margin:26px 0 18px')}<p style="font-size:30px;font-weight:800"><span style="color:#C93D67">Бисмилләһир</span>-рахманир-рахим</p><p class="mut" style="font-size:22px;margin-top:12px">Аса қамқор, ерекше мейірімді Алланың атымен</p>`, 'text-align:center;padding:30px 30px', 'card')
+    + at(1120, 470, 64, 64, svg('sound', 30, '#fff', 2.4), 'background:#D94A73', 'round'),
+
+  '5_3_repeat': () => veil(R('bg_mosque'), .6) + close() + steps(SURA, 1) + stars(1, 3)
+    + at(70, 100, 0, 0, arch('girlA', 330, 350, 1.05, .5, .63, '#D94A73')) + at(88, 116, 0, 40, '<u style="background:#D94A73"></u>Бұл сен, Айша', '', 'tag')
+    + at(80, 470, 310, 70, `<div class="micb">${MIC(30)}</div>${wave(16, 16)}`, 'display:flex;align-items:center;gap:16px;padding:0 18px', 'card')
+    + at(440, 100, 770, 330, `<small class="lab">ФАТИХА · 1-АЯТ</small>${words(A1, ['gd', 'gd', 'gd', 'gd'], 60, 'margin:26px 0 16px')}<p style="font-size:30px;font-weight:800">Бисмилләһир-рахманир-рахим</p>`, 'text-align:center;padding:30px', 'card')
+    + at(620, 462, 0, 0, '<div class="ok">Машаллаһ, дұрыс айттың!</div>') + pic(A('reward_star'), 1080, 420, 110, 'transform:rotate(12deg)') + sparks([[1060, 400, 26], [1190, 430, 20], [1170, 520, 24]]),
+
+  '5_4_build': () => veil(R('bg_mosque'), .6) + close() + steps(SURA, 2) + stars(2, 3) + say(70, 100, 'Сөздерді ретімен қой', 'tl')
+    + at(0, 184, 1266, 0, `<div class="slots">${A2.map((w, i) => `<span class="${i < 2 ? 'fill' : ''}">${i < 2 ? w : ''}</span>`).join('')}</div>`, 'display:flex;justify-content:center')
+    + at(0, 462, 1266, 0, '<p style="font-size:28px;font-weight:800;text-align:center">Әлхамду лилләһи раббил-аләмин</p><p class="mut" style="font-size:22px;text-align:center;margin-top:6px">Барлық мақтау — әлемдердің Раббы Аллаһқа</p>')
+    + at(880, 320, 0, 0, `<div class="wtile">${AR(A2[3], 46, '#2B1F5C')}</div>`) + at(700, 330, 0, 0, `<div class="wtile" style="opacity:.25">${AR(A2[2], 46, '#2B1F5C')}</div>`)
+    + trail(740, 350, 660, 300, 560, 330, 6) + at(470, 290, 0, 0, `<div class="wtile lift">${AR(A2[2], 46, '#2B1F5C')}</div>`) + hand(540, 348, 88, -14),
+
+  '5_5_done': () => scene(R('bg_mosque')) + close() + stars(3, 3)
+    + at(70, 100, 640, 0, `<div class="path">${[1, 2, 3, 4, 5, 6, 7].map(n => `<i class="${n <= 2 ? 'on' : ''}">${n}</i>`).join('<b></b>')}</div>`)
+    + pic(A('char_girl'), 150, 220, 340) + pic(A('mask_fanous'), 410, 330, 200)
+    + at(700, 110, 500, 0, `<small class="lab">ФАТИХА СҮРЕСІ</small><h2 style="font-size:38px;margin:12px 0 16px">2 аятты жаттадың!</h2><p style="font-size:24px">Ертең тағы бір аят үйренеміз, ин шә Аллаһ.</p>`, 'padding:32px 36px', 'card')
+    + btn(`${svg('sound', 28, '#fff', 2.4)} Анама тыңдатамын`, 720, 420, 380) + confetti(26, (x, y) => (x > 680 && y > 90) || (x < 640 && y > 200)),
+
+  // ===== 6. Отбасым =====
+  '6_1_family': () => veil(R('bg_room'), .25) + close() + stars(0, 4)
+    + [['mom', 'Анам', '#D94A73'], ['dad', 'Әкем', '#3A9BD9'], ['apa', 'Әжем', '#F2B84B'], ['ata', 'Атам', '#1F9D7A']].map(([w, t, c], i) =>
+      at(250 + i * 240, 120 + (i % 2) * 18, 0, 0, arch(w, 200, 240, 1.25, .5, .5, c) + `<div class="ptag">${t}</div>`, i === 2 ? 'transform:scale(1.08);filter:drop-shadow(0 0 22px rgba(255,214,110,.95))' : '')).join('')
+    + pic(A('char_girl'), 40, 250, 320) + say(70, 104, 'Бұл кім?', 'tl') + hand(900, 250, 90, -10),
+
+  '6_2_repeat': () => veil(R('bg_room'), .55) + close() + steps(FAM, 1) + stars(1, 4)
+    + at(80, 92, 0, 0, arch('apa', 380, 400, 1.2, .5, .5, '#F2B84B')) + at(98, 108, 0, 40, '<u style="background:#F2B84B"></u>Әжем', '', 'tag')
+    + at(520, 120, 380, 190, '<span style="font-size:78px;font-weight:800">Әже</span><span class="syl">Ә · же</span>', 'display:flex;align-items:center;justify-content:center;gap:22px', 'card')
+    + at(960, 110, 0, 0, face('girlA', 220, 1.2, '#D94A73', 7)) + at(938, 344, 270, 0, '<h3 style="text-align:center;font-size:24px">Сен айт!</h3>')
+    + at(520, 350, 380, 80, `<div class="micb">${MIC(30)}</div>${wave(20, 14)}`, 'display:flex;align-items:center;gap:16px;padding:0 20px', 'card')
+    + at(1010, 410, 120, 120, MIC(58), '', 'mic'),
+
+  '6_3_find': () => scene(R('bg_room')) + close() + steps(FAM, 2) + stars(2, 4)
+    + pic(A('char_mom'), 300, 210, 360) + pic(A('char_dad'), 470, 200, 370) + pic(A('char_grandpa'), 650, 236, 330)
+    + at(840, 218, 220, 360, '', 'border-radius:50%;box-shadow:0 0 0 7px rgba(255,255,255,.9),0 0 46px 16px rgba(255,214,110,.85)') + pic(A('char_grandma'), 872, 244, 320) + hand(1010, 450, 86, -10)
+    + trail(950, 250, 820, -10, 640, 120) + pic(A('char_girl'), 500, 30, 200, 'transform:rotate(-14deg);filter:drop-shadow(0 12px 10px rgba(43,31,92,.25))')
+    + say(56, 104, 'Әжеңді тап!', 'tl'),
+
+  '6_4_help': () => scene(R('bg_room')) + close() + steps(FAM, 3) + stars(3, 4)
+    + pic(A('char_grandma'), 900, 200, 370) + say(620, 110, 'Рахмет, қызым!<br>Аллаһ разы болсын!', 'br')
+    + pic(G('bedtime_05'), 560, 330, 90, 'opacity:.22') + pic(G('bedtime_05'), 660, 300, 96, 'opacity:.45') + pic(G('bedtime_05'), 770, 280, 104, 'filter:drop-shadow(0 10px 10px rgba(43,31,92,.3))') + hand(820, 350, 86, -20)
+    + at(56, 180, 470, 0, `<small class="lab">ҮЛКЕНДІ СЫЙЛА</small><h2 style="font-size:34px;margin:12px 0 22px">Әжеңе бір стақан су апар</h2>
+<div class="done"><span class="box">${svg('check', 28, '#fff', 3.4)}</span><b>Шынымен жасадым</b><span class="by">${face('mom', 44, 2, '#fff', 2)}анасы белгіледі</span></div>`, 'padding:30px 32px', 'card'),
+
+  '6_5_tree': () => at(0, 0, 1266, 585, '', 'background:linear-gradient(160deg,#F1FAF0,#D3EEDF)') + close() + stars(4, 4)
+    + pic(A('tree_full'), 150, 60, 500) + pic(A('leaf_gold'), 400, 170, 80, 'transform:rotate(-20deg);filter:drop-shadow(0 0 18px rgba(255,200,60,.95))') + sparks([[380, 140, 30], [480, 200, 24], [370, 260, 20]], '#F2B84B')
+    + at(700, 120, 500, 0, `<small class="lab">ИГІ ІСТЕР АҒАШЫ</small><h2 style="font-size:40px;margin:12px 0 16px">Жаңа алтын жапырақ!</h2><p style="font-size:24px;display:flex;align-items:center;gap:14px">${face('apa', 56, 1.3, '#F2B84B', 3)} Әжеңе су апардың</p>`, 'padding:32px 36px', 'card')
+    + btn(`Келесі ${svg('next', 26, '#fff', 3)}`, 720, 420, 250) + confetti(20, (x, y) => x > 680 || (x > 120 && x < 660 && y > 40)),
+
+  // ===== 7. Ұйқы алдында =====
+  '7_1_teeth': () => dim(R('bg_bedroom'), .55) + close() + steps(NIGHT, 0) + stars(0, 3)
+    + pic(G('bedtime_03'), 400, 100, 440) + at(400, 100, 0, 0, bubbles(160, 250, 22, 30).replace(/244,196,236/g, '255,255,255').replace(/214,170,240/g, '225,240,255'))
+    + pic(G('bedtime_01'), 640, 70, 360, 'transform:rotate(58deg);filter:drop-shadow(0 10px 10px rgba(0,0,30,.35))') + pic(G('bedtime_01'), 610, 110, 360, 'transform:rotate(66deg);opacity:.2')
+    + sparks([[480, 150, 26], [560, 470, 20]], '#fff') + pic(G('bedtime_04'), 1000, 330, 200, 'transform:rotate(-8deg)') + pic(G('bedtime_05'), 1100, 400, 130)
+    + say(70, 104, 'Тісіңді тазала!', 'tl') + at(70, 190, 0, 0, `<div class="cnt">${[1, 1, 0, 0].map(o => `<i class="${o ? 'on' : ''}" style="border-radius:8px;height:26px"></i>`).join('')}<b>50%</b></div>`),
+
+  '7_2_clean': () => dim(R('bg_bedroom'), .55) + close() + steps(NIGHT, 1) + stars(1, 3)
+    + at(240, 60, 460, 460, '', 'border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,220,.6),transparent)') + pic(G('bedtime_02'), 290, 100, 420)
+    + sparks([[300, 110, 40], [640, 150, 30], [620, 420, 34], [300, 420, 24]], '#fff')
+    + at(740, 130, 450, 0, `<h2 style="font-size:42px">Жарқырап тұр!</h2><p style="font-size:24px;margin:14px 0 0">Пайғамбарымыз (с.ғ.с.) тіс тазалауды жақсы көретін.</p>`, 'padding:32px 36px', 'card') + btn(`Келесі ${svg('next', 26, '#fff', 3)}`, 760, 410, 250),
+
+  '7_3_dua': () => bed() + close() + steps(NIGHT, 1) + stars(1, 3)
+    + at(40, 352, 720, 0, `<small class="lab">ҰЙЫҚТАР АЛДЫНДАҒЫ ДҰҒА</small><div style="margin:14px 0 4px">${AR('بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', 46, '#5A3FB0')}</div><p style="font-size:27px;font-weight:800">Бисмикә Аллаһуммә әмуту уә ахйа</p><p class="mut" style="font-size:21px;margin-top:8px">Аллаһым, Сенің атыңмен ұйықтап, Сенің атыңмен оянамын</p>`, 'padding:22px 30px', 'card')
+    + at(800, 470, 0, 0, `<div class="pill" style="height:64px;font-size:24px"><span class="micb" style="width:46px;height:46px">${MIC(26)}</span>Бірге айт</div>`),
+
+  '7_4_night': () => bed(.38) + close() + steps(NIGHT, 3) + stars(3, 3)
+    + at(118, 240, 100, 70, '', 'background:radial-gradient(closest-side,rgba(10,10,40,.55),transparent)') + hand(176, 270, 90, -22)
+    + at(700, 110, 0, 0, '<span style="font:800 58px TT;color:#FFE9A8;letter-spacing:4px">z z Z</span>', 'transform:rotate(-12deg)')
+    + sparks([[160, 90, 22], [420, 60, 16], [520, 130, 20], [700, 70, 14]], '#FFE9A8')
+    + at(0, 470, 1266, 0, '<div class="ok" style="background:#5A3FB0;box-shadow:0 6px 0 #3E2A85">Тыныш түн, Әли!</div>', 'text-align:center'),
+
+  // ===== 8. Сәлем бер =====
+  '8_1_guests': () => scene(A('bg_day').replace('.png', '.jpg')) + close() + stars(0, 3)
+    + pic(A('char_grandpa'), 860, 220, 330) + pic(A('char_grandma'), 1040, 236, 320) + pic(A('char_girl'), 120, 230, 330)
+    + say(330, 120, 'Қонақтар келді!<br>Не дейміз?', 'bl'),
+
+  '8_2_choose': () => scene(A('bg_day').replace('.png', '.jpg')) + at(0, 0, 1266, 585, '', 'background:rgba(43,31,92,.42)') + close() + stars(0, 3)
+    + at(0, 40, 1266, 0, '<h2 style="font-size:38px;color:#fff">Атаңа не дейсің?</h2>', 'text-align:center')
+    + [['Ассаламу алейкум!', 'السَّلَامُ عَلَيْكُمْ', 1], ['Қайырлы түн!', '', 0], ['Рахмет!', '', 0]].map(([t, ar, ok], i) =>
+      at(130 + i * 345, 150, 315, 250, `${ar ? AR(ar, 40, '#5A3FB0') : `<div style="height:58px"></div>`}<b style="font-size:30px;display:block;margin-top:14px">${t}</b>${ok ? `<div class="tick">${svg('check', 30, '#fff', 3.4)}</div>` : ''}`, `display:flex;flex-direction:column;justify-content:center;text-align:center;${ok ? 'box-shadow:0 0 0 7px #1F9D7A,0 16px 30px rgba(0,0,0,.3);transform:rotate(-2deg) scale(1.05)' : ''}`, 'card')).join('')
+    + hand(330, 340),
+
+  '8_3_repeat': () => veil(A('bg_day').replace('.png', '.jpg'), .6) + close() + stars(1, 3)
+    + at(80, 80, 0, 0, arch('boyA', 330, 330, 1.05, .5, .6, '#1F9D7A')) + at(856, 80, 0, 0, arch('girlA', 330, 330, 1.05, .5, .63, '#D94A73'))
+    + at(98, 96, 0, 40, '<u style="background:#1F9D7A"></u>Жүсіп', '', 'tag') + at(874, 96, 0, 40, '<u style="background:#D94A73"></u>Бұл сен', '', 'tag')
+    + at(440, 110, 386, 280, `<small class="lab">БІРГЕ АЙТ!</small><div style="margin-top:20px">${AR('السَّلَامُ عَلَيْكُمْ', 50)}</div><h2 style="font-size:36px">Ассаламу алейкум</h2>`, 'text-align:center;padding-top:30px', 'card')
+    + at(578, 440, 110, 110, MIC(54), '', 'mic') + at(80, 460, 330, 70, wave(24, 24), 'display:flex;align-items:center;justify-content:center', 'card'),
+
+  '8_4_reply': () => scene(A('bg_day').replace('.png', '.jpg')) + close() + stars(3, 3)
+    + pic(A('char_grandpa'), 860, 220, 330) + pic(A('char_grandma'), 1040, 236, 320) + pic(A('char_girl'), 620, 240, 320)
+    + say(700, 100, 'Уа алейкум ассалам,<br>балапаным!', 'br')
+    + at(56, 150, 500, 0, `<small class="lab">БІЛЕСІҢ БЕ?</small><h2 style="font-size:32px;margin:12px 0 12px">Пайғамбарымыз (с.ғ.с.): «Араларыңда сәлемді таратыңдар», — деген.</h2>`, 'padding:30px 34px', 'card')
+    + pill(`<img src="${A('reward_star')}" style="height:34px">+3 жұлдыз`, 70, 460) + confetti(22, (x, y) => (x < 580 && y > 130) || x > 600 && y > 90),
+});
+
 const css = `
 ${[['Medium', 500], ['Bold', 700], ['ExtraBold', 800]].map(([n, w]) => `@font-face{font-family:TT;font-weight:${w};src:url("${F(`TTRoundsNeue-${n}-KZ`)}")}`).join('')}
 @font-face{font-family:Naskh;font-weight:700;src:url("${F('NotoNaskhArabic-Bold')}")}
@@ -235,7 +354,15 @@ h1,h2,h3{font-weight:800;line-height:1.12;text-wrap:balance}b{font-weight:700}sm
 .lt{height:194px;border-radius:26px;background:#fff;display:flex;align-items:center;justify-content:center;padding-bottom:30px}
 .mini{background:rgba(255,255,255,.95);border-radius:30px;padding-bottom:20px;box-shadow:0 10px 24px rgba(0,0,40,.35)}
 .chk{display:flex;align-items:center;gap:14px;font-weight:700;font-size:24px;margin-top:12px;white-space:nowrap}.chk span{width:38px;height:38px;border-radius:12px;background:#1F9D7A;display:flex;align-items:center;justify-content:center;flex:none}
-.cnt{display:flex;align-items:center;gap:10px;background:#fff;border-radius:30px;padding:10px 20px;box-shadow:0 6px 16px rgba(30,60,90,.18)}.cnt i{width:26px;height:34px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#E3EEF5}.cnt i.on{background:#3FA8E8}.cnt b{font-size:24px;margin-left:6px}`;
+.cnt{display:flex;align-items:center;gap:10px;background:#fff;border-radius:30px;padding:10px 20px;box-shadow:0 6px 16px rgba(30,60,90,.18)}.cnt i{width:26px;height:34px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#E3EEF5}.cnt i.on{background:#3FA8E8}.cnt b{font-size:24px;margin-left:6px}
+.title{display:inline-block;background:#fff;border-radius:30px;padding:10px 34px;font-weight:800;font-size:36px;box-shadow:0 8px 20px rgba(43,31,92,.2)}
+.ayah{display:flex;flex-direction:row-reverse;justify-content:center;gap:14px;font-family:Naskh;font-weight:700;line-height:1.5;color:#2B1F5C}.ayah span{padding:0 12px;border-radius:18px}.ayah .hi{background:#FFE7A3;color:#8A4B00}.ayah .gd{background:#DDF3E8;color:#14745A}
+.slots{display:flex;flex-direction:row-reverse;gap:16px}.slots span{min-width:190px;height:92px;border-radius:24px;border:4px dashed rgba(90,63,176,.45);background:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font:700 46px/1 Naskh;color:#14745A}.slots span.fill{border:4px solid #1F9D7A;background:#E7F6EE}
+.wtile{background:#fff;border-radius:24px;padding:4px 26px;box-shadow:0 8px 0 #D9D0F0,0 12px 24px rgba(43,31,92,.2)}.wtile.lift{transform:rotate(-6deg) scale(1.08);box-shadow:0 0 0 5px #F2B84B,0 18px 30px rgba(43,31,92,.3)}
+.path{display:flex;align-items:center;background:rgba(255,255,255,.92);border-radius:40px;padding:12px 18px;box-shadow:0 8px 20px rgba(43,31,92,.18)}.path i{width:52px;height:52px;border-radius:50%;background:#EEE8FA;color:#8A7EAE;font:800 24px/52px TT;text-align:center;font-style:normal;flex:none}.path i.on{background:#F2B84B;color:#fff;box-shadow:0 0 16px 4px rgba(242,184,75,.6)}.path b{flex:1;height:6px;background:#EEE8FA;margin:0 4px;border-radius:3px}
+.ptag{margin-top:12px;text-align:center;font-weight:800;font-size:26px;background:#fff;border-radius:20px;padding:4px 0;box-shadow:0 5px 12px rgba(43,31,92,.18)}
+.say.br:after{right:46px;bottom:-12px}
+.done{background:#E7F6EE;border-radius:24px;padding:14px 18px;display:flex;align-items:center;gap:14px;font-size:23px;white-space:nowrap}.done .box{width:44px;height:44px;border-radius:14px;background:#1F9D7A;display:flex;align-items:center;justify-content:center;flex:none}.by{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px;color:#1B6B50}`;
 
 (async () => {
   trace.pts = JSON.parse(fs.readFileSync(path.join(__dirname, 'cut/cow_contour.json'), 'utf8'));
