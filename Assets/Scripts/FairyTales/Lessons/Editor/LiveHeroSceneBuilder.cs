@@ -128,6 +128,60 @@ namespace FairyTales.Lessons.EditorTools
             Debug.Log($"[LiveHero] built {ScenePath}");
         }
 
+        public const string PreviewScenePath = "Assets/Scenes/Dev/NooriaPreview.unity";
+
+        /// <summary>Clickable preview of the new Nooria: home → game 1 (бақара) → reward (Lessons/Preview).</summary>
+        [MenuItem("Nooria/Dev/Preview Scene")]
+        public static void BuildPreview()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            const string P = Art + "/Preview";
+            Sprite S(string path, int max = 2048) => CharacterArtImporter.Sprite(path, max);
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.orthographic = true;
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)).GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = Ref;
+            scaler.matchWidthOrHeight = 1f;
+
+            var p = canvas.gameObject.AddComponent<FairyTales.Lessons.Preview.NooriaPreview>();
+            p.bgSteppe = S($"{Art}/Scenes/steppe.jpg", 4096);
+            p.steppeCow = S($"{Art}/Scenes/steppe_cow.png");
+            p.sceneListen = S($"{P}/scene_listen.jpg", 4096);
+            p.girlJump = S($"{P}/girl_jump.png");
+            p.avatar = S($"{P}/avatar_girl.png", 256);
+            p.cow = S($"{P}/cow.png", 1024);
+            p.bee = S($"{P}/bee.png", 1024);
+            p.elephant = S($"{P}/elephant.png", 1024);
+            p.gameCovers = new[] { S($"{P}/cover_animals.jpg", 1024), S($"{P}/cover_alifba.jpg", 1024), S($"{P}/cover_dastarkhan.jpg", 1024), S($"{P}/cover_wash.jpg", 1024) };
+            p.taleCovers = new[] { S("Assets/Covers/aldar_kose.png", 1024), S("Assets/Covers/kolobok.png", 1024), S("Assets/Covers/white_camel.png", 1024) };
+            p.stripes = S($"{P}/stripes.png", 128);
+            var stripeImp = (TextureImporter)AssetImporter.GetAtPath($"{P}/stripes.png");
+            if (stripeImp.wrapMode != TextureWrapMode.Repeat) { stripeImp.wrapMode = TextureWrapMode.Repeat; stripeImp.SaveAndReimport(); }
+            p.iconCamera = S($"{P}/icon_camera.png", 256);
+            p.iconMic = S($"{P}/icon_mic.png", 256);
+            p.rounded = Shapes.Rounded; p.circle = Shapes.Circle; p.ring = Shapes.Ring; p.shadow = Shapes.Shadow;
+            p.speaker = Shapes.Speaker; p.check = Shapes.Check; p.cross = Shapes.Cross; p.arrow = Shapes.Arrow;
+            p.lockIcon = Shapes.Lock; p.sparkle = Shapes.Sparkle; p.leaf = Shapes.Leaf;
+            p.star = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/reward_star.png");
+            p.fontXB = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/TTRoundsNeue-ExtraBold SDF.asset");
+            p.fontB = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/TTRoundsNeue-Bold SDF.asset");
+            p.fontArabic = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/NotoNaskhArabic-Bold Dynamic.asset");
+
+            System.IO.Directory.CreateDirectory("Assets/Scenes/Dev");
+            EditorSceneManager.SaveScene(scene, PreviewScenePath);
+            Debug.Log($"[Preview] built {PreviewScenePath}");
+        }
+
         public const string CastScenePath = "Assets/Scenes/Dev/Cast.unity";
 
         /// <summary>The whole family on the steppe, one row, to check the heroes side by side.</summary>
