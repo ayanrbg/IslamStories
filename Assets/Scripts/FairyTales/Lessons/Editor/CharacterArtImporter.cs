@@ -16,7 +16,7 @@ namespace FairyTales.Lessons.EditorTools
         public const string Root = "Assets/UI/Lessons/Art/Characters";
 
         [System.Serializable]
-        private class RigJson { public int[] body, eyesClosed, mouthClosed, mouthMid, face; }
+        private class RigJson { public int[] body, eyesClosed, mouthClosed, mouthMid, mouthOpen, face; }
 
         [System.Serializable]
         private class PartJson { public string name; public int[] rect, pivot; }
@@ -53,6 +53,9 @@ namespace FairyTales.Lessons.EditorTools
             art.mouthMid = Sprite($"{dir}/{p}_mouth_mid.png", 512);
             art.mouthMidRect = R(rig.mouthMid);
             art.faceRect = R(rig.face);
+            bool hasOpen = rig.mouthOpen is { Length: 4 } && File.Exists($"{dir}/{p}_mouth_open.png");
+            art.mouthOpen = hasOpen ? Sprite($"{dir}/{p}_mouth_open.png", 512) : null;
+            art.mouthOpenRect = hasOpen ? R(rig.mouthOpen) : default;
 
             // Optional cut-out parts (Tools/art/parts.js): arms and the front layer.
             string partsPath = $"{dir}/{p}_parts.json";

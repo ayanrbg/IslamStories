@@ -12,7 +12,7 @@
 //                 "joint": r,             round joint: a disc of radius r around the pivot
 //                 "torso": [[x,y],...] }],the part of the torso hidden behind the limb: repainted
 //                                          (LaMa) and kept solid, so a raised arm leaves no hole
-//     "front": { "box": [x,y,w,h], "hue": [from,to], "minSat": 0.2 }
+//     "front": { "box": [x,y,w,h], "hue": [from,to], "minSat": 0.2, "minVal": 0.25 }
 //   }   pixels of that colour inside the box (the hijab over the shoulders) go to front.png,
 //       drawn over the limbs: the shoulders tuck under it. Limb pixels of that colour are
 //       repainted with the limb's own colour, so nothing purple swings away with an arm.
@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 const { eraseMask } = require('./erase');
+const { regions } = require('./cutout');
 
 // Chaikin corner cutting: a polygon with rounded corners, so a turned limb has no paper-cut tips.
 function smooth(poly, rounds = 2) {
@@ -58,12 +59,12 @@ async function build(dir) {
   // Front layer: the hijab over the shoulders (by colour, inside a box).
   const front = new Uint8Array(N);
   if (cfg.front) {
-    const [fx, fy, fw, fh] = cfg.front.box.map(v => v * k), [h0, h1] = cfg.front.hue, ms = cfg.front.minSat ?? 0.2;
+    const [fx, fy, fw, fh] = cfg.front.box.map(v => v * k), [h0, h1] = cfg.front.hue, ms = cfg.front.minSat ?? 0.2, mv = cfg.front.minVal ?? 0.25;
     for (let y = Math.max(0, fy); y < Math.min(H, fy + fh); y++) for (let x = Math.max(0, fx); x < Math.min(W, fx + fw); x++) {
       const i = y * W + x; if (alpha[i] < 8) continue;
       const r = rgb[i * 3] / 255, g = rgb[i * 3 + 1] / 255, bl = rgb[i * 3 + 2] / 255;
       const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn;
-      if (!d || d / mx < ms || mx < 0.25) continue;
+      if (!d || d / mx < ms || mx < mv) continue;
       let hue = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4;
       hue = (hue * 60 + 360) % 360;
       if (hue >= h0 && hue <= h1) front[i] = 255;
@@ -136,6 +137,17 @@ async function build(dir) {
     await sharp(fb, { raw: { width: w, height: h, channels: 4 } }).png().toFile(path.join(out, 'front.png'));
     meta.front = [x0, y0, w, h];
   }
+  // Crumbs: bits of the limbs' soft edge left on the torso, cut off from it.
+  {
+    const on = new Uint8Array(N); for (let i = 0; i < N; i++) on[i] = torsoA[i] > 24;
+    const rg = regions(on, W, H), main = rg.sizes.reduce((m, v) => Math.max(m, v), 0);
+    for (let i = 0; i < N; i++) if (rg.lab[i] >= 0 && rg.sizes[rg.lab[i]] < main * 0.01) torsoA[i] = 0;
+    // and faint pixels that no longer touch anything solid
+    for (let i = 0; i < N; i++) if (torsoA[i] <= 24) { const x = i % W, y = (i / W) | 0; let near = false;
+      for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < W && yy < H && torsoA[yy * W + xx] > 24) { near = true; break; } }
+      if (!near) torsoA[i] = 0; }
+  }
   const torso = Buffer.alloc(N * 4);
   for (let i = 0; i < N; i++) {
     torso[i * 4] = torsoRgb[i * 3]; torso[i * 4 + 1] = torsoRgb[i * 3 + 1]; torso[i * 4 + 2] = torsoRgb[i * 3 + 2]; torso[i * 4 + 3] = torsoA[i];
@@ -168,7 +180,7 @@ async function preview(out, meta, poses) {
       layers.push(t);
     }
     // Pad the canvas so limbs swung above the head still fit.
-    const padT = Math.round(H * 0.25), padX = Math.round(W * 0.3);
+    const padT = Math.round(H * 0.3), padX = Math.round(Math.max(W * 0.3, H * 0.28));
     const canvas = await sharp({ create: { width: W + 2 * padX, height: H + padT, channels: 4, background: '#f4efe6' } })
       .composite([{ input: path.join(out, 'torso.png'), left: padX, top: padT },
         ...layers.map(l => ({ input: l.input, left: l.left + padX, top: l.top + padT })),

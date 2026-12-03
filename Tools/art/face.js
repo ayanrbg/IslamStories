@@ -7,10 +7,12 @@
 //   { "line": "#32251d",                         lash / lid colour
 //     "eyes":  [{ "box": [x,y,w,h], "lid": [[x,y],[cx,cy],[x,y]], "flick": [[x,y],[x,y]] }, ...],
 //     "mouth": { "box": [x,y,w,h], "colors": { "line", "inside", "tongue" },
-//                "closed": "<svg path d>", "mid": "<svg path d>", "tongue": [cx,cy,rx,ry] } }
+//                "closed": "<svg path d>", "mid": "<svg path d>", "tongue": [cx,cy,rx,ry],
+//                "open": "<svg path d>", "tongueOpen": [cx,cy,rx,ry] } }   (open: optional)
 // Boxes are in body pixels. Each box is erased with LaMa (skin of the same texture), and the
 // lids / mouths are painted on that clean skin. Writes into <dir>/rig/:
-//   eyes_closed.png, mouth_closed.png, mouth_mid.png, rig.json (rects in body pixels,
+//   eyes_closed.png, mouth_closed.png, mouth_mid.png, [mouth_open.png when "open" is given — for a
+//   hero painted with a closed mouth], rig.json (rects in body pixels,
 //   top-left origin; the open mouth is the body itself) and preview.png.
 const fs = require('fs');
 const path = require('path');
@@ -60,7 +62,7 @@ async function build(dir) {
   const lw = cfg.lineWidth ?? 8;
   const lids = cfg.eyes.map(({ lid: [a, c, b], flick }) =>
     `<path d="M${a} Q${c} ${b}" fill="none" stroke="${cfg.line}" stroke-width="${lw}" stroke-linecap="round"/>` +
-    (flick ? `<path d="M${flick[0]} L${flick[1]}" fill="none" stroke="${cfg.line}" stroke-width="${lw * 0.7}" stroke-linecap="round"/>` : '')
+    (flick && flick.length ? `<path d="M${flick[0]} L${flick[1]}" fill="none" stroke="${cfg.line}" stroke-width="${lw * 0.7}" stroke-linecap="round"/>` : '')
   ).join('');
   await overlay(await skinPatch(clean, W, H, eyeRect, cfg.eyes.map(e => e.box)), eyeRect, lids, path.join(out, 'eyes_closed.png'));
 
@@ -79,11 +81,23 @@ async function build(dir) {
     `<path d="${m.mid}" fill="none" stroke="${col.line}" stroke-width="4" stroke-linejoin="round"/>`,
     path.join(out, 'mouth_mid.png'));
 
+  // A wide-open mouth, for heroes painted with a closed one.
+  if (m.open) {
+    const [ox, oy, orx, ory] = m.tongueOpen ?? m.tongue;
+    await overlay(await mouthPatch(), mouthRect,
+      `<defs><clipPath id="o"><path d="${m.open}"/></clipPath></defs>` +
+      `<path d="${m.open}" fill="${col.inside}"/>` +
+      `<ellipse cx="${ox}" cy="${oy}" rx="${orx}" ry="${ory}" fill="${col.tongue}" clip-path="url(#o)"/>` +
+      `<path d="${m.open}" fill="none" stroke="${col.line}" stroke-width="4" stroke-linejoin="round"/>`,
+      path.join(out, 'mouth_open.png'));
+  }
+
   const rig = {
     body: [W, H],
     eyesClosed: eyeRect,
     mouthClosed: mouthRect,
     mouthMid: mouthRect,
+    ...(m.open ? { mouthOpen: mouthRect } : {}),
     // Points for code (body pixels): where the face is, for a speech bubble or a tap target.
     face: union([...cfg.eyes.map(e => e.box), m.box]),
   };
@@ -91,8 +105,8 @@ async function build(dir) {
 
   // Preview: open | blink | closed mouth | mid mouth, face crop, 2x.
   const face = grow(grow(grow(union([eyeRect, mouthRect]))));
-  const states = [[], ['eyes_closed'], ['mouth_closed'], ['eyes_closed', 'mouth_mid']];
-  const rects = { eyes_closed: eyeRect, mouth_closed: mouthRect, mouth_mid: mouthRect };
+  const states = [[], ['eyes_closed'], ['mouth_closed'], ['eyes_closed', 'mouth_mid'], ...(m.open ? [['mouth_open']] : [])];
+  const rects = { eyes_closed: eyeRect, mouth_closed: mouthRect, mouth_mid: mouthRect, mouth_open: mouthRect };
   const fw = face[2], fh = face[3];
   const tiles = [];
   for (const s of states) {
@@ -101,7 +115,7 @@ async function build(dir) {
     tiles.push(await sharp(full).extract({ left: face[0], top: face[1], width: fw, height: fh })
       .flatten({ background: '#f4efe6' }).png().toBuffer());
   }
-  await sharp({ create: { width: fw * 4 + 24, height: fh, channels: 3, background: '#000' } })
+  await sharp({ create: { width: fw * states.length + 8 * (states.length - 1), height: fh, channels: 3, background: '#000' } })
     .composite(tiles.map((t, i) => ({ input: t, left: i * (fw + 8), top: 0 }))).png().toFile(path.join(out, 'preview.png'));
   return out;
 }

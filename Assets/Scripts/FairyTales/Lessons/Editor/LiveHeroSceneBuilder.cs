@@ -128,6 +128,74 @@ namespace FairyTales.Lessons.EditorTools
             Debug.Log($"[LiveHero] built {ScenePath}");
         }
 
+        public const string CastScenePath = "Assets/Scenes/Dev/Cast.unity";
+
+        /// <summary>The whole family on the steppe, one row, to check the heroes side by side.</summary>
+        [MenuItem("Nooria/Dev/Cast Scene")]
+        public static void BuildCast()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            // Left to right; heights in stage units (screen = 1170): adults taller than children.
+            (string name, float h)[] cast =
+            {
+                ("Grandpa", 930f), ("Grandma", 860f), ("Dad", 990f), ("Mom", 950f), ("Aisha", 720f), ("Ali", 740f),
+            };
+            var arts = new System.Collections.Generic.List<CharacterArt>();
+            foreach (var (n, _) in cast) arts.Add(CharacterArtImporter.Import(n));
+            var bg = CharacterArtImporter.Sprite($"{Art}/Scenes/steppe.jpg", 4096);
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cam = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            cam.orthographic = true;
+            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)).GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = Ref;
+            scaler.matchWidthOrHeight = 1f;
+            var root = (RectTransform)canvas.transform;
+
+            var bgImg = Img("Background", root, bg);
+            bgImg.rectTransform.anchorMin = bgImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            var fit = bgImg.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = bg.rect.width / bg.rect.height;
+
+            var stage = Stretch("Stage", root);
+            var row = new GameObject("Row", typeof(RectTransform)).GetComponent<RectTransform>();
+            row.SetParent(stage, false);
+            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
+            row.pivot = new Vector2(0.5f, 0f);
+            row.anchoredPosition = new Vector2(0f, 60f);
+
+            var demo = canvas.gameObject.AddComponent<CastDemo>();
+            demo.row = row;
+            const float gap = 30f;
+            float total = 0f;
+            for (int i = 0; i < cast.Length; i++) total += cast[i].h * arts[i].Aspect + (i > 0 ? gap : 0f);
+            float x = -total / 2f;
+            for (int i = 0; i < cast.Length; i++)
+            {
+                float w = cast[i].h * arts[i].Aspect;
+                var rig = CharacterRig.Create(row, arts[i], cast[i].h, cast[i].name);
+                var rt = (RectTransform)rig.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(x + w / 2f, 0f);
+                x += w + gap;
+                demo.heroes.Add(rig);
+            }
+            demo.rowWidth = total;
+
+            System.IO.Directory.CreateDirectory("Assets/Scenes/Dev");
+            EditorSceneManager.SaveScene(scene, CastScenePath);
+            Debug.Log($"[Cast] built {CastScenePath}, row {total:0} units");
+        }
+
         private static RectTransform Stretch(string n, Transform parent)
         {
             var rt = new GameObject(n, typeof(RectTransform)).GetComponent<RectTransform>();

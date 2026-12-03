@@ -22,6 +22,10 @@ namespace FairyTales.Lessons.Stage
         public Sprite mouthMid;
         public RectInt mouthMidRect;
 
+        [Tooltip("Only for heroes painted with a closed mouth; otherwise the body is the open mouth.")]
+        public Sprite mouthOpen;
+        public RectInt mouthOpenRect;
+
         /// <summary>Eyes and mouth together: where to point a speech bubble or a hint.</summary>
         public RectInt faceRect;
 

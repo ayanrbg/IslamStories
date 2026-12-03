@@ -72,6 +72,8 @@ on the wall and a window with dusk sky on the left; the right third of the pictu
 | Лишние дети, близнецы, отражение | `Exactly one child … No reflection, no second boy` или `Exactly six people … Only one girl and one boy` |
 | В пустом фоне появляются лица | Для фонов без людей имя файла начинать с `kbg_` (скрипт тогда убирает из стиля описание лиц) и писать `Absolutely no people, no faces` |
 | Чёрная картинка вместо результата | Срабатывает фильтр (например, «мальчик + спальня + зеркало + язык»). Переписать сюжет: кабинет логопеда, другой жест |
+| Взрослые выходят детьми (огромная голова, детское тело, «ребёнок с бородой») | `Exactly one adult man about 35 years old: …` и `Tall adult body with realistic adult proportions: the head is about one sixth of the body height, long legs, broad adult shoulders, not a child, not chibi` |
+| Бабушка в полный рост не проходит фильтр | Без слов про тело и «gap between arms and body»: `her hands open at her sides a little away from her dress, grown-up proportions like a real grandmother` |
 | Руки крупным планом выходят уродливыми | Не делать крупный план рук, показывать действие на общей сцене |
 | Сложенные ладони в дуа | Только открытые ладони, проверять каждую картинку |
 

@@ -286,7 +286,7 @@ async function cut(src, out, box, opts = {}) {
   return save(await maskBox(src, box, opts), out);
 }
 
-module.exports = { cut, maskBox, subtract, save, netMask, clean, spread };
+module.exports = { cut, maskBox, subtract, save, netMask, clean, spread, regions };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

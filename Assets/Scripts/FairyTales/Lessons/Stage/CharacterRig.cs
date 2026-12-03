@@ -35,7 +35,7 @@ namespace FairyTales.Lessons.Stage
         public float blinkTime = 0.11f;
 
         [SerializeField] private RectTransform hop, breath;
-        [SerializeField] private Image body, eyesClosed, mouthClosed, mouthMid;
+        [SerializeField] private Image body, eyesClosed, mouthClosed, mouthMid, mouthOpen;
         [SerializeField] private RectTransform armR, armL;
 
         private float _raiseR, _raiseL;
@@ -68,6 +68,7 @@ namespace FairyTales.Lessons.Stage
             rig.eyesClosed = Overlay(rig.body.rectTransform, "EyesClosed", art.eyesClosed, art.Anchors(art.eyesClosedRect));
             rig.mouthClosed = Overlay(rig.body.rectTransform, "MouthClosed", art.mouthClosed, art.Anchors(art.mouthClosedRect));
             rig.mouthMid = Overlay(rig.body.rectTransform, "MouthMid", art.mouthMid, art.Anchors(art.mouthMidRect));
+            rig.mouthOpen = Overlay(rig.body.rectTransform, "MouthOpen", art.mouthOpen, art.Anchors(art.mouthOpenRect));
             foreach (var l in art.limbs)
             {
                 var img = Overlay(rig.breath, l.name, l.sprite, art.Anchors(l.rect), CharacterArt.PivotIn(l));
@@ -238,6 +239,7 @@ namespace FairyTales.Lessons.Stage
             if (eyesClosed != null) eyesClosed.enabled = eyesShut;
             if (mouthClosed != null) mouthClosed.enabled = m == Mouth.Closed;
             if (mouthMid != null) mouthMid.enabled = m == Mouth.Mid;
+            if (mouthOpen != null) mouthOpen.enabled = m == Mouth.Open;
         }
 
         /// <summary>A happy jump: crouch, fly up stretched, land squashed, settle. Mouth open throughout.</summary>
