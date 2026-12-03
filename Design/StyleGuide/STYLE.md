@@ -44,10 +44,12 @@ rich but calm colors. No text, no letters.
 
 ### Описания героев: вставлять слово в слово в каждый промпт
 
+Герои **без имён** (решено 2026-12-03): девочка или мальчик — это сам ребёнок-пользователь (пол по выбору, в текстах его имя), взрослые — его семья. Названия ниже только для файлов и промптов.
+
 | Герой | Описание для промпта |
 |---|---|
-| **Айша** | `a little Kazakh girl about 6 years old wearing a lilac hijab headscarf that covers all her hair and neck and a long yellow dress` |
-| **Әли** | `a little Kazakh boy about 6 years old with short black hair wearing a white taqiyah cap and a long mint green shirt` |
+| **Девочка** (ребёнок-пользователь; файлы `aisha`) | `a little Kazakh girl about 6 years old wearing a lilac hijab headscarf that covers all her hair and neck and a long yellow dress` |
+| **Мальчик** (ребёнок-пользователь; файлы `ali`) | `a little Kazakh boy about 6 years old with short black hair wearing a white taqiyah cap and a long mint green shirt` |
 | **Әже** (бабушка) | `a kind smiling Kazakh grandmother in a white kerchief and a dark green velvet vest over a long grey dress` |
 | **Ата** (дедушка) | `a grandfather with a long white beard in a white taqiyah cap and a beige long shirt` |
 | **Ана** (мама) | `a young mother in a soft pink hijab and a long peach dress` |
@@ -58,7 +60,7 @@ rich but calm colors. No text, no letters.
 ### Пример промпта сцены
 
 ```
-Inside a cosy Kazakh home in the evening: <Әли> sits at a round table with a colourful tablecloth, an empty white plate
+Inside a cosy Kazakh home in the evening: <Мальчик> sits at a round table with a colourful tablecloth, an empty white plate
 in front of him, he looks at the viewer with a hopeful hungry smile, hands on the table; behind him a red Kazakh carpet
 on the wall and a window with dusk sky on the left; the right third of the picture is calm empty wall
 ```
