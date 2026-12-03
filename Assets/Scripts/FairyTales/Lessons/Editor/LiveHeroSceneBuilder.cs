@@ -68,7 +68,7 @@ namespace FairyTales.Lessons.EditorTools
             cowImg.gameObject.AddComponent<Breathe>();
 
             // Aisha: left half (the right half is for the interface), feet in the grass.
-            var hero = CharacterRig.Create(stage, aisha, 820f, "Aisha");
+            var hero = CharacterRig.Create(stage, aisha, 800f, "Aisha");
             var heroRt = (RectTransform)hero.transform;
             heroRt.anchorMin = heroRt.anchorMax = new Vector2(0f, 0f);
             heroRt.anchoredPosition = new Vector2(430f, 70f);

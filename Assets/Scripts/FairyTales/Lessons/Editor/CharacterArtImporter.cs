@@ -18,6 +18,12 @@ namespace FairyTales.Lessons.EditorTools
         [System.Serializable]
         private class RigJson { public int[] body, eyesClosed, mouthClosed, mouthMid, face; }
 
+        [System.Serializable]
+        private class PartJson { public string name; public int[] rect, pivot; }
+
+        [System.Serializable]
+        private class PartsJson { public int[] body, front; public PartJson[] parts; }
+
         [MenuItem("Nooria/Art/Import Characters")]
         public static void ImportAll()
         {
@@ -47,6 +53,30 @@ namespace FairyTales.Lessons.EditorTools
             art.mouthMid = Sprite($"{dir}/{p}_mouth_mid.png", 512);
             art.mouthMidRect = R(rig.mouthMid);
             art.faceRect = R(rig.face);
+
+            // Optional cut-out parts (Tools/art/parts.js): arms and the front layer.
+            string partsPath = $"{dir}/{p}_parts.json";
+            if (File.Exists(partsPath))
+            {
+                var pj = JsonUtility.FromJson<PartsJson>(File.ReadAllText(partsPath));
+                var limbs = new System.Collections.Generic.List<CharacterArt.Limb>();
+                foreach (var part in pj.parts)
+                    limbs.Add(new CharacterArt.Limb
+                    {
+                        name = part.name,
+                        sprite = Sprite($"{dir}/{p}_{part.name}.png", 1024),
+                        rect = R(part.rect),
+                        pivot = new Vector2Int(part.pivot[0], part.pivot[1]),
+                    });
+                art.limbs = limbs.ToArray();
+                art.front = pj.front is { Length: 4 } ? Sprite($"{dir}/{p}_front.png", 1024) : null;
+                art.frontRect = R(pj.front);
+            }
+            else
+            {
+                art.limbs = new CharacterArt.Limb[0];
+                art.front = null;
+            }
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Characters] {name}: body {art.bodySize.x}x{art.bodySize.y}");

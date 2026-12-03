@@ -43,7 +43,7 @@ async function overlay(patch, rect, svgBody, file) {
 
 async function build(dir) {
   const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'face.json'), 'utf8'));
-  const bodyFile = path.join(dir, 'body.png');
+  const bodyFile = path.join(dir, cfg.body ?? 'body.png');
   const { data, info } = await sharp(bodyFile).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
   const out = path.join(dir, 'rig');

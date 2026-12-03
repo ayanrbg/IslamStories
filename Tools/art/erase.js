@@ -57,6 +57,49 @@ async function eraseBox(img, W, H, [bx, by, bw, bh]) {
     }
 }
 
+// Same as eraseBox, for any shape: `mask` is W*H bytes, non-zero = paint over.
+async function eraseMask(img, W, H, mask) {
+  session ??= await ort.InferenceSession.create(path.join(__dirname, 'models/lama_fp32.onnx'),
+    { logSeverityLevel: 3, enableCpuMemArena: false });
+  let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (mask[y * W + x]) {
+    if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+  }
+  if (bx1 < 0) return;
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+  const side = Math.min(Math.max(256, Math.round(Math.max(bw, bh) * 2.2)), W, H);
+  const cx = Math.min(Math.max(0, Math.round(bx0 + bw / 2 - side / 2)), W - side);
+  const cy = Math.min(Math.max(0, Math.round(by0 + bh / 2 - side / 2)), H - side);
+  const raw1 = { raw: { width: W, height: H, channels: 1 } };
+  const crop = await sharp(img, { raw: { width: W, height: H, channels: 3 } })
+    .extract({ left: cx, top: cy, width: side, height: side }).resize(S, S, { kernel: 'lanczos3' }).raw().toBuffer();
+  const m255 = Buffer.from(mask.map(v => (v ? 255 : 0)));
+  // Model-space mask, grown a little (blur + low threshold).
+  const mS = await sharp(m255, raw1).extract({ left: cx, top: cy, width: side, height: side })
+    .resize(S, S).blur(2).extractChannel(0).raw().toBuffer();
+  const image = new Float32Array(3 * S * S), m = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) {
+    for (let c = 0; c < 3; c++) image[c * S * S + i] = crop[i * 3 + c] / 255;
+    m[i] = mS[i] > 20 ? 1 : 0;
+  }
+  const out = await session.run({ image: new ort.Tensor('float32', image, [1, 3, S, S]), mask: new ort.Tensor('float32', m, [1, 1, S, S]) });
+  const o = out.output.data;
+  let peak = 0; for (let i = 0; i < 1000; i++) peak = Math.max(peak, o[i]);
+  const sc = peak > 2 ? 1 : 255;
+  const fill = Buffer.alloc(S * S * 3);
+  for (let i = 0; i < S * S; i++) for (let c = 0; c < 3; c++) {
+    const v = o[c * S * S + i] * sc; fill[i * 3 + c] = v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+  }
+  const back = await sharp(fill, { raw: { width: S, height: S, channels: 3 } }).resize(side, side, { kernel: 'lanczos3' }).raw().toBuffer();
+  // Paste weight: the mask grown by ~2 px and feathered.
+  const wgt = await sharp(m255, raw1).extract({ left: cx, top: cy, width: side, height: side }).blur(1.5).extractChannel(0).raw().toBuffer();
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+    const t = Math.min(1, wgt[y * side + x] / 128); if (!t) continue;
+    const i = ((cy + y) * W + cx + x) * 3, j = (y * side + x) * 3;
+    for (let c = 0; c < 3; c++) img[i + c] = Math.round(img[i + c] * (1 - t) + back[j + c] * t);
+  }
+}
+
 async function erase(src, out, boxes) {
   const { data, info } = await sharp(src).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const before = Buffer.from(data);
@@ -77,7 +120,7 @@ async function erase(src, out, boxes) {
     .png().toFile(out.replace(/\.png$/i, '') + '_check.png');
 }
 
-module.exports = { erase, eraseBox };
+module.exports = { erase, eraseBox, eraseMask };
 
 if (require.main === module) {
   const [src, out, ...bs] = process.argv.slice(2);

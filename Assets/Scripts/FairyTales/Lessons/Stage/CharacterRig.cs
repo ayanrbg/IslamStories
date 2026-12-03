@@ -12,7 +12,9 @@ namespace FairyTales.Lessons.Stage
     /// between frames; only small face overlays switch on and off.
     ///
     /// Hierarchy (Create builds it): root (layout; pivot at the feet) → Hop (jumps, squash) →
-    /// Breath (breathing) → Body (Image) → EyesClosed / MouthClosed / MouthMid.
+    /// Breath (breathing) → Body (Image) → EyesClosed / MouthClosed / MouthMid; then, for a hero
+    /// cut into parts, the arms (turn around the shoulder) and Front (the hijab over the shoulders).
+    /// Arm angles are "raise" degrees: 0 = hanging as painted, 90 = straight out to the side.
     /// </summary>
     public class CharacterRig : MonoBehaviour
     {
@@ -34,6 +36,10 @@ namespace FairyTales.Lessons.Stage
 
         [SerializeField] private RectTransform hop, breath;
         [SerializeField] private Image body, eyesClosed, mouthClosed, mouthMid;
+        [SerializeField] private RectTransform armR, armL;
+
+        private float _raiseR, _raiseL;
+        private Sequence _arms;
 
         private float _talkUntil, _nextMouth, _happyUntil;
         private Mouth _mouth;
@@ -62,6 +68,13 @@ namespace FairyTales.Lessons.Stage
             rig.eyesClosed = Overlay(rig.body.rectTransform, "EyesClosed", art.eyesClosed, art.Anchors(art.eyesClosedRect));
             rig.mouthClosed = Overlay(rig.body.rectTransform, "MouthClosed", art.mouthClosed, art.Anchors(art.mouthClosedRect));
             rig.mouthMid = Overlay(rig.body.rectTransform, "MouthMid", art.mouthMid, art.Anchors(art.mouthMidRect));
+            foreach (var l in art.limbs)
+            {
+                var img = Overlay(rig.breath, l.name, l.sprite, art.Anchors(l.rect), CharacterArt.PivotIn(l));
+                if (l.name == "arm_r") rig.armR = img.rectTransform;
+                else if (l.name == "arm_l") rig.armL = img.rectTransform;
+            }
+            if (art.front != null) Overlay(rig.breath, "Front", art.front, art.Anchors(art.frontRect));
             rig.ApplyFace(false, rig.idleMouth);
             return rig;
         }
@@ -85,13 +98,15 @@ namespace FairyTales.Lessons.Stage
             return img;
         }
 
-        private static Image Overlay(RectTransform bodyRt, string n, Sprite s, (Vector2 min, Vector2 max) a)
+        private static Image Overlay(RectTransform parent, string n, Sprite s, (Vector2 min, Vector2 max) a, Vector2? pivot = null)
         {
             if (s == null) return null;
-            var img = Img(n, bodyRt, s);
-            img.rectTransform.anchorMin = a.min;
-            img.rectTransform.anchorMax = a.max;
-            img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            var img = Img(n, parent, s);
+            var rt = img.rectTransform;
+            rt.pivot = pivot ?? new Vector2(0.5f, 0.5f);
+            rt.anchorMin = a.min;
+            rt.anchorMax = a.max;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
             return img;
         }
 
@@ -111,6 +126,8 @@ namespace FairyTales.Lessons.Stage
         {
             breath.DOKill();
             _jump?.Kill();
+            _arms?.Kill();
+            _raiseR = _raiseL = 0f;
             hop.anchoredPosition = Vector2.zero;
             hop.localScale = Vector3.one;
         }
@@ -154,6 +171,44 @@ namespace FairyTales.Lessons.Stage
             if (Talking) m = voice != null && voice.isPlaying ? MouthByLoudness() : MouthByTimer();
             else m = Time.time < _happyUntil ? Mouth.Open : idleMouth;
             if (m != _mouth) ApplyFace(eyesClosed != null && eyesClosed.enabled, m);
+
+            // Arms: the pose angle plus a slow sway with the breath while they hang.
+            float sway = Mathf.Sin(Time.time * Mathf.PI * 2f / breathPeriod) * 2f;
+            if (armR != null) armR.localEulerAngles = new Vector3(0, 0, -(_raiseR + (_raiseR < 5f ? sway : 0f)));
+            if (armL != null) armL.localEulerAngles = new Vector3(0, 0, _raiseL + (_raiseL < 5f ? sway : 0f));
+        }
+
+        public bool HasArms => armR != null || armL != null;
+
+        private Tween RaiseTo(bool right, float deg, float time, Ease ease = Ease.OutBack) =>
+            DOTween.To(() => right ? _raiseR : _raiseL, v => { if (right) _raiseR = v; else _raiseL = v; }, deg, time).SetEase(ease);
+
+        /// <summary>Move both arms to these raise angles (degrees).</summary>
+        public Sequence Arms(float right, float left, float time = 0.25f)
+        {
+            _arms?.Kill();
+            _arms = DOTween.Sequence().Append(RaiseTo(true, right, time)).Join(RaiseTo(false, left, time)).SetLink(gameObject);
+            return _arms;
+        }
+
+        /// <summary>Wave hello with the right arm (screen left), talking.</summary>
+        public Sequence Wave(int times = 3)
+        {
+            _arms?.Kill();
+            _arms = DOTween.Sequence().Append(RaiseTo(true, 122f, 0.28f));
+            for (int i = 0; i < times; i++)
+                _arms.Append(RaiseTo(true, 102f, 0.16f, Ease.InOutSine)).Append(RaiseTo(true, 128f, 0.16f, Ease.InOutSine));
+            _arms.Append(RaiseTo(true, 0f, 0.35f, Ease.OutQuad)).SetLink(gameObject);
+            return _arms;
+        }
+
+        /// <summary>Point to the right (towards the scene and the interface) with the left arm.</summary>
+        public Sequence Point(float hold = 1f)
+        {
+            _arms?.Kill();
+            _arms = DOTween.Sequence().Append(RaiseTo(false, 72f, 0.25f)).AppendInterval(hold)
+                .Append(RaiseTo(false, 0f, 0.3f, Ease.OutQuad)).SetLink(gameObject);
+            return _arms;
         }
 
         private Mouth MouthByTimer()
@@ -203,6 +258,15 @@ namespace FairyTales.Lessons.Stage
                 .Append(hop.DOScale(new Vector3(1.08f, 0.92f, 1f), t * 0.08f).SetEase(Ease.OutQuad))
                 .Append(hop.DOScale(Vector3.one, t * 0.2f).SetEase(Ease.OutBack, 2f))
                 .SetLink(gameObject);
+            if (HasArms)
+            {
+                _arms?.Kill();
+                _arms = DOTween.Sequence().AppendInterval(t * 0.1f)
+                    .Append(RaiseTo(true, 112f, t * 0.25f, Ease.OutQuad)).Join(RaiseTo(false, 112f, t * 0.25f, Ease.OutQuad))
+                    .AppendInterval(t * 0.3f)
+                    .Append(RaiseTo(true, 0f, t * 0.35f, Ease.OutBack)).Join(RaiseTo(false, 0f, t * 0.35f, Ease.OutBack))
+                    .SetLink(gameObject);
+            }
             return _jump;
         }
 

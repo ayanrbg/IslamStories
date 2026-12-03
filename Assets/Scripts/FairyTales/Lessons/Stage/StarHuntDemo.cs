@@ -34,7 +34,13 @@ namespace FairyTales.Lessons.Stage
             }
             UpdateCounter();
             if (hero == null) return;
-            hero.Enter(new Vector2(-900f, 0f)).OnComplete(() => { hero.Say(1.8f); hero.Jump(0.08f, 0.5f); });
+            // Hop in, wave hello while talking, then point at the scene: "find the stars!"
+            hero.Enter(new Vector2(-900f, 0f)).OnComplete(() =>
+            {
+                hero.Say(1.8f);
+                if (hero.HasArms) hero.Wave().OnComplete(() => { hero.Say(1.2f); hero.Point(0.9f); });
+                else hero.Jump(0.08f, 0.5f);
+            });
         }
 
         private void Collect(Button b)
@@ -74,6 +80,7 @@ namespace FairyTales.Lessons.Stage
             {
                 hero.Say(2.2f);
                 DOVirtual.DelayedCall(0.75f, () => hero.Jump(0.22f, 0.7f));
+                if (hero.HasArms) DOVirtual.DelayedCall(1.7f, () => hero.Wave(2));
             }
             var area = fxLayer.rect;
             for (int i = 0; i < 28; i++)
