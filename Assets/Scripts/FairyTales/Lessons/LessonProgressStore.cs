@@ -31,9 +31,9 @@ namespace FairyTales.Lessons
 
         // ─────────────────────────── changes ───────────────────────────
 
-        public static LessonReward CompleteLesson(string lessonId, string title)
+        public static LessonReward CompleteLesson(string lessonId, string title, int words = 0)
         {
-            var reward = Data.CompleteLesson(lessonId, title, DateTime.Now);
+            var reward = Data.CompleteLesson(lessonId, title, DateTime.Now, words);
             Save();
             return reward;
         }

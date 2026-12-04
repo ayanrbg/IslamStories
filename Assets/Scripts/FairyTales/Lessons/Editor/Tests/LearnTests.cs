@@ -195,5 +195,38 @@ namespace FairyTales.Lessons.EditorTools.Tests
             s.Choose(1, "bee");
             CollectionAssert.AreEqual(new[] { "elephant", "bee", "cow" }, s.Fresh, "picking the block's own word changes nothing");
         }
+
+        // ─────────────────────────── reward ───────────────────────────
+
+        [Test]
+        public void A_game_gives_a_star_per_word_every_session()
+        {
+            var p = new LessonProgress();
+            var first = p.CompleteLesson("game.animals", "Animals", Day1, words: 3);
+            Assert.AreEqual(3, first.Stars);
+            Assert.IsTrue(first.Leaf);
+            var again = p.CompleteLesson("game.animals", "Animals", Day1.AddHours(2), words: 2);
+            Assert.AreEqual(2, again.Stars, "a second sitting the same day still earns its stars");
+            Assert.IsFalse(again.Leaf);
+            Assert.AreEqual(5, p.stars);
+
+            // A lesson keeps its rule: one star a day.
+            p.CompleteLesson("bismillah", "Bismillah", Day1);
+            Assert.AreEqual(0, p.CompleteLesson("bismillah", "Bismillah", Day1).Stars);
+            Assert.AreEqual(1, p.CompleteLesson("bismillah", "Bismillah", Day1.AddDays(1)).Stars);
+            Assert.AreEqual(7, p.stars);
+        }
+
+        [Test]
+        public void Practice_counts_as_the_warm_up()
+        {
+            var g = Game(3, 3);
+            var p = new LearnProgress();
+            foreach (var i in g.items) p.Meet(g.Key(i.id), Day1);
+            foreach (var i in g.items) p.Answer(g.Key(i.id), LearnCheck.Recognise, true, Day1.AddDays(1));
+            var s = SessionPlanner.Plan(g, p, Day1.AddDays(2), 5, new Random(1));
+            Assert.AreEqual(0, s.Fresh.Count);
+            Assert.AreEqual(3, s.Warmup.Count, "the reward has words to show");
+        }
     }
 }

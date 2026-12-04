@@ -6,6 +6,7 @@ using DG.Tweening;
 using FairyTales.Api;
 using FairyTales.Diagnostics;
 using FairyTales.IAP;
+using FairyTales.Lessons.Learn;
 using FairyTales.UI.Core;
 using FairyTales.UI.Library;
 using FairyTales.UI.Onboarding;
@@ -48,6 +49,8 @@ namespace FairyTales.Lessons
         public ScrollRect page;
         public TMP_Text picksTitle;
         public LessonTileView day;
+        /// <summary>Word game 1 «Животные Корана» (plan §2.3, row «Для {имени}»): bundled, works offline.</summary>
+        public LessonTileView game;
         public LessonTileView trace;
         public LessonTileView coloring;
         public LessonTileView tales;
@@ -87,6 +90,8 @@ namespace FairyTales.Lessons
         private Sprite _coverPlaceholder;
         private readonly List<LessonHomeSection> _topics = new();
         private bool _loading;
+        private const string GameId = "animals";
+        private GameDef _game;
         private const string AvatarOfferKey = "lessons_avatar_offered";
 
         private static bool Subscribed => IAPManager.Instance != null && IAPManager.Instance.IsSubscribed;
@@ -101,6 +106,7 @@ namespace FairyTales.Lessons
             _coverPlaceholder = topicTemplate.tileTemplate.picture.sprite;
             topicTemplate.gameObject.SetActive(false);
             day.button.onClick.AddListener(OnDay);
+            if (game != null) game.button.onClick.AddListener(OnGame);
             trace.button.onClick.AddListener(() => ColoringScreen.OpenTrace(_sm));
             coloring.button.onClick.AddListener(() => _sm.Show<ColoringScreen>());
             tales.button.onClick.AddListener(() => _sm.Show<LibraryScreen>());
@@ -143,6 +149,12 @@ namespace FairyTales.Lessons
             {
                 tile.SetLabel(LessonStrings.T(key));
                 tile.SetBadge(LessonTileView.Badge.None);
+            }
+            if (game != null)
+            {
+                _game ??= GameDef.Load(GameId);
+                game.gameObject.SetActive(_game != null);
+                if (_game != null) game.SetLabel(_game.Title(LessonStrings.Lang));
             }
             childCard.SetLabel(string.IsNullOrWhiteSpace(name) ? LessonStrings.T("home_me") : name.Trim());
             momCard.SetLabel(LessonStrings.T("home_mom"));
@@ -287,6 +299,10 @@ namespace FairyTales.Lessons
         private void Render()
         {
             RenderTopics();
+            // Every word learned: ✓ on the card; the game stays open for practice.
+            if (game != null && _game?.items != null)
+                game.SetBadge(LearnStore.Data.LearnedCount(_game.id) >= _game.items.Count
+                    ? LessonTileView.Badge.Done : LessonTileView.Badge.None);
             _day = PickDay(Catalog);
             if (_day == null)
             {
@@ -464,6 +480,17 @@ namespace FairyTales.Lessons
                 Toast.Show(LessonStrings.T("home_no_lessons"));
                 if (!_loading) StartCoroutine(Load());
             }
+        }
+
+        private void OnGame()
+        {
+            if (_game == null) return;
+            Analytics.Log("game_open", ("game", _game.id), ("from", "home"));
+            LessonPlayerScreen.Open(new LessonLaunch
+            {
+                Id = "game." + _game.id, Game = _game.id, Title = _game.Title(LessonStrings.Lang),
+                InstalledOnly = true, Subscribed = Subscribed,
+            });
         }
 
         /// <summary>Opens a lesson from the home or the list: the paywall when locked, «soon» when not out yet.</summary>

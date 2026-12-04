@@ -13,7 +13,8 @@ namespace FairyTales.Lessons
     /// without a clock. <see cref="LessonProgressStore"/> loads and saves it.
     ///
     /// Rewards are for effort only: +1 star for the first completion of a lesson,
-    /// +1 for a repeat (once a day per lesson), +1 for a deed a parent marked. A missed
+    /// +1 for a repeat (once a day per lesson), +1 for a deed a parent marked. A word game
+    /// gives a star for every word practised, every session (plan §2.4). A missed
     /// day silently resets the streak — no reproach, no stars lost.
     /// Days are the phone's local date.
     /// </summary>
@@ -77,8 +78,10 @@ namespace FairyTales.Lessons
         /// <summary>
         /// The reward screen is shown — the moment a lesson counts as completed (spec §3,
         /// step 5). <paramref name="title"/> is the lesson's title for the leaf caption.
+        /// <paramref name="words"/> &gt; 0 marks a word game: that many stars every session
+        /// instead of one a day, so a second sitting is never met by an empty reward.
         /// </summary>
-        public LessonReward CompleteLesson(string lessonId, string title, DateTime today)
+        public LessonReward CompleteLesson(string lessonId, string title, DateTime today, int words = 0)
         {
             var reward = new LessonReward();
             if (string.IsNullOrEmpty(lessonId)) return reward;
@@ -90,21 +93,22 @@ namespace FairyTales.Lessons
                 {
                     firstDate = day, lastDate = day, count = 1, lastStarDate = day,
                 };
-                stars++;
+                reward.Stars = Math.Max(1, words);
                 leaves.Add(new LeafRecord { kind = LeafKind.Lesson, id = lessonId, label = title, date = day });
-                reward.FirstTime = reward.Star = reward.Leaf = true;
+                reward.FirstTime = reward.Leaf = true;
             }
             else
             {
                 record.count++;
                 record.lastDate = day;
+                if (words > 0) reward.Stars = words;
                 if (record.lastStarDate != day)
                 {
                     record.lastStarDate = day;
-                    stars++;
-                    reward.Star = true;
+                    reward.Stars = Math.Max(1, words);
                 }
             }
+            stars += reward.Stars;
 
             TouchStreak(today);
             if (unfinished != null && unfinished.lessonId == lessonId) unfinished = null;
@@ -270,7 +274,9 @@ namespace FairyTales.Lessons
     public struct LessonReward
     {
         public bool FirstTime;
-        public bool Star;
+        /// <summary>Stars added by this completion.</summary>
+        public int Stars;
+        public bool Star => Stars > 0;
         public bool Leaf;
     }
 }

@@ -706,6 +706,26 @@ namespace FairyTales.Lessons
             }
         }
 
+        /// <summary>A star pops out of <paramref name="from"/> and flies in an arc to <paramref name="to"/>.</summary>
+        public void FlyStar(RectTransform from, RectTransform to, Action arrived = null)
+        {
+            if (fxLayer == null || fxStar == null || from == null || to == null) { arrived?.Invoke(); return; }
+            var star = Instantiate(fxStar, fxLayer);
+            star.gameObject.SetActive(true);
+            var c = star.color; c.a = 1f; star.color = c;
+            var rt = (RectTransform)star.transform;
+            rt.position = to.TransformPoint(to.rect.center);
+            var end = rt.anchoredPosition;
+            rt.position = from.TransformPoint(from.rect.center);
+            rt.localScale = Vector3.zero;
+            DOTween.Sequence().SetId(TweenId)
+                .Append(rt.DOScale(1.2f, 0.2f).SetEase(Ease.OutBack))
+                .Append(rt.DOJumpAnchorPos(end, 220f, 1, 0.6f).SetEase(Ease.InSine))
+                .Join(rt.DOScale(0.6f, 0.6f))
+                .Join(rt.DORotate(new Vector3(0, 0, -360), 0.6f, RotateMode.FastBeyond360))
+                .OnComplete(() => { Destroy(star.gameObject); arrived?.Invoke(); });
+        }
+
         /// <summary>The hand slides to <paramref name="target"/> and taps it twice, then fades.</summary>
         public void PointAt(RectTransform target)
         {

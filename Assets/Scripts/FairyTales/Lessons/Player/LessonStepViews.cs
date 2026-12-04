@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using FairyTales.UI.Core;
 using TMPro;
@@ -382,8 +383,14 @@ namespace FairyTales.Lessons
         /// <summary>Wordless «Дерево» and «Домой» for the word games (<see cref="ShowInMode"/>).</summary>
         public Button treeIcon;
         public Button homeIcon;
+        /// <summary>Game mode: a disc for every word of the session; each sends its star to the chip.</summary>
+        public RectTransform words;
+        /// <summary>Inactive disc copied per word; its child «Picture» shows the word.</summary>
+        public RectTransform wordTemplate;
 
         private (Vector2 pos, Quaternion rot)[] _bits = Array.Empty<(Vector2, Quaternion)>();
+        private readonly List<RectTransform> _discs = new();
+        private readonly List<string> _ids = new();
 
         public override void Bind(LessonPlayerScreen player)
         {
@@ -402,19 +409,28 @@ namespace FairyTales.Lessons
 
         public override void Begin(LessonStep step)
         {
+            // A game gives a star for every word of the session, so a second sitting the
+            // same day still ends with stars (plan §2.4 «каждое слово заканчивается звёздами»).
+            bool game = P.Game != null;
+            var practised = new List<string>();
+            if (game)
+                foreach (var id in P.Session.Warmup.Concat(P.Session.Fresh))
+                    if (!practised.Contains(id)) practised.Add(id);
+
             // Reaching this screen is what completes the lesson (spec §3, step 5).
-            var reward = LessonProgressStore.CompleteLesson(P.Lesson.id, P.Lesson.title);
+            var reward = LessonProgressStore.CompleteLesson(P.Lesson.id, P.Lesson.title, practised.Count);
             Diagnostics.Analytics.Log("lesson_complete", ("lesson", P.Lesson.id), ("first", reward.FirstTime),
-                ("deed", P.DeedAwarded), ("seconds", P.SecondsInLesson), ("streak", LessonProgressStore.StreakDays));
+                ("deed", P.DeedAwarded), ("seconds", P.SecondsInLesson), ("streak", LessonProgressStore.StreakDays),
+                ("stars", reward.Stars));
             int deed = P.DeedAwarded ? 1 : 0;
-            int stars = (reward.Star ? 1 : 0) + deed;
+            int stars = reward.Stars + deed;
             int leaves = (reward.Leaf ? 1 : 0) + deed;
 
             title.text = LessonStrings.T("reward_title");
             chipStar.SetActive(stars > 0);
             // A game says it with pictures: the star, the leaf and «+1» (plan §2.14).
-            bool game = P.Game != null;
             chipStarText.text = game ? "+" + stars : LessonStrings.Stars(stars);
+            ShowWords(game ? practised : null, stars);
             chipLeaf.SetActive(leaves > 0);
             chipLeafText.text = game ? "+" + leaves : LessonStrings.Leaves(leaves);
             again.gameObject.SetActive(stars == 0);
@@ -443,9 +459,79 @@ namespace FairyTales.Lessons
                 bit.DORotate(new Vector3(0, 0, UnityEngine.Random.Range(-180f, 180f)), fall, RotateMode.LocalAxisAdd)
                     .SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
             }
-            P.Voice.PlayBundled("reward");
+            if (_discs.Count == 0) P.Voice.PlayBundled("reward");
+            else P.StepRoutine(RollCall(stars));
             P.OnRewardShown();
             P.MaybeOfferSubscription(reward.FirstTime);
+        }
+
+        /// <summary>Lays out a disc per word; none outside a game.</summary>
+        private void ShowWords(List<string> ids, int stars)
+        {
+            foreach (var d in _discs) if (d != null) UnityEngine.Object.Destroy(d.gameObject);
+            _discs.Clear();
+            _ids.Clear();
+            if (words == null || wordTemplate == null) return;
+            words.gameObject.SetActive(ids is { Count: > 0 } && stars > 0);
+            if (!words.gameObject.activeSelf) return;
+            _ids.AddRange(ids);
+
+            chipStarText.text = "+0";
+            // Placed by hand, not by a layout group: the discs hop.
+            float step = Mathf.Min(wordTemplate.rect.width + 30f, words.rect.width / ids.Count);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var disc = UnityEngine.Object.Instantiate(wordTemplate, words);
+                disc.name = "Word_" + ids[i];
+                disc.gameObject.SetActive(true);
+                disc.anchoredPosition = new Vector2((i - (ids.Count - 1) / 2f) * step, 0f);
+                disc.localEulerAngles = new Vector3(0, 0, i % 2 == 0 ? -4f : 4f);
+                var pic = disc.Find("Picture")?.GetComponent<Image>();
+                if (pic != null)
+                {
+                    pic.sprite = P.Picture(ids[i]);
+                    pic.enabled = pic.sprite != null;
+                }
+                disc.localScale = Vector3.zero;
+                disc.DOScale(1f, 0.45f).SetEase(Ease.OutBack).SetDelay(0.5f + i * 0.15f).SetId(P.TweenId);
+                _discs.Add(disc);
+            }
+        }
+
+        /// <summary>
+        /// «Well done!», then each word in turn: the disc hops, says its Arabic word and sends
+        /// a star into the chip, which counts up. The child sees what the stars were for.
+        /// </summary>
+        private IEnumerator RollCall(int stars)
+        {
+            bool praised = false;
+            P.Voice.PlayBundled("reward", _ => praised = true);
+            for (float t = 0; !praised && t < 4f; t += Time.unscaledDeltaTime) yield return null;
+            yield return P.Wait(0.2f);
+
+            var target = (RectTransform)chipStar.transform;
+            int shown = 0;
+            for (int i = 0; i < _discs.Count; i++)
+            {
+                var disc = _discs[i];
+                // The last disc carries what is left (a parent-marked deed adds one).
+                int worth = i == _discs.Count - 1 ? stars - shown : Mathf.Min(1, stars - shown);
+                Moves.Hop(disc, P.TweenId, 40f);
+                for (int k = 0; k < worth; k++)
+                {
+                    int now = shown + k + 1;
+                    P.FlyStar(disc, target, () =>
+                    {
+                        chipStarText.text = "+" + now;
+                        DOTween.Kill(target);
+                        target.localScale = Vector3.one;
+                        target.DOPunchScale(Vector3.one * 0.2f, 0.35f, 6).SetId(P.TweenId).SetTarget(target);
+                    });
+                }
+                shown += worth;
+                yield return P.SayAndWait(P.ArabicClip(_ids[i]));
+                yield return P.Wait(0.25f);
+            }
         }
     }
 }

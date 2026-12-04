@@ -16,7 +16,7 @@ namespace FairyTales.Lessons.Learn
         public readonly List<string> Fresh = new();
         /// <summary>Block → the steps that teach that block's word.</summary>
         public readonly List<List<IItemStep>> Blocks = new();
-        /// <summary>Items reviewed in the warm-up.</summary>
+        /// <summary>Items checked before the new words: due reviews, or practice when nothing is due.</summary>
         public readonly List<string> Warmup = new();
 
         /// <summary>Words a pick step offers: this block's and the later blocks'.</summary>
@@ -98,6 +98,7 @@ namespace FairyTales.Lessons.Learn
                     .Take(MaxWarmup)
                     .ToList();
                 foreach (var id in practice) s.Steps.Add(Check(game, progress, id, warmup: false, rng));
+                s.Warmup.AddRange(practice);
             }
 
             for (int slot = 0; slot < s.Fresh.Count; slot++)

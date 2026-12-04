@@ -293,6 +293,19 @@ namespace FairyTales.Lessons.EditorTools
             Mode(icons.Go, true);
             v.treeIcon = RoundIcon(icons, "TreeIcon", Art("tree_full"), Color.white, Color.white, 170, 100, 170, 0.8f);
             v.homeIcon = RoundIcon(icons, "HomeIcon", Shapes.Home, Pal.Rose, Color.white, 430, 100, 170, 0.5f);
+
+            // Where the title was: a disc per word of the session, each sends its star to the chip.
+            var words = Node(parent, "Words", 960, 572, 1300, 150);
+            Mode(words.Go, true);
+            v.words = words.Rt;
+            const float d = 140;
+            var disc = Node(words, "WordTemplate", 650, 75, d, d);
+            Shadow(disc, d / 2, d / 2, d * 0.8f, d * 0.8f, 0.18f, 8);
+            var face = Circle(disc, "Face", Color.white, d / 2, d / 2, d);
+            OutlineRound(face);
+            Img(disc, "Picture", null, d / 2, d / 2, d * 0.78f, d * 0.78f);
+            v.wordTemplate = disc.Rt;
+            disc.Go.SetActive(false);
         }
     }
 }
