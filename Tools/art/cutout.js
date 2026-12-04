@@ -4,7 +4,9 @@
 //   node cutout.js <scene.png> <out.png> [x,y,w,h]            one figure (optionally inside a box)
 //   node cutout.js <scene.png> <outDir> name=x,y,w,h ...      several figures, one file per name
 //   name=x,y,w,h-other                                        ... minus the pixels of figure "other"
-//   flags: --raw  skip the mask clean-up (to compare)
+//   flags: --raw    skip the mask clean-up (to compare)
+//          --paper  drawings on a white sheet: keep white inside closed outlines (a white coat
+//                   patch), which the network alone may drop
 //
 // Boxes are in scene pixels. For each figure writes <name>.png (RGBA, trimmed to the
 // figure + 8 px), <name>.json (where the layer sits in the scene, for re-assembly in Unity),
@@ -229,8 +231,39 @@ async function maskBox(src, box, opts = {}) {
   const [x, y, w, h] = box ?? [0, 0, meta.width, meta.height];
   const rgb = await sharp(src).extract({ left: x, top: y, width: w, height: h }).removeAlpha().raw().toBuffer();
   const a = await netMask(rgb, w, h);
+  if (opts.paper) paperFill(rgb, a, w, h);
   const stats = opts.raw ? null : clean(rgb, a, w, h);
   return { src, meta, x, y, w, h, rgb, a, stats };
+}
+
+// Drawings on a white sheet: the background is the paper reachable from the edge of the box
+// without crossing the drawn outline. White inside a closed outline (a white patch of a cow's
+// coat) is part of the figure even when the network calls it background.
+function paperFill(rgb, a, w, h) {
+  const paper = i => { const r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
+    return r > 222 && g > 222 && b > 215 && Math.max(r, g, b) - Math.min(r, g, b) < 28; };
+  const seen = new Uint8Array(w * h), stack = [];
+  const push = i => { if (!seen[i] && paper(i)) { seen[i] = 1; stack.push(i); } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (stack.length) {
+    const i = stack.pop(), x = i % w, y = (i / w) | 0;
+    if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (y > 0) push(i - w); if (y < h - 1) push(i + w);
+  }
+  // Not reachable paper = figure. Only fill where the network already sees the figure nearby,
+  // so other drawings cut by the box edge are not pulled in.
+  let added = 0;
+  for (let i = 0; i < w * h; i++) if (!seen[i] && a[i] < 255) {
+    const x = i % w, y = (i / w) | 0;
+    let near = false;
+    for (let d = 6; d <= 30 && !near; d += 8)
+      for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && a[yy * w + xx] > 200) { near = true; break; }
+      }
+    if (near || a[i] > 40) { a[i] = 255; added++; }
+  }
+  return added;
 }
 
 // Take another figure's pixels out of this one (the hand touching the cow belongs to Aisha).
@@ -290,7 +323,7 @@ module.exports = { cut, maskBox, subtract, save, netMask, clean, spread, regions
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const raw = args.includes('--raw');
+  const raw = args.includes('--raw'), paper = args.includes('--paper');
   const [src, dest, ...rest] = args.filter(s => !s.startsWith('--'));
   if (!src || !dest) {
     console.error('usage: node cutout.js <scene.png> <out.png> [x,y,w,h]\n' +
@@ -309,7 +342,7 @@ if (require.main === module) {
     const masks = {};
     for (const j of jobs) {
       const t = Date.now();
-      masks[j.name] = await maskBox(src, j.box, { raw });
+      masks[j.name] = await maskBox(src, j.box, { raw, paper });
       j.secs = (Date.now() - t) / 1000;
     }
     for (const j of jobs) {
