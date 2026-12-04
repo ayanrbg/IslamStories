@@ -114,9 +114,9 @@ namespace FairyTales.Lessons.EditorTools.Tests
             CollectionAssert.AreEqual(new[] { "cow", "bee", "elephant" }, s.Fresh);
             CollectionAssert.AreEqual(new[]
             {
-                "pick", "repeat", "find", "fact",
-                "pick", "repeat", "find", "fact",
-                "repeat", "find", "fact",
+                "pick", "repeat", "find", "reveal", "letter", "fact",
+                "pick", "repeat", "find", "reveal", "letter", "fact",
+                "repeat", "find", "reveal", "letter", "fact",
                 "listen-pick", "listen-pick", "listen-pick",
                 "reward",
             }, Types(s));
@@ -128,6 +128,26 @@ namespace FairyTales.Lessons.EditorTools.Tests
                 Assert.AreEqual(2, f.others.Count, "three drawn: the item and two more");
             }
             foreach (var l in s.Steps.OfType<ListenPickStep>()) Assert.AreEqual(2, l.others.Count);
+        }
+
+        [Test]
+        public void A_three_year_old_does_not_trace()
+        {
+            var s = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 3, new Random(1));
+            CollectionAssert.DoesNotContain(Types(s), "letter");
+            Assert.AreEqual(3, s.Steps.OfType<RevealStep>().Count());
+            var unknown = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 0, new Random(1));
+            Assert.AreEqual(3, unknown.Steps.OfType<LetterStep>().Count(), "age not told: the steps of a five-year-old");
+        }
+
+        [Test]
+        public void First_letter_skips_vowel_marks()
+        {
+            Assert.AreEqual("ب", LetterBook.FirstLetter("بَقَرَة"));
+            Assert.AreEqual("ا", LetterBook.FirstLetter("أَسَد"));
+            Assert.IsNull(LetterBook.FirstLetter("َ"));
+            foreach (var w in new[] { "بَقَرَة", "نَحْل", "فِيل", "عَنْكَبُوت" })
+                Assert.IsNotNull(LetterBook.ForWord(w), "bundled letter for " + w);
         }
 
         [Test]

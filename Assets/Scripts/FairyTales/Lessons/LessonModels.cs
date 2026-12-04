@@ -136,6 +136,8 @@ namespace FairyTales.Lessons
         public const string Fact = "fact";
         public const string ListenPick = "listen-pick";
         public const string Recall = "recall";
+        public const string Reveal = "reveal";
+        public const string Letter = "letter";
     }
 
     [Serializable, Preserve]

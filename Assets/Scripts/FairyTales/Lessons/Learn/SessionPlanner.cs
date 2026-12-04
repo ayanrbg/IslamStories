@@ -53,7 +53,7 @@ namespace FairyTales.Lessons.Learn
     ///     knows: met → hear and pick (2), recognises → name it (3), names → find it in the scene
     ///     by the Arabic word (4), uses → name it again;
     ///  2. new words — up to 3 (2 after a long warm-up), each: pick → watch and repeat (1) →
-    ///     find in the scene → «Знаешь ли ты?»;
+    ///     find in the scene → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
     ///  3. closing check — hear each new word and pick its picture (2);
     ///  4. reward.
     /// With nothing new and nothing due, the session practises the items seen longest ago.
@@ -63,6 +63,9 @@ namespace FairyTales.Lessons.Learn
         public const int MaxWarmup = 3;
         public const int MaxNew = 3;
         public const int FindCount = 3;
+
+        /// <summary>Age 0 is «not told»: the steps of a five-year-old.</summary>
+        public static bool TracesLetters(int age) => age == 0 || age >= 4;
 
         public static GameSession Plan(GameDef game, LearnProgress progress, DateTime today, int age, Random rng)
         {
@@ -118,8 +121,13 @@ namespace FairyTales.Lessons.Learn
                         type = LessonStepType.Find, item = id, count = FindCount,
                         others = Others(game, progress, id, 3, rng, preferMet: false, drawnOnly: true),
                     },
-                    new FactStep { type = LessonStepType.Fact, item = id },
                 };
+                // Then the colour comes back under the finger, and the word's first letter is traced
+                // (from 4: a three-year-old has no tracing, plan §2.13).
+                block.Add(new RevealStep { type = LessonStepType.Reveal, item = id });
+                if (TracesLetters(age) && LetterBook.FirstLetter(game.Item(id)?.ar) != null)
+                    block.Add(new LetterStep { type = LessonStepType.Letter, item = id });
+                block.Add(new FactStep { type = LessonStepType.Fact, item = id });
                 s.Blocks.Add(block);
                 foreach (var step in block) s.Steps.Add((LessonStep)step);
             }

@@ -138,6 +138,9 @@ namespace FairyTales.Lessons.Learn
         public const string FactTitle = "fact_title";
         public const string Found = "found";
         public const string AllFound = "all_found";
+        public const string Reveal = "reveal";
+        public const string Letter = "letter";
+        public const string LetterDot = "letter_dot";
         public const int PraiseCount = 5;
 
         public static string Find(string item) => "find_" + item;
@@ -181,6 +184,22 @@ namespace FairyTales.Lessons.Learn
     /// <summary>«Знаешь ли ты?» — the item's link to the Quran or to life, with the explainer video's place.</summary>
     [Serializable, Preserve]
     public class FactStep : LessonStep, IItemStep
+    {
+        public string item;
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>«Кто там прячется?» — the child rubs a silhouette and the item shows in colour.</summary>
+    [Serializable, Preserve]
+    public class RevealStep : LessonStep, IItemStep
+    {
+        public string item;
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>The word's first letter: trace it right to left, then the dots (<see cref="LetterBook"/>).</summary>
+    [Serializable, Preserve]
+    public class LetterStep : LessonStep, IItemStep
     {
         public string item;
         public string Item { get => item; set => item = value; }
