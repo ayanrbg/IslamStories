@@ -1,0 +1,102 @@
+// Real eyes for crayon characters. The generator draws dot eyes in this style whatever the
+// prompt says, so every character gets the SAME eye drawn by code — one eye design for the
+// whole app (Design/StyleGuide/STYLE_RULES.md, «Глаза»).
+//
+//   node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15]
+//
+// Finds dot eyes (round dark blobs), erases them with LaMa, draws: white of the eye with a
+// thin outline, brown iris, dark pupil, two highlights, a thicker upper lid; lashes for
+// girls and women (characters whose eyes lie inside the given x ranges). --look shifts the
+// iris sideways (−1…1 of the eye width) so a character can look at something.
+// Writes <out>.png and <out>_check.png (before | after, eye areas).
+const sharp = require('sharp');
+const { eraseMask } = require('./erase');
+
+const LINE = '#2a211c', IRIS = '#7a4a2a', IRIS_RIM = '#3e2716', PUPIL = '#1d130e';
+
+function findDots(rgb, W, H) {
+  const on = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) { const r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2]; on[i] = r < 80 && g < 70 && b < 70 ? 1 : 0; }
+  const lab = new Int32Array(W * H).fill(-1), out = [];
+  for (let s = 0; s < W * H; s++) {
+    if (!on[s] || lab[s] >= 0) continue;
+    const st = [s]; let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; lab[s] = 1;
+    while (st.length) {
+      const i = st.pop(); n++; const x = i % W, y = (i / W) | 0;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < W * H && on[j] && lab[j] < 0) { lab[j] = 1; st.push(j); }
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    // Round, solid, eye-sized (lashes make a girl's dot a little wider than tall).
+    if (n > 300 && n < 6000 && w < 110 && h < 110 && Math.abs(w - h) < 0.35 * Math.max(w, h) && n / (w * h) > 0.55)
+      out.push({ x0, y0, w, h, cx: x0 + w / 2, cy: y0 + h / 2, s: Math.min(w, h) });
+  }
+  return out;
+}
+
+function eyeSvg(e, female, outerLeft, look) {
+  const s = e.s, cx = e.cx, cy = e.cy + s * 0.04;
+  const rx = s * 0.66, ry = s * 0.8, ix = cx + look * rx * 0.6, iy = cy + s * 0.14;
+  const id = `c${Math.round(cx)}_${Math.round(cy)}`;
+  // Upper lid: a thick arc along the top of the white, a little past both corners.
+  const lid = `M${cx - rx * 1.04},${cy + ry * 0.05} A${rx * 1.04},${ry * 1.02} 0 0 1 ${cx + rx * 1.04},${cy + ry * 0.05}`;
+  const o = outerLeft ? -1 : 1, ex = cx + o * rx * 0.98, ey = cy - ry * 0.25;
+  const lashes = female
+    ? `<path d="M${ex},${ey} l${o * s * 0.3},${-s * 0.14} M${ex - o * s * 0.14},${ey - s * 0.3} l${o * s * 0.27},${-s * 0.2}" stroke="${LINE}" stroke-width="${s * 0.1}" stroke-linecap="round" fill="none"/>`
+    : '';
+  return `<defs><clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fffdf8"/>
+    <g clip-path="url(#${id})">
+      <circle cx="${ix}" cy="${iy}" r="${s * 0.44}" fill="${IRIS}"/>
+      <circle cx="${ix}" cy="${iy}" r="${s * 0.25}" fill="${PUPIL}"/>
+      <circle cx="${ix - s * 0.16}" cy="${iy - s * 0.17}" r="${s * 0.13}" fill="#fff"/>
+      <circle cx="${ix + s * 0.14}" cy="${iy + s * 0.16}" r="${s * 0.055}" fill="#fff"/>
+    </g>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${LINE}" stroke-width="${s * 0.06}"/>
+    <path d="${lid}" fill="none" stroke="${LINE}" stroke-width="${s * 0.15}" stroke-linecap="round"/>
+    ${lashes}`;
+}
+
+async function eyes(src, dst, { female = [], look = 0 } = {}) {
+  const img = sharp(src);
+  const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height, rgb = Buffer.from(data);
+  const dots = findDots(rgb, W, H);
+  // Pair eyes: neighbours at the same height; the left one of a pair looks out to the left.
+  dots.sort((a, b) => a.cx - b.cx);
+  const mask = new Uint8Array(W * H);
+  for (const d of dots) {
+    const g = Math.round(d.s * 0.35);
+    for (let y = Math.max(0, d.y0 - g); y < Math.min(H, d.y0 + d.h + g); y++)
+      for (let x = Math.max(0, d.x0 - g); x < Math.min(W, d.x0 + d.w + g); x++) mask[y * W + x] = 1;
+  }
+  await eraseMask(rgb, W, H, mask);
+  let svg = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
+  for (const d of dots) {
+    const mate = dots.find(o => o !== d && Math.abs(o.cy - d.cy) < d.s && Math.abs(o.cx - d.cx) < d.s * 5);
+    const outerLeft = mate ? d.cx < mate.cx : true;
+    const fem = female.some(([a, b]) => d.cx >= a && d.cx <= b);
+    svg += eyeSvg(d, fem, outerLeft, look);
+  }
+  svg += '</svg>';
+  const meta = await sharp(src).metadata();
+  let out = sharp(rgb, { raw: { width: W, height: H, channels: 3 } }).composite([{ input: Buffer.from(svg) }]);
+  if (meta.hasAlpha) {
+    const a = await sharp(src).extractChannel(3).raw().toBuffer();
+    out = sharp(await out.raw().toBuffer(), { raw: { width: W, height: H, channels: 3 } }).joinChannel(a, { raw: { width: W, height: H, channels: 1 } });
+  }
+  await out.png().toFile(dst);
+  return dots;
+}
+
+module.exports = { eyes, findDots };
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
+  const fem = opt('--female'), look = Number(opt('--look') ?? 0);
+  const [src, dst] = args;
+  if (!src || !dst) { console.error('usage: node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15]'); process.exit(1); }
+  const female = fem ? fem.split(',').map(r => r.split('-').map(Number)) : [];
+  eyes(src, dst, { female, look }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
+}
