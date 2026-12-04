@@ -71,6 +71,8 @@ namespace FairyTales.Lessons.Learn
         public Dictionary<string, string> find = new();
         /// <summary>Language → «Это корова. По-арабски —» (the Arabic word is said after it).</summary>
         public Dictionary<string, string> meet = new();
+        /// <summary>The word's first sound in Arabic (بَـ) — the recall hint, shown and said.</summary>
+        public string hint;
         /// <summary>Arabic name of the sura it is linked to, optional.</summary>
         public string sura;
         /// <summary>Id of the video of a child saying the word (plan §2.7.1), e.g. V-1.1.</summary>
@@ -143,6 +145,8 @@ namespace FairyTales.Lessons.Learn
         public static string Meet(string item) => "meet_" + item;
         public static string Fact(string item) => "fact_" + item;
         public static string Praise(int i) => "praise_" + (i % PraiseCount + 1);
+        /// <summary>In voice/ar: the word's first sound.</summary>
+        public static string Hint(string item) => "hint_" + item;
     }
 
     // ─────────────────────────── steps of a game session ───────────────────────────

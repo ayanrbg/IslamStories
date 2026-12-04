@@ -97,6 +97,13 @@ namespace FairyTales.Lessons
         public TraceStepView trace = new();
         public RewardStepView reward = new();
 
+        [Header("Effects over every step")]
+        /// <summary>Stars burst and fly in here, above the steps and the chrome.</summary>
+        public RectTransform fxLayer;
+        public Image fxStar;
+        /// <summary>The pointing hand: shows a child who can't read where to tap (plan §2.14).</summary>
+        public RectTransform hand;
+
         [Header("Word game steps")]
         public PickStepView pick = new();
         public FindStepView find = new();
@@ -204,6 +211,7 @@ namespace FairyTales.Lessons
             prepareBar.SetActive(true);
             SetProgress(0f);
             if (_launch == null) yield break;
+            ApplyMode(!string.IsNullOrEmpty(_launch.Game));
             if (!string.IsNullOrEmpty(_launch.Game)) { StartGame(); yield break; }
 
             LessonPackage package = null;
@@ -425,6 +433,7 @@ namespace FairyTales.Lessons
             foreach (var c in _stepRoutines) if (c != null) StopCoroutine(c);
             _stepRoutines.Clear();
             DOTween.Kill(TweenId);
+            ClearFx();
             Voice?.Stop();
             if (_view != null)
             {
@@ -661,6 +670,73 @@ namespace FairyTales.Lessons
                 // Cut off by another clip: the callback never comes, the source stops.
                 while (!done && (Voice.IsPlaying || Voice.Paused)) yield return null;
                 for (float t = 0; t < 0.12f;) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
+            }
+        }
+
+        /// <summary>Lesson captions or game icons on the shared step screens (<see cref="ShowInMode"/>).</summary>
+        private void ApplyMode(bool gameMode)
+        {
+            foreach (var m in GetComponentsInChildren<ShowInMode>(true)) m.Apply(gameMode);
+        }
+
+        /// <summary>A handful of stars bursts out of <paramref name="from"/> and fades: «well done» without a word.</summary>
+        public void Burst(RectTransform from, int count = 9, float radius = 260f)
+        {
+            if (fxLayer == null || fxStar == null || from == null) return;
+            var centre = from.TransformPoint(from.rect.center);
+            for (int i = 0; i < count; i++)
+            {
+                var star = Instantiate(fxStar, fxLayer);
+                star.gameObject.SetActive(true);
+                var rt = (RectTransform)star.transform;
+                rt.position = centre;
+                var start = rt.anchoredPosition;
+                float a = (i + UnityEngine.Random.value * 0.6f) / count * Mathf.PI * 2f;
+                var end = start + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius * UnityEngine.Random.Range(0.7f, 1.1f);
+                rt.localScale = Vector3.one * 0.3f;
+                float t = UnityEngine.Random.Range(0.6f, 0.85f);
+                var c = star.color; c.a = 1f; star.color = c;
+                // Full colour while flying out, a fade only at the very end.
+                DOTween.Sequence().SetId(TweenId)
+                    .Append(rt.DOAnchorPos(end, t).SetEase(Ease.OutCubic))
+                    .Join(rt.DOScale(UnityEngine.Random.Range(0.9f, 1.3f), t * 0.4f).SetEase(Ease.OutBack))
+                    .Join(rt.DORotate(new Vector3(0, 0, UnityEngine.Random.Range(-200f, 200f)), t, RotateMode.FastBeyond360))
+                    .Insert(t * 0.7f, star.DOFade(0f, t * 0.3f))
+                    .OnComplete(() => Destroy(star.gameObject));
+            }
+        }
+
+        /// <summary>The hand slides to <paramref name="target"/> and taps it twice, then fades.</summary>
+        public void PointAt(RectTransform target)
+        {
+            if (hand == null || target == null) return;
+            DOTween.Kill(hand);
+            var img = hand.GetComponent<Image>();
+            hand.gameObject.SetActive(true);
+            var aim = target.TransformPoint(target.rect.center);
+            hand.position = aim;
+            var at = hand.anchoredPosition;
+            hand.anchoredPosition = at + new Vector2(220f, -220f);
+            hand.localScale = Vector3.one;
+            if (img != null) { var c = img.color; c.a = 0f; img.color = c; }
+            var seq = DOTween.Sequence().SetId(TweenId).SetTarget(hand);
+            if (img != null) seq.Append(img.DOFade(1f, 0.2f));
+            seq.Join(hand.DOAnchorPos(at, 0.6f).SetEase(Ease.OutCubic))
+               .Append(hand.DOScale(0.82f, 0.15f)).Append(hand.DOScale(1f, 0.15f))
+               .Append(hand.DOScale(0.82f, 0.15f)).Append(hand.DOScale(1f, 0.15f))
+               .AppendInterval(0.3f);
+            if (img != null) seq.Append(img.DOFade(0f, 0.3f));
+            seq.OnComplete(() => hand.gameObject.SetActive(false));
+        }
+
+        private void ClearFx()
+        {
+            if (hand != null) { DOTween.Kill(hand); hand.gameObject.SetActive(false); }
+            if (fxLayer == null) return;
+            for (int i = fxLayer.childCount - 1; i >= 0; i--)
+            {
+                var c = fxLayer.GetChild(i);
+                if (fxStar == null || c != fxStar.transform) Destroy(c.gameObject);
             }
         }
 

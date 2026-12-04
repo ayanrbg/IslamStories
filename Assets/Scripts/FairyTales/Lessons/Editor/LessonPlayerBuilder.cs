@@ -68,6 +68,7 @@ namespace FairyTales.Lessons.EditorTools
                 BuildReward(steps, screen.reward);
                 BuildGameSteps(steps, screen);
                 BuildChrome(root, screen);
+                BuildEffects(root, screen);
                 BuildPrepare(root, screen);
                 BuildResume(root, screen);
                 BuildExit(root, screen);
@@ -385,7 +386,10 @@ namespace FairyTales.Lessons.EditorTools
             // ── the friend ──
             // Both cards a touch smaller and higher, clear of the phrase and the mic on short wide phones.
             const float cardScale = 0.92f, cardY = 450;
-            var friend = Node(safe, "FriendCard", 500, cardY, 800, 540, A.L);
+            // Both cards in one group that shrinks on narrow screens (iPad 4:3), so they never overlap.
+            var cardsRow = Node(safe, "Cards", 960, cardY, 1920, 560);
+            cardsRow.Go.AddComponent<ScaleToFit>().size = new Vector2(2020, 600);
+            var friend = Node(cardsRow, "FriendCard", 500, 280, 800, 540, A.L);
             friend.Rt.localScale = new Vector3(cardScale, cardScale, 1f);
             StickerBase(friend, Pal.Mint, 48);
             var art = Node(friend, "FriendArt", 400, 270, 800, 540);
@@ -429,7 +433,7 @@ namespace FairyTales.Lessons.EditorTools
             v.friendBubble = bubble.Rt;
 
             // ── the child: camera («Рамка») or the avatar in the mask («Персонаж») ──
-            var me = Node(safe, "MeCard", 1420, cardY, 800, 540, A.R);
+            var me = Node(cardsRow, "MeCard", 1420, 280, 800, 540, A.R);
             me.Rt.localScale = new Vector3(cardScale, cardScale, 1f);
             StickerBase(me, Pal.RoseSoft, 48);
             var meFrame = Rect(me, "Frame", Pal.RoseSoft, 400, 270, 800, 540, 48);

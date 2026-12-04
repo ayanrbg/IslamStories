@@ -379,6 +379,9 @@ namespace FairyTales.Lessons
         public TMP_Text again;
         public Button tree;
         public Button home;
+        /// <summary>Wordless «Дерево» and «Домой» for the word games (<see cref="ShowInMode"/>).</summary>
+        public Button treeIcon;
+        public Button homeIcon;
 
         private (Vector2 pos, Quaternion rot)[] _bits = Array.Empty<(Vector2, Quaternion)>();
 
@@ -392,6 +395,8 @@ namespace FairyTales.Lessons
                 _bits[i] = (bit.anchoredPosition, bit.localRotation);
             }
             home.onClick.AddListener(() => P.Close());
+            if (homeIcon != null) homeIcon.onClick.AddListener(() => P.Close());
+            if (treeIcon != null) treeIcon.onClick.AddListener(() => { var open = LessonPlayerScreen.OpenTree; P.Close(); open?.Invoke(); });
             tree.onClick.AddListener(() => { var open = LessonPlayerScreen.OpenTree; P.Close(); open?.Invoke(); });
         }
 
@@ -407,12 +412,15 @@ namespace FairyTales.Lessons
 
             title.text = LessonStrings.T("reward_title");
             chipStar.SetActive(stars > 0);
-            chipStarText.text = LessonStrings.Stars(stars);
+            // A game says it with pictures: the star, the leaf and «+1» (plan §2.14).
+            bool game = P.Game != null;
+            chipStarText.text = game ? "+" + stars : LessonStrings.Stars(stars);
             chipLeaf.SetActive(leaves > 0);
-            chipLeafText.text = LessonStrings.Leaves(leaves);
+            chipLeafText.text = game ? "+" + leaves : LessonStrings.Leaves(leaves);
             again.gameObject.SetActive(stars == 0);
             again.text = LessonStrings.T("reward_again");
             LessonPlayerScreen.SetShown(tree, LessonPlayerScreen.OpenTree != null);
+            if (treeIcon != null) LessonPlayerScreen.SetShown(treeIcon, LessonPlayerScreen.OpenTree != null);
 
             star.localScale = Vector3.zero;
             star.localEulerAngles = new Vector3(0, 0, -8);

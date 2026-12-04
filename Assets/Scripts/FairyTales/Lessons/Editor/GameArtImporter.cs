@@ -14,6 +14,15 @@ namespace FairyTales.Lessons.EditorTools
         {
             var path = assetPath.Replace('\\', '/');
             var importer = (TextureImporter)assetImporter;
+            if (path.Contains("/Lessons/Art/glyph_"))
+            {
+                // White icon glyphs, tinted by the buttons.
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                return;
+            }
             if (path.EndsWith("/Art/video_stripes.png"))
             {
                 importer.textureType = TextureImporterType.Sprite;

@@ -8,7 +8,8 @@
 //
 // Writes:
 //   Games/common/voice/<lang>/<key>.mp3      prompts of Games/common/prompts.json
-//   Games/<game>/voice/ar/<item>.mp3         the Arabic word
+//   Games/<game>/voice/ar/<item>.mp3         the Arabic word; hint_<item>.mp3 — its first sound
+//   LessonVoice/<lang>/<key>.mp3             the player's shared phrases (praise, «try again»…)
 //   Games/<game>/voice/<lang>/find_<item>.mp3, meet_<item>.mp3, fact_<item>.mp3
 // Existing files are kept unless --force.
 const fs = require('fs');
@@ -23,6 +24,15 @@ const force = process.argv.includes('--force');
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 
 let made = 0, kept = 0;
+
+// Resources/LessonVoice/<lang>/<key> — see LessonVoice in LessonPlayerMedia.cs.
+const PLAYER = {
+  correct: { ru: 'Машаллах, правильно!', kz: 'Машаллаһ, дұрыс!', en: "MashaAllah, that's right!" },
+  try_again: { ru: 'Попробуй ещё!', kz: 'Тағы байқап көр!', en: 'Try again!' },
+  listen_yourself: { ru: 'Послушай себя!', kz: 'Өзіңді тыңда!', en: 'Listen to yourself!' },
+  say_with_friend: { ru: 'Скажи вместе с другом!', kz: 'Досыңмен бірге айт!', en: 'Say it with your friend!' },
+  reward: { ru: 'Машаллах! Ты молодец!', kz: 'Машаллаһ! Жарайсың!', en: 'MashaAllah! Well done!' },
+};
 
 async function say(file, text, lang) {
   if (!text) return;
@@ -40,6 +50,12 @@ async function main() {
     for (const [lang, code] of Object.entries(LANGS))
       await say(path.join(ROOT, 'common/voice', lang, key + '.mp3'), texts[lang], code);
 
+  // Phrases the lesson player plays in lessons and games alike (LessonVoice.PlayBundled).
+  const bundled = path.join(ROOT, '../LessonVoice');
+  for (const [key, texts] of Object.entries(PLAYER))
+    for (const [lang, code] of Object.entries(LANGS))
+      await say(path.join(bundled, lang, key + '.mp3'), texts[lang], code);
+
   const games = fs.readdirSync(ROOT).filter(d => fs.existsSync(path.join(ROOT, d, 'game.json')));
   for (const id of games) {
     if (only.length && !only.includes(id)) continue;
@@ -47,6 +63,8 @@ async function main() {
     const dir = path.join(ROOT, id, 'voice');
     for (const item of game.items) {
       await say(path.join(dir, 'ar', item.id + '.mp3'), item.ar, 'ar');
+      // The first sound, for the recall hint (plan §2.13).
+      await say(path.join(dir, 'ar', 'hint_' + item.id + '.mp3'), item.hint, 'ar');
       for (const [lang, code] of Object.entries(LANGS)) {
         await say(path.join(dir, lang, 'find_' + item.id + '.mp3'), item.find?.[lang], code);
         await say(path.join(dir, lang, 'meet_' + item.id + '.mp3'), item.meet?.[lang], code);

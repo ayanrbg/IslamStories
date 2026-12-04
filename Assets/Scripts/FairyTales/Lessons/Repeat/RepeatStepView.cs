@@ -71,6 +71,14 @@ namespace FairyTales.Lessons
         /// <summary>The intro's landscape (the game's scene in a game) and the item standing in it.</summary>
         public Image introLandscape;
         public Image introItem;
+        /// <summary>Wordless twins of «Смотреть» and «Я сказал(а)!» (only one of each pair shows, <see cref="ShowInMode"/>).</summary>
+        public Button watchIcon;
+        public Button saidIcon;
+        private float _translitSize;
+        private float _arSize;
+        private TMPro.TMP_FontAsset _bubbleFont;
+        private float _bubbleSize;
+        private Color _translitColor;
 
         [Header("Me")]
         public RectTransform meFrame;
@@ -154,6 +162,11 @@ namespace FairyTales.Lessons
             permAllow.onClick.AddListener(() => P.StartCoroutine(Answer(LessonPermissions.Choice.Allow)));
             permNoCamera.onClick.AddListener(() => P.StartCoroutine(Answer(LessonPermissions.Choice.NoCamera)));
             watch.onClick.AddListener(() => _watchPressed = true);
+            if (watchIcon != null) watchIcon.onClick.AddListener(() => _watchPressed = true);
+            if (saidIcon != null) saidIcon.onClick.AddListener(() => P.Next());
+            _translitSize = phraseTranslit.fontSizeMax;
+            _translitColor = phraseTranslit.color;
+            _arSize = phraseAr.fontSize;
             replay.onClick.AddListener(ReplayVideo);
             videoTap.onClick.AddListener(ReplayVideo);
             mic.onClick.AddListener(NewAttempt);
@@ -212,8 +225,17 @@ namespace FairyTales.Lessons
 
             introAr.text = phraseAr.text = phrase.ar ?? "";
             introTranslit.text = phraseTranslit.text = P.Text(phrase.translit);
+            // In a game the Arabic word leads; how to read it is small, for the parent (plan §2.14).
+            phraseTranslit.fontSizeMax = gameItem != null ? 40f : _translitSize;
+            phraseTranslit.color = gameItem != null ? new Color(0.42f, 0.39f, 0.57f) : _translitColor;
+            phraseAr.fontSize = gameItem != null ? _arSize * 1.4f : _arSize;
             introMeaning.text = string.IsNullOrEmpty(phrase.meaning) ? "" : "«" + P.Text(phrase.meaning) + "»";
-            friendBubbleText.text = P.Text(phrase.translit) + "!";
+            // The friend «says» the Arabic word itself in a game, its reading in a lesson.
+            _bubbleFont ??= friendBubbleText.font;
+            friendBubbleText.font = gameItem != null ? phraseAr.font : _bubbleFont;
+            friendBubbleText.text = gameItem != null ? phrase.ar : P.Text(phrase.translit) + "!";
+            _bubbleSize = _bubbleSize > 0 ? _bubbleSize : friendBubbleText.fontSizeMax;
+            friendBubbleText.fontSizeMax = gameItem != null ? 64f : _bubbleSize;
             var name = P.Text(_step.friendName);
             introFriendName.text = friendName.text = name;
             friendName.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(name));
@@ -272,6 +294,7 @@ namespace FairyTales.Lessons
         {
             intro.SetActive(true);
             LessonPlayerScreen.SetShown(watch, false);
+            if (watchIcon != null) LessonPlayerScreen.SetShown(watchIcon, false);
             introBubble.localScale = Vector3.zero;
 
             // The friend waves: a little hop and a sway, then the phrase pops up.
@@ -284,6 +307,7 @@ namespace FairyTales.Lessons
             introBubble.DOScale(1f, 0.4f).SetEase(Ease.OutBack).SetId(P.TweenId);
             yield return Wait(0.6f);
             P.PopIn(watch);
+            if (watchIcon != null) P.PopIn(watchIcon);
             var face = Holder(watch).transform;
             face.DOScale(1.06f, 0.6f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.4f).SetId(P.TweenId);
 
@@ -311,6 +335,7 @@ namespace FairyTales.Lessons
             praise.gameObject.SetActive(false);
             LessonPlayerScreen.SetShown(next, false);
             LessonPlayerScreen.SetShown(said, false);
+            if (saidIcon != null) LessonPlayerScreen.SetShown(saidIcon, false);
             hint.text = LessonStrings.T("repeat_hint");
             hint.gameObject.SetActive(true);
 
@@ -401,7 +426,7 @@ namespace FairyTales.Lessons
             if (_phase == Phase.Done) return;
             if (!_useMic)
             {
-                P.PopIn(said);
+                PopSaid();
                 return;
             }
             mic.interactable = true;
@@ -464,7 +489,7 @@ namespace FairyTales.Lessons
                     Holder(mic).SetActive(false);
                     meJaw.enabled = false;
                     meHint.gameObject.SetActive(false);
-                    P.PopIn(said);
+                    PopSaid();
                     _phase = Phase.Idle;
                     break;
             }
@@ -489,6 +514,7 @@ namespace FairyTales.Lessons
             praise.transform.localScale = Vector3.zero;
             praise.transform.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetId(P.TweenId);
             P.Voice.PlayBundled(LessonVoice.Correct);
+            P.Burst(meFrame, 10, 320f);
             P.PopIn(next);
             _succeeded = true;
             _phase = Phase.Done;
@@ -808,6 +834,12 @@ namespace FairyTales.Lessons
             if (_mode != MeMode.AR || _ar == null) return;
             _ar.Update();
             PlaceSticker();
+        }
+
+        private void PopSaid()
+        {
+            P.PopIn(said);
+            if (saidIcon != null) P.PopIn(saidIcon);
         }
 
         private IEnumerator SayThen(Action done, params string[] clips)

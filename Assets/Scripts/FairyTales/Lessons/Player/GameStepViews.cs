@@ -57,10 +57,13 @@ namespace FairyTales.Lessons
 
     // ─────────────────────────── «Кого будем учить?» ───────────────────────────
 
+    /// <summary>
+    /// The picker without a word on screen: the voice asks, the cards drop in and bounce;
+    /// while the child waits they hop one after another to say «tap one of us».
+    /// </summary>
     [Serializable]
     public class PickStepView : LessonStepView
     {
-        public TMP_Text title;
         public Button listen;
         public ItemCard[] cards = Array.Empty<ItemCard>();
         /// <summary>Distance between the card centres.</summary>
@@ -91,7 +94,6 @@ namespace FairyTales.Lessons
             _choices.AddRange(P.Session.Choices(_step.slot));
             // One word left: nothing to pick.
             if (_choices.Count < 2) { P.Next(); return; }
-            title.text = P.Prompt(GameVoice.Pick);
 
             int n = Mathf.Min(_choices.Count, cards.Length);
             for (int i = 0; i < cards.Length; i++)
@@ -100,10 +102,8 @@ namespace FairyTales.Lessons
                 bool used = i < n;
                 c.rect.gameObject.SetActive(used);
                 if (!used) continue;
-                var item = P.Item(_choices[i]);
-                c.picture.sprite = P.Picture(item.id);
+                c.picture.sprite = P.Picture(_choices[i]);
                 c.picture.enabled = c.picture.sprite != null;
-                c.caption.text = item.Word(LessonStrings.Lang);
                 c.group.alpha = 1f;
                 c.button.interactable = true;
                 c.check.gameObject.SetActive(false);
@@ -116,6 +116,23 @@ namespace FairyTales.Lessons
                     .OnComplete(() => Moves.Sway(c.rect, P.TweenId, 2f));
             }
             P.Say(P.PromptClip(GameVoice.Pick));
+            P.StepRoutine(Invite(n));
+        }
+
+        /// <summary>No tap for a while: the cards hop in turn, the question is asked again.</summary>
+        private IEnumerator Invite(int n)
+        {
+            yield return P.Wait(3.5f);
+            while (!_chosen)
+            {
+                for (int i = 0; i < n && !_chosen; i++)
+                {
+                    Moves.Hop(cards[i].rect, P.TweenId, 50f);
+                    yield return P.Wait(0.35f);
+                }
+                yield return P.Wait(5f);
+                if (!_chosen) P.Say(P.PromptClip(GameVoice.Pick));
+            }
         }
 
         private void OnCard(int slot)
@@ -136,7 +153,8 @@ namespace FairyTales.Lessons
                 {
                     c.rect.DOLocalRotate(Vector3.zero, 0.2f).SetId(P.TweenId);
                     c.rect.DOAnchorPos(new Vector2(0, _baseY), 0.45f).SetEase(Ease.OutBack).SetId(P.TweenId);
-                    c.rect.DOScale(1.15f, 0.45f).SetEase(Ease.OutBack).SetId(P.TweenId);
+                    c.rect.DOScale(1.15f, 0.45f).SetEase(Ease.OutBack).SetId(P.TweenId)
+                        .OnComplete(() => P.Burst(c.rect, 8, 320f));
                     c.check.gameObject.SetActive(true);
                     c.check.localScale = Vector3.zero;
                     c.check.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetDelay(0.3f).SetId(P.TweenId);
@@ -166,9 +184,9 @@ namespace FairyTales.Lessons
         public RectTransform field;
         public Button stickerTemplate;
         public Button listen;
-        public TMP_Text prompt;
+        /// <summary>What to find, as a picture — no words (plan §2.14). Hidden when asked by the Arabic word alone.</summary>
+        public Image targetIcon;
         public TMP_Text promptAr;
-        public TMP_Text promptTranslit;
         public RectTransform counter;
         public RectTransform counterStar;
         public TMP_Text counterText;
@@ -178,7 +196,7 @@ namespace FairyTales.Lessons
         /// <summary>A cow's height as a part of the screen's height.</summary>
         public float baseHeight = 0.24f;
         /// <summary>Design units kept free at the top for the task and the counter.</summary>
-        public float topMargin = 300f;
+        public float topMargin = 350f;
 
         // Spots as (x, y) fractions of the field from its bottom-left: a front row on the sand, a
         // back row on the grass (drawn smaller — further away), and the air for flyers.
@@ -215,15 +233,14 @@ namespace FairyTales.Lessons
             Clear();
 
             var item = P.Item(_step.item);
-            var lang = LessonStrings.Lang;
             var scene = P.GameSprite(P.Game.scene);
             background.sprite = scene;
             background.enabled = scene != null;
             if (scene != null) backgroundFit.aspectRatio = scene.rect.width / scene.rect.height;
 
-            prompt.text = _step.byArabic ? P.Prompt(GameVoice.FindArabic) : item.Find(lang);
+            targetIcon.sprite = P.Picture(item.id);
+            targetIcon.gameObject.SetActive(!_step.byArabic && targetIcon.sprite != null);
             promptAr.text = item.ar;
-            promptTranslit.text = item.Translit(lang);
             counterText.text = $"0/{_step.count}";
 
             Canvas.ForceUpdateCanvases();
@@ -270,20 +287,22 @@ namespace FairyTales.Lessons
                 var rt = (RectTransform)b.transform;
                 float ih = h * Mathf.Clamp(it.size, 0.3f, 2f) * (!it.flies && spot.y > BackRow ? BackScale : 1f);
                 float aspect = img.sprite != null ? img.sprite.rect.width / img.sprite.rect.height : 1f;
-                rt.anchorMin = rt.anchorMax = Vector2.zero;
+                rt.anchorMin = rt.anchorMax = Vector2.zero; // placed below, once the spot is known
                 rt.pivot = new Vector2(0.5f, 0f);
                 rt.sizeDelta = new Vector2(ih * aspect, ih);
                 // Keep the whole sticker on screen and clear of the task.
                 float x = Mathf.Clamp(spot.x * size.x, ih * aspect / 2 + 60, size.x - ih * aspect / 2 - 60);
                 float y = Mathf.Clamp(spot.y * size.y, 10, size.y - ih - topMargin);
-                rt.anchoredPosition = new Vector2(x, y);
+                // Anchored to its spot as a part of the screen: a resize keeps the herd in place.
+                rt.anchorMin = rt.anchorMax = new Vector2(x / size.x, y / size.y);
+                rt.anchoredPosition = Vector2.zero;
                 // Half of them look the other way: a herd, not a copy.
                 if (UnityEngine.Random.value < 0.5f) rt.localScale = new Vector3(-1, 1, 1);
                 var flip = rt.localScale;
                 rt.localScale = Vector3.zero;
                 rt.DOScale(flip, 0.45f).SetEase(Ease.OutBack).SetDelay(0.05f * placed.Count).SetId(P.TweenId);
                 if (it.flies)
-                    rt.DOAnchorPosY(y + 26f, 0.9f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
+                    rt.DOAnchorPosY(26f, 0.9f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
                 else Moves.Sway(rt, P.TweenId, 2.5f, 1.4f + UnityEngine.Random.value * 0.6f);
 
                 var id = it.id;
@@ -318,6 +337,7 @@ namespace FairyTales.Lessons
             rt.localScale = flip;
             rt.localEulerAngles = Vector3.zero;
             Moves.Hop(rt, P.TweenId, 80f);
+            P.Burst(rt, 7, 200f);
             b.GetComponent<Image>().DOFade(0.45f, 0.5f).SetDelay(0.5f).SetId(P.TweenId);
             FlyStar(rt);
             bool last = _found >= _step.count;
@@ -410,6 +430,8 @@ namespace FairyTales.Lessons
                 if (id != _step.item || !b.interactable) continue;
                 var rt = (RectTransform)b.transform;
                 rt.DOPunchScale(Vector3.one * 0.18f, 0.7f, 5).SetId(P.TweenId);
+                P.PointAt(rt);
+                SayTask();
                 return;
             }
         }
@@ -447,6 +469,10 @@ namespace FairyTales.Lessons
 
     // ─────────────────────────── «Знаешь ли ты?» ───────────────────────────
 
+    /// <summary>
+    /// The voice tells the fact (later the explainer video); on screen only the animal, the
+    /// Arabic word and the sura. The written fact is for the parent, behind the book button.
+    /// </summary>
     [Serializable]
     public class FactStepView : LessonStepView
     {
@@ -454,11 +480,18 @@ namespace FairyTales.Lessons
         /// <summary>The explainer video's place (plan §2.7.1): its id and what it will be.</summary>
         public TMP_Text videoId;
         public TMP_Text videoNote;
-        public TMP_Text title;
-        public TMP_Text text;
-        public TMP_Text sura;
+        /// <summary>The «did you know» sign: a bulb that glows while the voice tells.</summary>
+        public RectTransform bulb;
         public TMP_Text wordAr;
+        /// <summary>Small, for the parent reading along: «нахль — пчела».</summary>
         public TMP_Text wordTranslit;
+        public TMP_Text sura;
+        /// <summary>The fact in writing, for the parent; opens with <see cref="parentText"/>.</summary>
+        public GameObject textPanel;
+        public TMP_Text text;
+        public Button parentText;
+        /// <summary>The written fact itself: a tap anywhere closes it.</summary>
+        public Button closeText;
         public Button listen;
         public Button next;
 
@@ -469,6 +502,8 @@ namespace FairyTales.Lessons
             base.Bind(player);
             listen.onClick.AddListener(Read);
             next.onClick.AddListener(() => P.Next());
+            parentText.onClick.AddListener(() => textPanel.SetActive(true));
+            closeText.onClick.AddListener(() => textPanel.SetActive(false));
         }
 
         public override void Begin(LessonStep step)
@@ -480,8 +515,8 @@ namespace FairyTales.Lessons
             sticker.enabled = sticker.sprite != null;
             videoId.text = string.IsNullOrEmpty(item.explain) ? "" : $"{item.explain} · {lang}";
             videoNote.text = LessonStrings.T("video_explain");
-            title.text = P.Prompt(GameVoice.FactTitle);
             text.text = P.Text(item.Fact(lang));
+            textPanel.SetActive(false);
             sura.text = item.sura ?? "";
             sura.gameObject.SetActive(!string.IsNullOrEmpty(item.sura));
             wordAr.text = item.ar;
@@ -491,6 +526,8 @@ namespace FairyTales.Lessons
             rt.localScale = Vector3.zero;
             rt.DOScale(1f, 0.5f).SetEase(Ease.OutBack).SetDelay(0.15f).SetId(P.TweenId)
                 .OnComplete(() => Moves.Sway(rt, P.TweenId, 3f));
+            bulb.localScale = Vector3.one;
+            bulb.DOScale(1.12f, 0.6f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
             LessonPlayerScreen.SetShown(next, false);
             P.StepRoutine(ReadThenNext());
         }
@@ -498,7 +535,11 @@ namespace FairyTales.Lessons
         private IEnumerator ReadThenNext()
         {
             yield return P.SayAndWait(P.PromptClip(GameVoice.FactTitle), P.ItemClip(GameVoice.Fact(_step.item)));
+            DOTween.Kill(bulb);
+            bulb.localScale = Vector3.one;
             P.PopIn(next);
+            yield return P.Wait(4f);
+            P.PointAt((RectTransform)next.transform);
         }
 
         private void Read() => P.Say(P.ItemClip(GameVoice.Fact(_step.item)));
@@ -506,19 +547,17 @@ namespace FairyTales.Lessons
 
     // ─────────────────────────── «Покажи, где бақара» ───────────────────────────
 
+    /// <summary>
+    /// Ступень 2 without a word on screen: one big speaker says the Arabic word, three pictures
+    /// wait. The right one hops, bursts with stars and shows its Arabic word; a wrong one shakes
+    /// and fades, and the word is said again. After two misses the hand shows the way.
+    /// </summary>
     [Serializable]
     public class ListenPickStepView : LessonStepView
     {
         public Button speaker;
         public RectTransform speakerPulse;
-        public TMP_Text prompt;
-        public TMP_Text translit;
         public ItemCard[] cards = Array.Empty<ItemCard>();
-        public RectTransform toast;
-        public Image toastBg;
-        public TMP_Text toastText;
-        public Color toastCorrect = new(0.247f, 0.714f, 0.451f);
-        public Color toastTry = new(0.482f, 0.357f, 0.839f);
 
         private ListenPickStep _step;
         private readonly List<string> _order = new();
@@ -544,11 +583,6 @@ namespace FairyTales.Lessons
             _step = (ListenPickStep)step;
             _errors = 0;
             _answered = false;
-            toast.gameObject.SetActive(false);
-            var lang = LessonStrings.Lang;
-            var item = P.Item(_step.item);
-            prompt.text = P.Prompt(GameVoice.Where);
-            translit.text = item.Translit(lang);
 
             _order.Clear();
             _order.Add(_step.item);
@@ -567,7 +601,7 @@ namespace FairyTales.Lessons
                 if (!used) continue;
                 c.picture.sprite = P.Picture(_order[slot]);
                 c.picture.enabled = c.picture.sprite != null;
-                c.caption.text = ""; // no word under the pictures: that would give the answer away
+                c.caption.text = "";
                 c.group.alpha = 1f;
                 c.button.interactable = true;
                 c.rect.anchoredPosition = _pos[slot];
@@ -578,8 +612,21 @@ namespace FairyTales.Lessons
                 c.check.gameObject.SetActive(false);
             }
             speakerPulse.localScale = Vector3.one;
-            speakerPulse.DOScale(1.12f, 0.7f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
+            speakerPulse.DOScale(1.15f, 0.7f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
             P.Say(P.PromptClip(GameVoice.Where), P.ArabicClip(_step.item));
+            P.StepRoutine(Remind());
+        }
+
+        /// <summary>No answer for a while: the speaker hops and says the word again.</summary>
+        private IEnumerator Remind()
+        {
+            while (!_answered)
+            {
+                yield return P.Wait(7f);
+                if (_answered) yield break;
+                Moves.Hop((RectTransform)speaker.transform, P.TweenId, 40f);
+                SayWord();
+            }
         }
 
         private void SayWord() => P.Say(P.ArabicClip(_step.item));
@@ -599,20 +646,19 @@ namespace FairyTales.Lessons
                 c.check.localScale = Vector3.zero;
                 c.check.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetId(P.TweenId);
                 Moves.Hop(c.rect, P.TweenId, 40f);
-                var item = P.Item(_step.item);
-                c.caption.text = $"{item.Translit(LessonStrings.Lang)} — {item.Word(LessonStrings.Lang)}";
-                var praise = P.NextPraise();
-                ShowToast(praise.text, toastCorrect);
-                P.Say(praise.clip, P.ArabicClip(_step.item));
-                P.StepRoutine(P.NextAfter(2.2f));
+                P.Burst(c.rect, 10, 300f);
+                // The answer's own word — the one thing worth reading here.
+                c.caption.text = P.Item(_step.item).ar;
+                DOTween.Kill(speakerPulse);
+                P.Say(P.NextPraise().clip, P.ArabicClip(_step.item));
+                P.StepRoutine(P.NextAfter(2.4f));
                 return;
             }
 
             _errors++;
             c.button.interactable = false;
             Moves.Shake(c.rect, P.TweenId);
-            c.group.DOFade(0.45f, 0.3f).SetId(P.TweenId);
-            ShowToast(P.Prompt("try"), toastTry);
+            c.group.DOFade(0.35f, 0.3f).SetId(P.TweenId);
             P.Say(P.PromptClip("try"), P.ArabicClip(_step.item));
             if (_errors >= 2) Hint();
         }
@@ -626,17 +672,8 @@ namespace FairyTales.Lessons
                 glow.gameObject.SetActive(true);
                 var col = glow.color; col.a = 1f; glow.color = col;
                 glow.DOFade(0.4f, 0.6f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(P.TweenId);
+                P.PointAt(cards[slot].rect);
             }
-        }
-
-        private void ShowToast(string text, Color color)
-        {
-            toastText.text = text;
-            toastBg.color = color;
-            toast.gameObject.SetActive(true);
-            DOTween.Kill(toast);
-            toast.localScale = Vector3.one * 0.6f;
-            toast.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetId(P.TweenId).SetTarget(toast);
         }
     }
 
@@ -644,23 +681,25 @@ namespace FairyTales.Lessons
 
     /// <summary>
     /// Ступень 3: the child sees the picture and says the word. We can't judge Arabic speech
-    /// (plan §2.13, «произношение — честно»), so the child (or the parent) checks against the
-    /// model and says whether it worked. A hint (the first sound) means not yet on its own.
+    /// (plan §2.13, «произношение — честно»), so after saying it the child (or the parent) opens
+    /// the answer and marks ✓ or ↻. No words on screen: the bulb plays the first sound, the eye
+    /// shows the word. A hint means «not yet on its own».
     /// </summary>
     [Serializable]
     public class RecallStepView : LessonStepView
     {
         public Image picture;
-        public TMP_Text prompt;
         public Button listen;
         public Button hint;
+        /// <summary>The first sound, big, after the bulb.</summary>
+        public GameObject hintBubble;
         public TMP_Text hintText;
-        public Button check;
+        public Button show;
         public GameObject answer;
         public TMP_Text answerAr;
+        /// <summary>Small, for the parent: «бакара — корова».</summary>
         public TMP_Text answerTranslit;
         public Button replay;
-        public TMP_Text question;
         public Button gotIt;
         public Button notYet;
 
@@ -674,7 +713,7 @@ namespace FairyTales.Lessons
             base.Bind(player);
             listen.onClick.AddListener(() => P.Say(P.PromptClip(GameVoice.Recall)));
             hint.onClick.AddListener(OnHint);
-            check.onClick.AddListener(Reveal);
+            show.onClick.AddListener(Reveal);
             replay.onClick.AddListener(() => P.Say(P.ArabicClip(_step.item)));
             gotIt.onClick.AddListener(() => OnAnswer(true));
             notYet.onClick.AddListener(() => OnAnswer(false));
@@ -686,15 +725,9 @@ namespace FairyTales.Lessons
             _hinted = _shown = _answered = false;
             picture.sprite = P.Picture(_step.item);
             picture.enabled = picture.sprite != null;
-            prompt.text = P.Prompt(GameVoice.Recall);
-            question.text = P.Prompt("recall_check");
-            hintText.text = "";
+            hintBubble.SetActive(false);
             answer.SetActive(false);
-            question.gameObject.SetActive(false);
-            LessonPlayerScreen.SetShown(gotIt, false);
-            LessonPlayerScreen.SetShown(notYet, false);
-            LessonPlayerScreen.SetShown(hint, false);
-            LessonPlayerScreen.SetShown(check, false);
+            foreach (var b in new[] { gotIt, notYet, hint, show }) LessonPlayerScreen.SetShown(b, false);
 
             var rt = picture.rectTransform;
             rt.localScale = Vector3.zero;
@@ -706,21 +739,23 @@ namespace FairyTales.Lessons
         {
             yield return P.SayAndWait(P.PromptClip(GameVoice.Recall));
             // Time to think and say it out loud before the buttons tempt.
-            yield return P.Wait(1.2f);
-            P.PopIn(check);
             yield return P.Wait(1.5f);
-            if (!_shown) P.PopIn(hint);
+            if (!_shown) { P.PopIn(hint); P.PopIn(show); }
+            yield return P.Wait(5f);
+            if (!_shown) P.PointAt((RectTransform)show.transform);
         }
 
         private void OnHint()
         {
-            if (_shown) return;
+            if (_shown || _hinted) return;
             _hinted = true;
-            var tr = P.Item(_step.item).Translit(LessonStrings.Lang);
-            hintText.text = string.IsNullOrEmpty(tr) ? "" : char.ToUpper(tr[0]) + "…";
-            hintText.transform.localScale = Vector3.zero;
-            hintText.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetId(P.TweenId);
+            var item = P.Item(_step.item);
+            hintText.text = item.hint ?? "";
+            hintBubble.SetActive(!string.IsNullOrEmpty(item.hint));
+            hintBubble.transform.localScale = Vector3.zero;
+            hintBubble.transform.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetId(P.TweenId);
             LessonPlayerScreen.SetShown(hint, false);
+            P.Say(P.ArabicClip(GameVoice.Hint(item.id)));
         }
 
         private void Reveal()
@@ -730,19 +765,18 @@ namespace FairyTales.Lessons
             var item = P.Item(_step.item);
             answerAr.text = item.ar;
             answerTranslit.text = $"{item.Translit(LessonStrings.Lang)} — {item.Word(LessonStrings.Lang)}";
+            hintBubble.SetActive(false);
             answer.SetActive(true);
             answer.transform.localScale = Vector3.one * 0.6f;
             answer.transform.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetId(P.TweenId);
-            LessonPlayerScreen.SetShown(check, false);
+            LessonPlayerScreen.SetShown(show, false);
             LessonPlayerScreen.SetShown(hint, false);
-            hintText.text = "";
             P.StepRoutine(AskResult());
         }
 
         private IEnumerator AskResult()
         {
             yield return P.SayAndWait(P.ArabicClip(_step.item));
-            question.gameObject.SetActive(true);
             P.PopIn(gotIt);
             P.PopIn(notYet);
             P.Say(P.PromptClip("recall_check"));
@@ -755,15 +789,12 @@ namespace FairyTales.Lessons
             LearnStore.Answer(P.ItemKey(_step.item), LearnCheck.Name, gotItRight && !_hinted);
             LessonPlayerScreen.SetShown(gotIt, false);
             LessonPlayerScreen.SetShown(notYet, false);
-            question.gameObject.SetActive(false);
             Moves.Hop(picture.rectTransform, P.TweenId, 50f);
             if (gotItRight)
             {
-                var praise = P.NextPraise();
-                question.text = praise.text;
-                question.gameObject.SetActive(true);
-                P.Say(praise.clip);
-                P.StepRoutine(P.NextAfter(1.6f));
+                P.Burst(picture.rectTransform, 12, 380f);
+                P.Say(P.NextPraise().clip);
+                P.StepRoutine(P.NextAfter(1.8f));
             }
             else
             {
