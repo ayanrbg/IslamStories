@@ -29,8 +29,20 @@ namespace FairyTales.Lessons.Learn
             int from = Fresh.IndexOf(item);
             if (slot < 0 || slot >= Fresh.Count || from < slot || from == slot) return;
             (Fresh[slot], Fresh[from]) = (Fresh[from], Fresh[slot]);
-            foreach (var s in Blocks[slot]) s.Item = Fresh[slot];
-            foreach (var s in Blocks[from]) s.Item = Fresh[from];
+            Retarget(Blocks[slot], Fresh[from], Fresh[slot]);
+            Retarget(Blocks[from], Fresh[slot], Fresh[from]);
+        }
+
+        /// <summary>A block's word changes from <paramref name="was"/> to <paramref name="now"/>; its scene keeps the same company.</summary>
+        private static void Retarget(List<IItemStep> block, string was, string now)
+        {
+            foreach (var s in block)
+            {
+                s.Item = now;
+                if (s is FindStep f)
+                    for (int i = 0; i < f.others.Count; i++)
+                        if (f.others[i] == now) f.others[i] = was;
+            }
         }
     }
 

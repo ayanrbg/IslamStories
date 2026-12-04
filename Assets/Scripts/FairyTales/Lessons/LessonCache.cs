@@ -53,7 +53,8 @@ namespace FairyTales.Lessons
         /// </summary>
         public string NarrationPath(string key)
         {
-            if (!LessonFiles.IsSafeName(key)) return null;
+            // A bundled game has no folder: its voice is in Resources (LessonPlayerScreen.Say).
+            if (Dir == null || !LessonFiles.IsSafeName(key)) return null;
             foreach (var voice in new[] { VoiceTag, LessonCache.DefaultVoice })
             {
                 if (string.IsNullOrEmpty(voice)) continue;

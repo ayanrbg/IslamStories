@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Video;
+using FairyTales.Lessons.Learn;
 
 namespace FairyTales.Lessons
 {
@@ -61,6 +62,15 @@ namespace FairyTales.Lessons
         public RectTransform friendBubble;
         public TMP_Text friendBubbleText;
         public Button replay;
+
+        [Header("Word game")]
+        /// <summary>The item next to the drawn friend, and the plate that marks the video's place.</summary>
+        public Image itemSticker;
+        public GameObject videoTag;
+        public TMP_Text videoTagText;
+        /// <summary>The intro's landscape (the game's scene in a game) and the item standing in it.</summary>
+        public Image introLandscape;
+        public Image introItem;
 
         [Header("Me")]
         public RectTransform meFrame;
@@ -121,6 +131,9 @@ namespace FairyTales.Lessons
         private bool _happy;
         private bool _succeeded;
         private Coroutine _follow;
+        /// <summary>The word game item said in this step, or null in a lesson.</summary>
+        private string _item;
+        private Sprite _introLandscape;
 
         // Where each mask sits on the head's box: a point in head sizes from the box's top centre
         // (x right, y up), the mask's width in head widths, and which point of the mask goes there.
@@ -155,6 +168,7 @@ namespace FairyTales.Lessons
             }
             // The avatar's jaw and the sticker follow the head after every layout.
             meAvatar.LaidOut += PlaceSticker;
+            if (introLandscape != null) _introLandscape = introLandscape.sprite;
         }
 
         public override void Begin(LessonStep step)
@@ -166,6 +180,35 @@ namespace FairyTales.Lessons
             _happy = false;
             _succeeded = false;
             var phrase = _step.phrase ?? new LessonPhrase();
+
+            // A word game: the word, its sticker and the scene come from the game; the video's
+            // place is marked until the real video exists (plan §2.7.1).
+            var lang = LessonStrings.Lang;
+            var gameItem = P.Game != null ? P.Item(_step.item) : null;
+            _item = gameItem?.id;
+            if (gameItem != null)
+                phrase = new LessonPhrase { ar = gameItem.ar, translit = gameItem.Translit(lang), meaning = gameItem.Word(lang) };
+            var itemArt = gameItem != null ? P.Picture(gameItem.id) : null;
+            if (itemSticker != null)
+            {
+                itemSticker.sprite = itemArt;
+                itemSticker.gameObject.SetActive(itemArt != null);
+            }
+            if (introItem != null)
+            {
+                introItem.sprite = itemArt;
+                introItem.gameObject.SetActive(itemArt != null);
+            }
+            if (videoTag != null)
+            {
+                videoTag.SetActive(gameItem != null);
+                videoTagText.text = gameItem == null ? "" : $"{gameItem.video} · {LessonStrings.T("video_word")}";
+            }
+            if (introLandscape != null)
+            {
+                var scene = gameItem != null ? P.GameSprite(P.Game.scene) : null;
+                introLandscape.sprite = scene != null ? scene : _introLandscape;
+            }
 
             introAr.text = phraseAr.text = phrase.ar ?? "";
             introTranslit.text = phraseTranslit.text = P.Text(phrase.translit);
@@ -212,6 +255,8 @@ namespace FairyTales.Lessons
             yield return Intro();
             SetUpTurn();
             yield return PlayVideoAndWait();
+            // Seen, heard, about to say it: the word is met (ступень 1).
+            if (_item != null) LearnStore.Meet(P.ItemKey(_item));
             while (!_meReady) yield return null; // the camera has 3 s (+3 for «Рамка»), the video ~5–8 s
             StartListening();
         }
@@ -242,8 +287,15 @@ namespace FairyTales.Lessons
             var face = Holder(watch).transform;
             face.DOScale(1.06f, 0.6f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.4f).SetId(P.TweenId);
 
+            // In a game the friend's place says what we are about to learn: «Это корова. По-арабски — бақара».
+            bool spoken = _item == null;
+            if (_item != null)
+            {
+                if (introItem != null) Moves.Hop(introItem.rectTransform, P.TweenId, 50f);
+                P.StepRoutine(SayThen(() => spoken = true, P.ItemClip(GameVoice.Meet(_item)), P.ArabicClip(_item)));
+            }
             float t = 0;
-            while (!_watchPressed && t < 4f) { if (!P.Paused) t += Time.unscaledDeltaTime; yield return null; }
+            while (!_watchPressed && (t < 4f || !spoken)) { if (!P.Paused) t += Time.unscaledDeltaTime; yield return null; }
             DOTween.Kill(face);
             intro.SetActive(false);
         }
@@ -253,7 +305,7 @@ namespace FairyTales.Lessons
             turn.SetActive(true);
             videoFrame.SetActive(_hasVideo);
             friendArt.SetActive(!_hasVideo);
-            LessonPlayerScreen.SetShown(replay, _hasVideo);
+            LessonPlayerScreen.SetShown(replay, _hasVideo || _item != null);
             friendBubble.gameObject.SetActive(false);
             listenBar.SetActive(false);
             praise.gameObject.SetActive(false);
@@ -317,7 +369,13 @@ namespace FairyTales.Lessons
             {
                 // No video: the drawn friend «says» it in the bubble.
                 yield return Bubble();
-                yield return Wait(1.2f);
+                if (_item != null)
+                {
+                    HopFriend();
+                    yield return P.SayAndWait(P.ArabicClip(_item));
+                    yield return Wait(0.5f);
+                }
+                else yield return Wait(1.2f);
                 yield break;
             }
             PlayVideo();
@@ -672,6 +730,13 @@ namespace FairyTales.Lessons
 
         private void ReplayVideo()
         {
+            if (!_hasVideo && _item != null && _phase != Phase.Playback && !P.Paused)
+            {
+                // The video's stand-in: the friend hops and says the word again.
+                HopFriend();
+                P.Say(P.ArabicClip(_item));
+                return;
+            }
             if (!_hasVideo || _phase == Phase.Playback || P.Paused) return;
             StopAttempt();
             PlayVideo();
@@ -743,6 +808,18 @@ namespace FairyTales.Lessons
             if (_mode != MeMode.AR || _ar == null) return;
             _ar.Update();
             PlaceSticker();
+        }
+
+        private IEnumerator SayThen(Action done, params string[] clips)
+        {
+            yield return P.SayAndWait(clips);
+            done();
+        }
+
+        private void HopFriend()
+        {
+            if (friendFigure != null) Moves.Hop((RectTransform)friendFigure.transform, P.TweenId, 40f);
+            if (itemSticker != null && itemSticker.gameObject.activeInHierarchy) Moves.Hop(itemSticker.rectTransform, P.TweenId, 30f);
         }
 
         private IEnumerator Wait(float seconds)

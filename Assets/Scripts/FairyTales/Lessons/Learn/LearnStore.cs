@@ -87,6 +87,6 @@ namespace FairyTales.Lessons.Learn
         }
 
         /// <summary>Forget the loaded copy so the next access reads the file again.</summary>
-        internal static void ResetForTests() => _data = null;
+        public static void ResetForTests() => _data = null;
     }
 }

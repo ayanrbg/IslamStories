@@ -67,6 +67,10 @@ namespace FairyTales.Lessons.Learn
         public Dictionary<string, string> word = new();
         /// <summary>Language → «Знаешь ли ты?».</summary>
         public Dictionary<string, string> fact = new();
+        /// <summary>Language → «Найди корову!» (the Arabic word is said after it).</summary>
+        public Dictionary<string, string> find = new();
+        /// <summary>Language → «Это корова. По-арабски —» (the Arabic word is said after it).</summary>
+        public Dictionary<string, string> meet = new();
         /// <summary>Arabic name of the sura it is linked to, optional.</summary>
         public string sura;
         /// <summary>Id of the video of a child saying the word (plan §2.7.1), e.g. V-1.1.</summary>
@@ -75,12 +79,18 @@ namespace FairyTales.Lessons.Learn
         public string explain;
         /// <summary>False while the sticker is not drawn: a grey stand-in with the word shows.</summary>
         public bool art = true;
+        /// <summary>Height in a scene relative to a cow (elephant 1.35, bee 0.55).</summary>
+        public float size = 1f;
+        /// <summary>Stands in the air in a scene (a bee), not on the ground.</summary>
+        public bool flies;
         /// <summary>Not yet checked by the imam / Arabic teacher (plan §2.12).</summary>
         public bool toCheck;
 
         public string Translit(string lang) => Pick(translit, lang);
         public string Word(string lang) => Pick(word, lang);
         public string Fact(string lang) => Pick(fact, lang);
+        public string Find(string lang) => Pick(find, lang);
+        public string Meet(string lang) => Pick(meet, lang);
 
         internal static string Pick(Dictionary<string, string> map, string lang)
         {
@@ -89,6 +99,27 @@ namespace FairyTales.Lessons.Learn
             if (map.TryGetValue("en", out s) && !string.IsNullOrEmpty(s)) return s;
             foreach (var v in map.Values) if (!string.IsNullOrEmpty(v)) return v;
             return "";
+        }
+    }
+
+    /// <summary>
+    /// Prompts shared by every game (Resources/Games/common/prompts.json): the text on screen;
+    /// the same key names the clip in Games/common/voice/&lt;lang&gt;/.
+    /// </summary>
+    public static class GamePrompts
+    {
+        private static Dictionary<string, Dictionary<string, string>> _table;
+
+        public static string T(string key, string lang)
+        {
+            if (_table == null)
+            {
+                var asset = Resources.Load<TextAsset>("Games/common/prompts");
+                try { _table = asset != null ? JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, string>>>(asset.text) : null; }
+                catch (Exception e) { Debug.LogWarning($"[Game] prompts: {e.Message}"); }
+                _table ??= new();
+            }
+            return _table.TryGetValue(key, out var texts) ? GameItem.Pick(texts, lang) : key;
         }
     }
 

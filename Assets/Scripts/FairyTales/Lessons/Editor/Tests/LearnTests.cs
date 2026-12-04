@@ -189,6 +189,8 @@ namespace FairyTales.Lessons.EditorTools.Tests
             CollectionAssert.AreEqual(new[] { "elephant", "bee", "cow" }, s.Fresh);
             Assert.IsTrue(s.Blocks[0].All(x => x.Item == "elephant"));
             Assert.IsTrue(s.Blocks[2].All(x => x.Item == "cow"));
+            foreach (var f in s.Steps.OfType<FindStep>())
+                CollectionAssert.DoesNotContain(f.others, f.item, "a scene never has its target among the others");
             CollectionAssert.AreEqual(new[] { "bee", "cow" }, s.Choices(1));
             s.Choose(1, "bee");
             CollectionAssert.AreEqual(new[] { "elephant", "bee", "cow" }, s.Fresh, "picking the block's own word changes nothing");

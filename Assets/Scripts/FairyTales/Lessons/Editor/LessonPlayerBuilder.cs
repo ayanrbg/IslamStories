@@ -24,7 +24,7 @@ namespace FairyTales.Lessons.EditorTools
     ///
     /// Rebuilding overwrites the prefab; the scene instance follows it.
     /// </summary>
-    public static class LessonPlayerBuilder
+    public static partial class LessonPlayerBuilder
     {
         public const string PrefabPath = "Assets/Prefabs/Lessons/LessonPlayer.prefab";
         private const string ArtDir = "Assets/UI/Lessons/Art";
@@ -66,13 +66,15 @@ namespace FairyTales.Lessons.EditorTools
                 BuildDeed(steps, screen.deed);
                 BuildTrace(steps, screen.trace);
                 BuildReward(steps, screen.reward);
+                BuildGameSteps(steps, screen);
                 BuildChrome(root, screen);
                 BuildPrepare(root, screen);
                 BuildResume(root, screen);
                 BuildExit(root, screen);
                 BuildSoftOffer(root, screen);
 
-                foreach (var v in new LessonStepView[] { screen.story, screen.repeat, screen.quiz, screen.deed, screen.reward })
+                foreach (var v in new LessonStepView[] { screen.story, screen.repeat, screen.quiz, screen.deed, screen.reward,
+                             screen.pick, screen.find, screen.fact, screen.listenPick, screen.recall })
                     v.root.SetActive(false);
                 screen.prepare.SetActive(false);
                 screen.exitPopup.SetActive(false);
@@ -390,6 +392,14 @@ namespace FairyTales.Lessons.EditorTools
             Card(art, "Card", 400, 270, 800, 540, 48, Pal.Mint, 0f);
             Img(art, "Glow", Shapes.Radial("friendglow", new Color(1, 1, 1, 0.75f), new Color(1, 1, 1, 0)), 400, 300, 640, 640);
             v.friendFigure = AvatarScreenBuilder.Avatar(art, "Friend", AvatarPerson.Child, 400, 290, 330, 470);
+            // Word games: the item beside the drawn friend, and the plate that marks the video's place.
+            v.itemSticker = Img(art, "Item", null, 165, 400, 270, 230).Go.GetComponent<Image>();
+            var videoTag = Rect(art, "VideoTag", Pal.Night, 400, 505, 560, 50, 25);
+            Img(videoTag, "Camera", Art("icon_camera"), 34, 25, 40, 40);
+            v.videoTagText = AutoSize(Txt(videoTag, "", FontB, 24, Color.white, 290, 25, 480, 44), 16);
+            v.videoTag = videoTag.Go;
+            videoTag.Go.SetActive(false);
+            v.itemSticker.gameObject.SetActive(false);
             v.friendArt = art.Go;
 
             var frame = Rect(friend, "FriendVideo", Pal.Night, 400, 270, 800, 540, 48);
@@ -511,8 +521,12 @@ namespace FairyTales.Lessons.EditorTools
         {
             var intro = Fill(r, "Intro");
             v.intro = intro.Go;
-            Cover(intro, "Landscape", Art("bg_day"), 960, 540, 1920, 1080, 0, A.Fill);
+            var landscape = Cover(intro, "Landscape", Art("bg_day"), 960, 540, 1920, 1080, 0, A.Fill);
+            v.introLandscape = landscape.Rt.Find("Picture").GetComponent<Image>();
             var safe = Safe(intro);
+            // Word games: the animal stands between the friend and the child.
+            v.introItem = Img(safe, "Item", null, 960, 640, 400, 340).Go.GetComponent<Image>();
+            v.introItem.gameObject.SetActive(false);
 
             v.introFriend = AvatarScreenBuilder.Avatar(safe, "Friend", AvatarPerson.Child, 520, 735, 420, 600, A.B);
             v.introChild = AvatarScreenBuilder.Avatar(safe, "Child", AvatarPerson.Child, 1400, 745, 400, 580, A.B);

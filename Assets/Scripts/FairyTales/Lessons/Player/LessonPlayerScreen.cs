@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using FairyTales.Api;
+using FairyTales.Lessons.Learn;
 using FairyTales.UI.Core;
 using FairyTales.UI.Library;
 using TMPro;
@@ -25,6 +26,11 @@ namespace FairyTales.Lessons
         public bool Subscribed;
         /// <summary>Play the installed copy only, never ask the server (demo, tests).</summary>
         public bool InstalledOnly;
+        /// <summary>
+        /// A bundled word game (Resources/Games/&lt;id&gt;) instead of a lesson: the session is
+        /// built from the child's progress (<see cref="SessionPlanner"/>), nothing is downloaded.
+        /// </summary>
+        public string Game;
     }
 
     /// <summary>
@@ -91,10 +97,20 @@ namespace FairyTales.Lessons
         public TraceStepView trace = new();
         public RewardStepView reward = new();
 
+        [Header("Word game steps")]
+        public PickStepView pick = new();
+        public FindStepView find = new();
+        public FactStepView fact = new();
+        public ListenPickStepView listenPick = new();
+        public RecallStepView recall = new();
+
         // ─────────────────────────── state ───────────────────────────
 
         public LessonPackage Package { get; private set; }
         public Lesson Lesson => Package?.Lesson;
+        /// <summary>The word game being played, or null in a lesson.</summary>
+        public GameSession Session { get; private set; }
+        public GameDef Game => Session?.Game;
         public LessonVoice Voice { get; private set; }
         /// <summary>The exit question is open: timers and narration wait.</summary>
         public bool Paused { get; private set; }
@@ -153,7 +169,8 @@ namespace FairyTales.Lessons
             segmentTemplate.gameObject.SetActive(false);
         }
 
-        private IEnumerable<LessonStepView> Views => new LessonStepView[] { story, repeat, quiz, deed, trace, reward };
+        private IEnumerable<LessonStepView> Views => new LessonStepView[]
+            { story, repeat, quiz, deed, trace, reward, pick, find, fact, listenPick, recall };
 
         protected override void OnPrepare()
         {
@@ -187,6 +204,7 @@ namespace FairyTales.Lessons
             prepareBar.SetActive(true);
             SetProgress(0f);
             if (_launch == null) yield break;
+            if (!string.IsNullOrEmpty(_launch.Game)) { StartGame(); yield break; }
 
             LessonPackage package = null;
             var failure = LessonFailure.None;
@@ -245,6 +263,34 @@ namespace FairyTales.Lessons
             _flow = null;
             _startedAt = Time.realtimeSinceStartup;
             ShowStep(start);
+        }
+
+        /// <summary>
+        /// A bundled word game: today's session from the child's progress (warm-up, new words,
+        /// check, reward). Not resumed mid-way — tomorrow's session is a different one.
+        /// </summary>
+        private void StartGame()
+        {
+            var game = GameDef.Load(_launch.Game);
+            if (game == null) { ShowFailure(LessonFailure.NotFound); return; }
+            Session = SessionPlanner.Plan(game, LearnStore.Data, DateTime.Now, LearnStore.ChildAge, new System.Random());
+            var lang = LessonStrings.Lang;
+            Package = new LessonPackage
+            {
+                Lang = lang,
+                Lesson = new Lesson
+                {
+                    id = "game." + game.id, lang = lang, contentVersion = game.contentVersion,
+                    topic = "games", title = game.Title(lang), steps = Session.Steps,
+                },
+            };
+            Diagnostics.Analytics.Log("game_session", ("game", game.id), ("warmup", Session.Warmup.Count),
+                ("new", Session.Fresh.Count), ("steps", Session.Steps.Count), ("age", LearnStore.ChildAge));
+            BuildSegments(Lesson.steps.Count);
+            ShowOnly(prepare: false);
+            _flow = null;
+            _startedAt = Time.realtimeSinceStartup;
+            ShowStep(0);
         }
 
         private void ShowFailure(LessonFailure failure)
@@ -312,7 +358,7 @@ namespace FairyTales.Lessons
             if (view == null) { Next(); return; }
 
             // Remembered from the second step on: «Продолжим урок?» next time.
-            if (_index > 0 && step is not RewardStep)
+            if (_index > 0 && step is not RewardStep && Session == null)
                 LessonProgressStore.SetUnfinished(Lesson.id, _index, Lesson.contentVersion);
 
             _view = view;
@@ -339,6 +385,12 @@ namespace FairyTales.Lessons
             DeedStep => deed,
             TraceStep => trace,
             RewardStep => reward,
+            // Word game steps need the game's items.
+            PickStep when Session != null => pick,
+            FindStep when Game != null => find,
+            FactStep when Game != null => fact,
+            ListenPickStep when Game != null => listenPick,
+            RecallStep when Game != null => recall,
             _ => null,
         };
 
@@ -437,6 +489,9 @@ namespace FairyTales.Lessons
             _rewardShown = false;
             _index = 0;
             Package = null;
+            Session = null;
+            _gameSprites.Clear();
+            _praise = -1;
             Voice?.Release();
             _images.Release();
             if (exitPopup != null) exitPopup.SetActive(false);
@@ -540,7 +595,87 @@ namespace FairyTales.Lessons
             return TaleText.Resolve(raw);
         }
 
-        public Sprite Picture(string key) => string.IsNullOrEmpty(key) ? null : _images.Get(Package, key);
+        public Sprite Picture(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            return Game != null ? GameSprite(key) : _images.Get(Package, key);
+        }
+
+        // ─────────────────────────── word games ───────────────────────────
+
+        private readonly Dictionary<string, Sprite> _gameSprites = new();
+        private int _praise = -1;
+        private Coroutine _saying;
+
+        /// <summary>A sticker or background of the game (Resources/Games/&lt;id&gt;/art/&lt;name&gt;), compressed by the importer.</summary>
+        public Sprite GameSprite(string name)
+        {
+            if (Game == null || string.IsNullOrEmpty(name)) return null;
+            if (_gameSprites.TryGetValue(name, out var s) && s != null) return s;
+            s = Resources.Load<Sprite>($"{Game.Folder}/art/{name}");
+            if (s == null) Debug.LogWarning($"[Game] no art {Game.Folder}/art/{name}");
+            _gameSprites[name] = s;
+            return s;
+        }
+
+        public GameItem Item(string id) => Game?.Item(id);
+
+        /// <summary>The item's progress key: animals/cow.</summary>
+        public string ItemKey(string id) => Game?.Key(id);
+
+        /// <summary>A shared prompt's text in the lesson language.</summary>
+        public string Prompt(string key) => GamePrompts.T(key, LessonStrings.Lang);
+
+        public string PromptClip(string key) => $"Games/common/voice/{LessonStrings.Lang}/{key}";
+        public string ItemClip(string key) => Game == null ? null : $"{Game.Folder}/voice/{LessonStrings.Lang}/{key}";
+        /// <summary>The Arabic word itself — one recording for every language.</summary>
+        public string ArabicClip(string item) => Game == null ? null : $"{Game.Folder}/voice/ar/{item}";
+
+        /// <summary>The next praise («Машаллах!», «Молодец!»…): never the same twice in a row.</summary>
+        public (string text, string clip) NextPraise()
+        {
+            int n = GameVoice.PraiseCount;
+            int next = UnityEngine.Random.Range(0, n);
+            if (next == _praise) next = (next + 1) % n;
+            _praise = next;
+            var key = GameVoice.Praise(next);
+            return (Prompt(key), PromptClip(key));
+        }
+
+        /// <summary>Plays bundled clips one after another; a new call cuts the previous one.</summary>
+        public void Say(params string[] clips)
+        {
+            if (_saying != null) StopCoroutine(_saying);
+            _saying = StepRoutine(SayAndWait(clips));
+        }
+
+        /// <summary>Plays bundled clips in turn and waits for the last; a missing clip is skipped.</summary>
+        public IEnumerator SayAndWait(params string[] clips)
+        {
+            foreach (var clip in clips)
+            {
+                if (string.IsNullOrEmpty(clip)) continue;
+                while (Paused) yield return null;
+                bool done = false;
+                Voice.PlayResource(clip, _ => done = true);
+                // Cut off by another clip: the callback never comes, the source stops.
+                while (!done && (Voice.IsPlaying || Voice.Paused)) yield return null;
+                for (float t = 0; t < 0.12f;) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
+            }
+        }
+
+        /// <summary>Waits <paramref name="seconds"/> of unpaused time, then goes to the next step.</summary>
+        public IEnumerator NextAfter(float seconds)
+        {
+            for (float t = 0; t < seconds;) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
+            Next();
+        }
+
+        /// <summary>Waits <paramref name="seconds"/> of unpaused time.</summary>
+        public IEnumerator Wait(float seconds)
+        {
+            for (float t = 0; t < seconds;) { if (!Paused) t += Time.unscaledDeltaTime; yield return null; }
+        }
 
         public void SetPicture(Image image, AspectRatioFitter fit, Sprite sprite)
         {

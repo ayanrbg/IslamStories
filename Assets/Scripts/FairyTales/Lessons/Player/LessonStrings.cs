@@ -55,6 +55,15 @@ namespace FairyTales.Lessons
             ["repeat_listen"] = ("Послушай себя!", "Өзіңді тыңда!", "Listen to yourself!"),
             ["repeat_praise"] = ("Машаллах!", "Машаллаһ!", "MashaAllah!"),
 
+            // Word games. The video plates mark where real videos go (plan §2.7.1); they never ship.
+            ["video"] = ("ВИДЕО", "БЕЙНЕ", "VIDEO"),
+            ["video_word"] = ("ребёнок говорит слово · заглушка", "бала сөзді айтады · уақытша", "a child says the word · placeholder"),
+            ["video_explain"] = ("пояснение на родном языке · заглушка", "ана тілінде түсіндіру · уақытша", "explainer in the child's language · placeholder"),
+            ["recall_show"] = ("Проверить", "Тексеру", "Check"),
+            ["recall_hint"] = ("Подсказка", "Кеңес", "Hint"),
+            ["recall_got"] = ("Получилось!", "Шықты!", "I got it!"),
+            ["recall_not"] = ("Ещё учу", "Әлі үйренемін", "Still learning"),
+
             ["perm_for_parents"] = ("ДЛЯ РОДИТЕЛЕЙ", "АТА-АНАЛАРҒА", "FOR PARENTS"),
             ["perm_title"] = ("Камера и микрофон в уроках", "Сабақтағы камера мен микрофон", "Camera and microphone in lessons"),
             ["perm_camera"] = ("Камера", "Камера", "Camera"),

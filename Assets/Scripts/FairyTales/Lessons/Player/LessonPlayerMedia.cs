@@ -57,6 +57,15 @@ namespace FairyTales.Lessons
             _routine = _host.StartCoroutine(Run(null, clip, ++_ticket, done));
         }
 
+        /// <summary>Plays an AudioClip from Resources by its full path (the bundled games' voice).</summary>
+        public void PlayResource(string path, Action<bool> done = null)
+        {
+            Stop();
+            var clip = string.IsNullOrEmpty(path) ? null : Resources.Load<AudioClip>(path);
+            if (clip == null) { done?.Invoke(false); return; }
+            _routine = _host.StartCoroutine(Run(null, clip, ++_ticket, done));
+        }
+
         /// <summary>Plays a clip made at runtime (the child's own voice); the voice does not own it.</summary>
         public void PlayClip(AudioClip clip, Action<bool> done = null)
         {
