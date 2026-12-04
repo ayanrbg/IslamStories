@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FairyTales.Lessons.Learn;
+using NUnit.Framework;
+
+namespace FairyTales.Lessons.EditorTools.Tests
+{
+    /// <summary>Rules of the learning engine (plan §2.13): levels, spaced review, session plan.</summary>
+    public class LearnTests
+    {
+        private static readonly DateTime Day1 = new(2026, 12, 4);
+        private const string Cow = "animals/cow";
+
+        private static GameDef Game(int count = 6, int drawn = 3)
+        {
+            var ids = new[] { "cow", "bee", "elephant", "ant", "spider", "camel" };
+            return new GameDef
+            {
+                id = "animals",
+                items = ids.Take(count).Select((id, i) => new GameItem { id = id, ar = id, art = i < drawn }).ToList(),
+            };
+        }
+
+        // ─────────────────────────── progress ───────────────────────────
+
+        [Test]
+        public void Meeting_makes_level_one_due_tomorrow()
+        {
+            var p = new LearnProgress();
+            Assert.IsTrue(p.Meet(Cow, Day1));
+            Assert.IsFalse(p.Meet(Cow, Day1), "second meeting is not new");
+            Assert.AreEqual(1, p.Level(Cow));
+            Assert.AreEqual("2026-12-05", p.Get(Cow).due);
+            Assert.IsEmpty(p.Due("animals", Day1));
+            CollectionAssert.AreEqual(new[] { Cow }, p.Due("animals", Day1.AddDays(1)));
+        }
+
+        [Test]
+        public void Same_day_check_raises_level_but_keeps_schedule()
+        {
+            var p = new LearnProgress();
+            p.Meet(Cow, Day1);
+            var a = p.Answer(Cow, LearnCheck.Recognise, true, Day1);
+            Assert.IsFalse(a.Review);
+            Assert.AreEqual(2, p.Level(Cow));
+            Assert.AreEqual("2026-12-05", p.Get(Cow).due);
+        }
+
+        [Test]
+        public void Right_reviews_walk_the_intervals()
+        {
+            var p = new LearnProgress();
+            p.Meet(Cow, Day1);
+            var day = Day1;
+            var expected = new[] { 3, 7, 14, 30, 30 };
+            foreach (var gap in expected)
+            {
+                day = LearnProgress.TryParseDay(p.Get(Cow).due, out var d) ? d : day;
+                var a = p.Answer(Cow, LearnCheck.Name, true, day);
+                Assert.IsTrue(a.Review);
+                Assert.AreEqual(LearnProgress.Day(day.AddDays(gap)), p.Get(Cow).due);
+            }
+            Assert.AreEqual(3, p.Level(Cow));
+            Assert.AreEqual(1, p.LearnedCount("animals"));
+        }
+
+        [Test]
+        public void Wrong_answer_comes_back_tomorrow_a_level_lower()
+        {
+            var p = new LearnProgress();
+            p.Meet(Cow, Day1);
+            p.Answer(Cow, LearnCheck.Recognise, true, Day1.AddDays(1));
+            p.Answer(Cow, LearnCheck.Name, true, Day1.AddDays(4));
+            Assert.AreEqual(3, p.Level(Cow));
+            var day = Day1.AddDays(11);
+            p.Answer(Cow, LearnCheck.Name, false, day);
+            Assert.AreEqual(2, p.Level(Cow));
+            Assert.AreEqual(0, p.Get(Cow).box);
+            Assert.AreEqual(LearnProgress.Day(day.AddDays(1)), p.Get(Cow).due);
+            Assert.AreEqual("2026-12-08", p.Get(Cow).learned, "first learned date stays for the 7-day measure");
+        }
+
+        [Test]
+        public void Failing_a_harder_check_keeps_the_level()
+        {
+            var p = new LearnProgress();
+            p.Meet(Cow, Day1);
+            p.Answer(Cow, LearnCheck.Recognise, false, Day1.AddDays(1));
+            Assert.AreEqual(1, p.Level(Cow), "never below 1 once met");
+            p.Answer(Cow, LearnCheck.Recognise, true, Day1.AddDays(2));
+            p.Answer(Cow, LearnCheck.Name, false, Day1.AddDays(3));
+            Assert.AreEqual(2, p.Level(Cow), "naming was not known yet: stays at 2");
+        }
+
+        [Test]
+        public void Due_lists_most_overdue_first()
+        {
+            var p = new LearnProgress();
+            p.Meet("animals/bee", Day1);
+            p.Meet(Cow, Day1.AddDays(-3));
+            p.Meet("other/x", Day1.AddDays(-3));
+            CollectionAssert.AreEqual(new[] { Cow, "animals/bee" }, p.Due("animals", Day1.AddDays(5)));
+        }
+
+        // ─────────────────────────── session plan ───────────────────────────
+
+        private static List<string> Types(GameSession s) => s.Steps.Select(x => x.type).ToList();
+
+        [Test]
+        public void First_day_teaches_three_drawn_words()
+        {
+            var s = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 5, new Random(1));
+            CollectionAssert.AreEqual(new[] { "cow", "bee", "elephant" }, s.Fresh);
+            CollectionAssert.AreEqual(new[]
+            {
+                "pick", "repeat", "find", "fact",
+                "pick", "repeat", "find", "fact",
+                "repeat", "find", "fact",
+                "listen-pick", "listen-pick", "listen-pick",
+                "reward",
+            }, Types(s));
+            for (int i = 0; i < s.Steps.Count; i++) Assert.AreEqual(i, s.Steps[i].index);
+            foreach (var f in s.Steps.OfType<FindStep>())
+            {
+                CollectionAssert.DoesNotContain(f.others, f.item);
+                Assert.IsTrue(f.others.All(o => s.Game.Item(o).art), "only drawn animals go into the scene");
+                Assert.AreEqual(2, f.others.Count, "three drawn: the item and two more");
+            }
+            foreach (var l in s.Steps.OfType<ListenPickStep>()) Assert.AreEqual(2, l.others.Count);
+        }
+
+        [Test]
+        public void Next_day_starts_with_warm_up_and_two_new_words()
+        {
+            var p = new LearnProgress();
+            foreach (var id in new[] { "cow", "bee", "elephant" })
+            {
+                p.Meet("animals/" + id, Day1);
+                p.Answer("animals/" + id, LearnCheck.Recognise, true, Day1);
+            }
+            var s = SessionPlanner.Plan(Game(), p, Day1.AddDays(1), 5, new Random(2));
+            Assert.AreEqual(3, s.Warmup.Count);
+            CollectionAssert.AreEqual(new[] { "recall", "recall", "recall" }, Types(s).Take(3).ToList(),
+                "level 2 → asked to name it");
+            CollectionAssert.AreEqual(new[] { "ant", "spider" }, s.Fresh);
+        }
+
+        [Test]
+        public void Warm_up_check_follows_the_level()
+        {
+            var p = new LearnProgress();
+            var tomorrow = Day1.AddDays(1);
+            p.Meet("animals/cow", Day1);                                    // 1 → listen-pick
+            p.Meet("animals/bee", Day1);
+            p.Answer("animals/bee", LearnCheck.Recognise, true, Day1);       // 2 → recall
+            p.Meet("animals/elephant", Day1);
+            p.Answer("animals/elephant", LearnCheck.Name, true, Day1);       // 3 → find by Arabic
+            var s = SessionPlanner.Plan(Game(), p, tomorrow, 5, new Random(3));
+            var warm = s.Steps.Take(3).ToList();
+            Assert.IsInstanceOf<ListenPickStep>(warm.Single(x => ((IItemStep)x).Item == "cow"));
+            Assert.IsInstanceOf<RecallStep>(warm.Single(x => ((IItemStep)x).Item == "bee"));
+            var find = (FindStep)warm.Single(x => ((IItemStep)x).Item == "elephant");
+            Assert.IsTrue(find.byArabic);
+        }
+
+        [Test]
+        public void Nothing_new_nothing_due_practises_oldest()
+        {
+            var p = new LearnProgress();
+            var g = Game(3);
+            p.Meet("animals/cow", Day1.AddDays(-2));
+            p.Meet("animals/bee", Day1);
+            p.Meet("animals/elephant", Day1.AddDays(-1));
+            foreach (var k in p.items.Values) k.due = "2027-01-01";
+            var s = SessionPlanner.Plan(g, p, Day1, 5, new Random(4));
+            Assert.IsEmpty(s.Fresh);
+            CollectionAssert.AreEqual(new[] { "cow", "elephant", "bee" },
+                s.Steps.OfType<IItemStep>().Select(x => x.Item).ToList());
+            Assert.AreEqual("reward", s.Steps.Last().type);
+        }
+
+        [Test]
+        public void Pick_swaps_whole_blocks()
+        {
+            var s = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 5, new Random(5));
+            CollectionAssert.AreEqual(new[] { "cow", "bee", "elephant" }, s.Choices(0));
+            s.Choose(0, "elephant");
+            CollectionAssert.AreEqual(new[] { "elephant", "bee", "cow" }, s.Fresh);
+            Assert.IsTrue(s.Blocks[0].All(x => x.Item == "elephant"));
+            Assert.IsTrue(s.Blocks[2].All(x => x.Item == "cow"));
+            CollectionAssert.AreEqual(new[] { "bee", "cow" }, s.Choices(1));
+            s.Choose(1, "bee");
+            CollectionAssert.AreEqual(new[] { "elephant", "bee", "cow" }, s.Fresh, "picking the block's own word changes nothing");
+        }
+    }
+}

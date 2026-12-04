@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace FairyTales.Lessons.Learn
+{
+    /// <summary>
+    /// A word or letter game (plan §2.4, §2.13): the items it teaches and the scene it is
+    /// played in. The first four games ship inside the app (Resources/Games/&lt;id&gt;/):
+    /// <code>
+    ///   game.json             this
+    ///   art/&lt;item&gt;          the item's sticker (transparent PNG), art/&lt;scene&gt; the background
+    ///   voice/ar/&lt;item&gt;     the Arabic word, one for every language
+    ///   voice/&lt;lang&gt;/&lt;key&gt; prompts and facts in the child's language (see <see cref="GameVoice"/>)
+    /// </code>
+    /// Later games come from the server in the same shape. A session is not stored here:
+    /// <see cref="SessionPlanner"/> builds one from the game and the child's progress.
+    /// </summary>
+    [Serializable, Preserve]
+    public class GameDef
+    {
+        public string id;
+        public int contentVersion;
+        /// <summary>Language → title.</summary>
+        public Dictionary<string, string> title = new();
+        /// <summary>Background of the find step (art/&lt;scene&gt;).</summary>
+        public string scene;
+        public List<GameItem> items = new();
+
+        [JsonIgnore] public string Folder => "Games/" + id;
+
+        public GameItem Item(string itemId) => items.Find(i => i.id == itemId);
+
+        public string Key(string itemId) => LearnProgress.Key(id, itemId);
+
+        public string Title(string lang) => GameItem.Pick(title, lang);
+
+        public static GameDef Load(string id)
+        {
+            var asset = Resources.Load<TextAsset>($"Games/{id}/game");
+            if (asset == null) return null;
+            try
+            {
+                var game = JsonConvert.DeserializeObject<GameDef>(asset.text);
+                if (game != null) game.items ??= new();
+                return game;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[Game] {id}: {e.Message}");
+                return null;
+            }
+        }
+    }
+
+    [Serializable, Preserve]
+    public class GameItem
+    {
+        public string id;
+        /// <summary>The word in Arabic with full vowel marks.</summary>
+        public string ar;
+        /// <summary>Language → how to read it (кириллица for ru/kz, latin for en).</summary>
+        public Dictionary<string, string> translit = new();
+        /// <summary>Language → what it means.</summary>
+        public Dictionary<string, string> word = new();
+        /// <summary>Language → «Знаешь ли ты?».</summary>
+        public Dictionary<string, string> fact = new();
+        /// <summary>Arabic name of the sura it is linked to, optional.</summary>
+        public string sura;
+        /// <summary>Id of the video of a child saying the word (plan §2.7.1), e.g. V-1.1.</summary>
+        public string video;
+        /// <summary>Id of the explainer video, e.g. V-1.1П.</summary>
+        public string explain;
+        /// <summary>False while the sticker is not drawn: a grey stand-in with the word shows.</summary>
+        public bool art = true;
+        /// <summary>Not yet checked by the imam / Arabic teacher (plan §2.12).</summary>
+        public bool toCheck;
+
+        public string Translit(string lang) => Pick(translit, lang);
+        public string Word(string lang) => Pick(word, lang);
+        public string Fact(string lang) => Pick(fact, lang);
+
+        internal static string Pick(Dictionary<string, string> map, string lang)
+        {
+            if (map == null || map.Count == 0) return "";
+            if (map.TryGetValue(lang ?? "", out var s) && !string.IsNullOrEmpty(s)) return s;
+            if (map.TryGetValue("en", out s) && !string.IsNullOrEmpty(s)) return s;
+            foreach (var v in map.Values) if (!string.IsNullOrEmpty(v)) return v;
+            return "";
+        }
+    }
+
+    /// <summary>
+    /// Names of the bundled voice clips of a game. Prompts in the child's language are
+    /// followed by the Arabic word itself (voice/ar/&lt;item&gt;), so «Найди…» + «бақара»
+    /// needs no clip per word and language.
+    /// </summary>
+    public static class GameVoice
+    {
+        public const string Pick = "pick";
+        public const string Where = "where";
+        public const string Recall = "recall";
+        public const string FactTitle = "fact_title";
+        public const string Found = "found";
+        public const string AllFound = "all_found";
+        public const int PraiseCount = 5;
+
+        public static string Find(string item) => "find_" + item;
+        public static string FindArabic => "find_ar";
+        public static string Meet(string item) => "meet_" + item;
+        public static string Fact(string item) => "fact_" + item;
+        public static string Praise(int i) => "praise_" + (i % PraiseCount + 1);
+    }
+
+    // ─────────────────────────── steps of a game session ───────────────────────────
+
+    /// <summary>A step about one item of the game; the pick step may swap items between word blocks.</summary>
+    public interface IItemStep
+    {
+        string Item { get; set; }
+    }
+
+    /// <summary>«Кого будем учить?» — the child picks which of the session's new words comes next.</summary>
+    [Serializable, Preserve]
+    public class PickStep : LessonStep
+    {
+        /// <summary>The word block this pick fills.</summary>
+        public int slot;
+    }
+
+    /// <summary>«Найди корову!» — tap every copy of the item in the scene; stars fly to the counter.</summary>
+    [Serializable, Preserve]
+    public class FindStep : LessonStep, IItemStep
+    {
+        public string item;
+        /// <summary>Other items in the scene.</summary>
+        public List<string> others = new();
+        public int count = 3;
+        /// <summary>Asked by the Arabic word alone (ступень 4, «применяет»), not «Найди корову».</summary>
+        public bool byArabic;
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>«Знаешь ли ты?» — the item's link to the Quran or to life, with the explainer video's place.</summary>
+    [Serializable, Preserve]
+    public class FactStep : LessonStep, IItemStep
+    {
+        public string item;
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>Hears the Arabic word → picks its picture out of three (ступень 2).</summary>
+    [Serializable, Preserve]
+    public class ListenPickStep : LessonStep, IItemStep
+    {
+        public string item;
+        /// <summary>The wrong pictures.</summary>
+        public List<string> others = new();
+        /// <summary>A review of an earlier day (the warm-up).</summary>
+        public bool warmup;
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>Sees the picture → says the Arabic word, then hears it and says whether it was right (ступень 3).</summary>
+    [Serializable, Preserve]
+    public class RecallStep : LessonStep, IItemStep
+    {
+        public string item;
+        public bool warmup;
+        public string Item { get => item; set => item = value; }
+    }
+}

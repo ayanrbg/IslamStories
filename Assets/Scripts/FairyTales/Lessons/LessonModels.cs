@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using FairyTales.Lessons.Learn;
 using UnityEngine.Scripting;
 
 namespace FairyTales.Lessons
@@ -129,6 +130,12 @@ namespace FairyTales.Lessons
         public const string Deed = "deed";
         public const string Trace = "trace";
         public const string Reward = "reward";
+        // Word and letter games (plan §2.4, §2.13).
+        public const string Pick = "pick";
+        public const string Find = "find";
+        public const string Fact = "fact";
+        public const string ListenPick = "listen-pick";
+        public const string Recall = "recall";
     }
 
     [Serializable, Preserve]
@@ -155,8 +162,15 @@ namespace FairyTales.Lessons
     }
 
     [Serializable, Preserve]
-    public class RepeatStep : LessonStep
+    public class RepeatStep : LessonStep, IItemStep
     {
+        /// <summary>
+        /// In a word game: the item said (the phrase, the sticker and the voice come from the
+        /// game, <see cref="GameDef"/>). Null in a lesson.
+        /// </summary>
+        public string item;
+        [JsonIgnore] public string Item { get => item; set => item = value; }
+
         /// <summary>Media key of the friend's video.</summary>
         public string video;
         public string friendName;
@@ -260,6 +274,11 @@ namespace FairyTales.Lessons
                     LessonStepType.Deed => obj.ToObject<DeedStep>(serializer),
                     LessonStepType.Trace => obj.ToObject<TraceStep>(serializer),
                     LessonStepType.Reward => obj.ToObject<RewardStep>(serializer),
+                    LessonStepType.Pick => obj.ToObject<PickStep>(serializer),
+                    LessonStepType.Find => obj.ToObject<FindStep>(serializer),
+                    LessonStepType.Fact => obj.ToObject<FactStep>(serializer),
+                    LessonStepType.ListenPick => obj.ToObject<ListenPickStep>(serializer),
+                    LessonStepType.Recall => obj.ToObject<RecallStep>(serializer),
                     _ => null,
                 };
                 if (step == null) continue;
