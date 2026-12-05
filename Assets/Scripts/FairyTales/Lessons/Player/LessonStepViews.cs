@@ -479,6 +479,8 @@ namespace FairyTales.Lessons
             chipStarText.text = "+0";
             // Placed by hand, not by a layout group: the discs hop.
             float step = Mathf.Min(wordTemplate.rect.width + 30f, words.rect.width / ids.Count);
+            // Letters go right to left, as they are read (ا then ب); words left to right.
+            if (P.Game is { IsLetters: true }) step = -step;
             for (int i = 0; i < ids.Count; i++)
             {
                 var disc = UnityEngine.Object.Instantiate(wordTemplate, words);
