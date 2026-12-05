@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using static FairyTales.Lessons.EditorTools.UI;
@@ -23,6 +24,8 @@ namespace FairyTales.Lessons.EditorTools
             BuildFact(steps, s.fact);
             BuildListenPick(steps, s.listenPick);
             BuildRecall(steps, s.recall);
+            BuildReveal(steps, s.reveal);
+            BuildLetter(steps, s.letter);
             GameModeRepeat(s.repeat);
             GameModeReward(s.reward);
         }
@@ -251,6 +254,120 @@ namespace FairyTales.Lessons.EditorTools
             PlayerHolderOff(v.show);
             PlayerHolderOff(v.gotIt);
             PlayerHolderOff(v.notYet);
+        }
+
+        // ─────────────────────────── «Потри пальчиком!» ───────────────────────────
+
+        private const string RevealShader = "Assets/UI/Lessons/Shaders/UIReveal.shader";
+        private const string RevealMat = "Assets/UI/Lessons/Shaders/Reveal.mat";
+
+        /// <summary>The silhouette material (the view works on a copy); rerun-safe.</summary>
+        private static Material RevealMaterial()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(RevealShader);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(RevealMat);
+            if (m == null)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, RevealMat);
+            }
+            m.shader = shader;
+            m.SetColor("_Shadow", Pal.Hex("4E4180"));
+            m.SetFloat("_Reveal", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static void BuildReveal(Box steps, RevealStepView v)
+        {
+            var r = View(steps, "Reveal");
+            v.root = r.Go;
+            // The game's scene, like the find step: the animal hides where it lives.
+            var scene = Fill(r, "Scene");
+            v.background = AddImage(scene, null, Color.white);
+            v.backgroundFit = scene.Go.AddComponent<AspectRatioFitter>();
+            v.backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            v.backgroundFit.aspectRatio = 16f / 9f;
+
+            var safe = Safe(r);
+            // A soft light behind the silhouette, so it reads against any scene.
+            Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.8f), new Color(1, 1, 1, 0)), 960, 590, 1500, 1000);
+            var sticker = Img(safe, "Sticker", null, 960, 590, 900, 640, A.C, Color.white, false);
+            v.sticker = sticker.Go.GetComponent<Image>();
+            v.sticker.material = RevealMaterial();
+            v.shadow = Pal.Hex("4E4180");
+            // One band across the middle shows about half: the child rubs on a bit longer.
+            v.enough = 0.65f;
+
+            var pad = Node(safe, "Pad", 960, 590, 1500, 940);
+            AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
+            v.pad = pad.Go.AddComponent<TracePad>();
+
+            var hand = Img(safe, "Hand", Art("icon_hand"), 960, 590, 170, 170);
+            hand.Rt.pivot = new Vector2(0.39f, 0.88f);
+            v.hand = hand.Rt;
+            hand.Go.SetActive(false);
+            v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
+        }
+
+        // ─────────────────────────── «Обведи первую букву» ───────────────────────────
+
+        private static void BuildLetter(Box steps, LetterStepView v)
+        {
+            var r = View(steps, "Letter");
+            v.root = r.Go;
+            Painted(r, "letter_bg", Pal.Hex("FFF3DC"), Pal.Hex("E6E0FF"), 0.16f);
+            var safe = Safe(r);
+
+            // The animal and its word on the left: the letter is where the word starts.
+            Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.8f), new Color(1, 1, 1, 0)), 480, 560, 900, 800);
+            v.picture = Img(safe, "Picture", null, 480, 500, 560, 480).Go.GetComponent<Image>();
+            var wordCard = Sticker(safe, "Word", 480, 850, 440, 150, 60, Color.white, 8);
+            v.word = Txt(wordCard, "", FontAr, 90, Pal.LavDeep, 220, 68, 400, 140);
+
+            // The letter card, and the letter box over it (not inside: the card's face clips).
+            const float cx = 1250, cy = 565, box = 640;
+            var card = Sticker(safe, "LetterCard", cx, cy, 740, 740, 60, Color.white, 12);
+            v.card = (RectTransform)card.Rt.parent;
+
+            var pad = Node(safe, "Pad", cx, cy, 1000, 960);
+            AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
+            v.pad = pad.Go.AddComponent<TracePad>();
+
+            var letterBox = Img(safe, "Glyph", null, cx, cy, box, box, A.C, Color.white, false);
+            v.glyph = letterBox.Go.GetComponent<Image>();
+            RawImage Layer(string name)
+            {
+                var b = Fill(letterBox, name);
+                var img = b.Go.AddComponent<RawImage>();
+                img.raycastTarget = false;
+                return img;
+            }
+            v.guide = Layer("Guide");
+            v.ink = Layer("Ink");
+
+            // Where a dot goes: a lavender ring with a yellow middle to tap. Stretches with its holder.
+            var mark = Circle(letterBox, "DotMark", Pal.LavDeep, box / 2, box / 2, 100);
+            var hole = Circle(mark, "Hole", Color.white, 50, 50, 76);
+            Place(hole.Rt, mark, A.Fill, 50, 50, 76, 76);
+            var core = Circle(mark, "Core", Pal.Yellow, 50, 50, 44);
+            Place(core.Rt, mark, A.Fill, 50, 50, 44, 44);
+            v.dotMarkTemplate = mark.Rt;
+
+            var dot = Circle(letterBox, "Dot", Pal.Green, box / 2, box / 2, 62);
+            Circle(dot, "Core", Color.white, 31, 31, 24);
+            OutlineRound(dot);
+            v.dot = dot.Rt;
+            var hand = Img(letterBox, "Hand", Art("icon_hand"), box / 2, box / 2, 160, 160);
+            hand.Rt.pivot = new Vector2(0.39f, 0.88f);
+            v.hand = hand.Rt;
+            hand.Go.SetActive(false);
+
+            v.listen = Icon(safe, "Listen", Shapes.Speaker, Pal.LavSoft, Pal.LavDeep, cx + 330, cy - 330, 100, A.C, 0.5f);
+            v.glyphIdle = Pal.Hex("E9E2FF");
+            v.glyphDone = Pal.Rose;
+            v.guideColor = new Color(Pal.LavDeep.r, Pal.LavDeep.g, Pal.LavDeep.b, 0.8f);
+            v.inkColor = Pal.Rose;
         }
 
         // ─────────────────────────── shared steps in game mode ───────────────────────────

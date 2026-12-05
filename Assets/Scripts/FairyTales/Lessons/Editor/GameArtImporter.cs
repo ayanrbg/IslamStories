@@ -35,6 +35,21 @@ namespace FairyTales.Lessons.EditorTools
                 importer.SetTextureSettings(s);
                 return;
             }
+            if (path.Contains("/Resources/Letters/"))
+            {
+                // White letters to trace (Tools/games/letters.js), tinted by the step. The whole
+                // box is the sprite: stroke coordinates are in that box.
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.maxTextureSize = 1024;
+                var s = new TextureImporterSettings();
+                importer.ReadTextureSettings(s);
+                s.spriteMeshType = UnityEngine.SpriteMeshType.FullRect;
+                importer.SetTextureSettings(s);
+                return;
+            }
             if (!path.Contains("/Resources/Games/") || !path.Contains("/art/")) return;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
