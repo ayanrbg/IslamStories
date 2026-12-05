@@ -49,6 +49,13 @@ namespace FairyTales.Lessons.Learn
         /// dough, dough_sheet, rolling_pin, baursak_raw, baursak, baursak_sugar, kazan, sieve.
         /// </summary>
         public bool cook;
+        /// <summary>
+        /// A body game (game 4, «Чистота»): the items are parts of the body (and water), shown on the
+        /// child's own figure instead of found in a scene (<see cref="BodyStep"/>), and the session
+        /// ends with washing by the sunnah (<see cref="WashStep"/>). Item ids name the place on the
+        /// figure: hand, face, mouth, eye, ear; water is the kumgan's. Art: kumgan, soap, towel, basin.
+        /// </summary>
+        public bool wash;
 
         public const string Words = "words", Letters = "letters";
 
@@ -180,6 +187,9 @@ namespace FairyTales.Lessons.Learn
         public const string MealYum = "meal_yum";
         public const string CookKnead = "cook_knead", CookRoll = "cook_roll", CookCut = "cook_cut",
             CookFry = "cook_fry", CookSugar = "cook_sugar", CookDone = "cook_done";
+        public const string WashBismillah = "wash_bismillah", WashSoap = "wash_soap", WashRight = "wash_right",
+            WashLeft = "wash_left", WashPart = "wash_part", WashWhere = "wash_where", WashTowel = "wash_towel",
+            WashDone = "wash_done";
         /// <summary>In voice/ar of a food game, said by the child with the voice.</summary>
         public const string Bismillah = "bismillah", Alhamdulillah = "alhamdulillah";
         public const int PraiseCount = 5;
@@ -274,6 +284,25 @@ namespace FairyTales.Lessons.Learn
         public List<string> items = new();
         /// <summary>Other food on the cloth, so there is a choice to the last.</summary>
         public List<string> others = new();
+    }
+
+    /// <summary>«Покажи, где у тебя глаза!» — a body game's word block: tap the part on the child's own figure.</summary>
+    [Serializable, Preserve]
+    public class BodyStep : LessonStep, IItemStep
+    {
+        public string item;
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>
+    /// The washing of a body game (plan §3, game 4): «Бисмиллях», soap, water on the right hand first,
+    /// then each new word by ear — «Помой: ʿайн» and the child taps that part (ступень 2) — and the towel.
+    /// </summary>
+    [Serializable, Preserve]
+    public class WashStep : LessonStep
+    {
+        /// <summary>Washed in this order.</summary>
+        public List<string> items = new();
     }
 
     /// <summary>Sees the picture → says the Arabic word, then hears it and says whether it was right (ступень 3).</summary>

@@ -4,6 +4,10 @@
 # background style. Tuned 2026-12-04 against SB screenshots: animals need "standing on all four legs
 # seen from the side … not standing upright like people, not chibi … colored-pencil scribble strokes".
 # The model still adds small people to backgrounds — erase them with Tools/art/erase.js (one box).
+# int_* — a room (bathroom, kitchen): the background style without trees, hills and clouds.
+# obj_* — objects with no faces; part_* — body parts for flashcards, each alone, not in a face.
+# Body parts in the app's crayon look came out best from Seedream with the approved stickers as
+# references (game 4, 2026-12-05): higgsfield generate create seedream_5_0_flash --image-references …
 cd "$(dirname "$0")"
 mkdir -p raw
 name="$1"; ar="$2"; p="$3"

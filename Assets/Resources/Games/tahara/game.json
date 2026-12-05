@@ -1,0 +1,96 @@
+{
+  "id": "tahara",
+  "contentVersion": 1,
+  "title": { "ru": "Чистота", "kz": "Тазалық", "en": "Cleanliness" },
+  "scene": "bathroom",
+  "wash": true,
+  "prompts": {
+    "pick": { "ru": "Что будем учить? Выбери!", "kz": "Нені үйренеміз? Таңда!", "en": "What shall we learn? Choose!" },
+    "reveal": { "ru": "Потри пальчиком! Что там спряталось?", "kz": "Саусағыңмен ысқыла! Онда не жасырынып тұр?", "en": "Rub it with your finger! What is hiding there?" },
+    "wash_bismillah": { "ru": "Перед умыванием скажи вслух: Бисмиллях!", "kz": "Жуынар алдында дауыстап айт: Бисмиллаһ!", "en": "Before washing, say it out loud: Bismillah!" },
+    "wash_soap": { "ru": "Сначала мыло! Намыль ручки.", "kz": "Алдымен сабын! Қолыңды сабында.", "en": "Soap first! Lather your hands." },
+    "wash_right": { "ru": "Польём водичку. Начинаем с правой руки! Нажми на кумган.", "kz": "Су құяйық. Оң қолдан бастаймыз! Құманды бас.", "en": "Now the water. We start with the right hand! Tap the kumgan." },
+    "wash_left": { "ru": "А теперь левую!", "kz": "Енді сол қолды!", "en": "And now the left one!" },
+    "wash_part": { "ru": "Помой:", "kz": "Жу:", "en": "Wash your" },
+    "wash_where": { "ru": "А где у нас", "kz": "Тап:", "en": "Where is the" },
+    "wash_towel": { "ru": "Вытрись полотенцем!", "kz": "Сүлгімен сүрт!", "en": "Dry off with the towel!" },
+    "wash_done": { "ru": "Какой ты чистый! Чистота — половина веры.", "kz": "Қандай тазасың! Тазалық — иманның жартысы.", "en": "So clean! Cleanliness is half of faith." }
+  },
+  "items": [
+    {
+      "id": "hand", "hint": "يَ", "size": 0.7, "ar": "يَد", "video": "V-4.11", "explain": "V-4.11П", "toCheck": true,
+      "translit": { "ru": "яд", "kz": "яд", "en": "yad" },
+      "word": { "ru": "рука", "kz": "қол", "en": "hand" },
+      "find": { "ru": "Покажи, где у тебя рука!", "kz": "Қолың қайда? Көрсет!", "en": "Show me your hand!" },
+      "meet": { "ru": "Это рука. По-арабски —", "kz": "Бұл — қол. Арабша —", "en": "This is a hand. In Arabic it's" },
+      "fact": {
+        "ru": "Перед едой и намазом моем руки — начиная с правой.",
+        "kz": "Тамақ пен намаз алдында қолды оң қолдан бастап жуамыз.",
+        "en": "Before eating and prayer we wash our hands, starting with the right one."
+      }
+    },
+    {
+      "id": "face", "hint": "وَ", "size": 0.7, "ar": "وَجْه", "video": "V-4.12", "explain": "V-4.12П", "toCheck": true,
+      "translit": { "ru": "ваджх", "kz": "уәжһ", "en": "wajh" },
+      "word": { "ru": "лицо", "kz": "бет", "en": "face" },
+      "find": { "ru": "Покажи, где у тебя лицо!", "kz": "Бетің қайда? Көрсет!", "en": "Show me your face!" },
+      "meet": { "ru": "Это лицо. По-арабски —", "kz": "Бұл — бет. Арабша —", "en": "This is a face. In Arabic it's" },
+      "fact": {
+        "ru": "Аллах создал человека в самом прекрасном облике. Утром умываем лицо.",
+        "kz": "Аллаһ адамды ең көркем бейнеде жаратты. Таңертең бетімізді жуамыз.",
+        "en": "Allah created people in the most beautiful form. In the morning we wash our face."
+      }
+    },
+    {
+      "id": "mouth", "hint": "فَ", "size": 0.6, "ar": "فَم", "video": "V-4.13", "explain": "V-4.2П", "toCheck": true,
+      "translit": { "ru": "фам", "kz": "фам", "en": "fam" },
+      "word": { "ru": "рот", "kz": "ауыз", "en": "mouth" },
+      "find": { "ru": "Покажи, где у тебя рот!", "kz": "Аузың қайда? Көрсет!", "en": "Show me your mouth!" },
+      "meet": { "ru": "Это рот. По-арабски —", "kz": "Бұл — ауыз. Арабша —", "en": "This is a mouth. In Arabic it's" },
+      "fact": {
+        "ru": "Пророк ﷺ любил чистить зубы мисваком.",
+        "kz": "Пайғамбарымыз ﷺ тісін мисуакпен тазалағанды жақсы көретін.",
+        "en": "The Prophet ﷺ loved to clean his teeth with a miswak."
+      }
+    },
+    {
+      "id": "eye", "hint": "عَ", "size": 0.6, "ar": "عَيْن", "video": "V-4.14", "explain": "V-4.14П", "toCheck": true,
+      "translit": { "ru": "айн", "kz": "айн", "en": "ayn" },
+      "word": { "ru": "глаз", "kz": "көз", "en": "eye" },
+      "find": { "ru": "Покажи, где у тебя глазки!", "kz": "Көзің қайда? Көрсет!", "en": "Show me your eyes!" },
+      "meet": { "ru": "Это глаз. По-арабски —", "kz": "Бұл — көз. Арабша —", "en": "This is an eye. In Arabic it's" },
+      "fact": {
+        "ru": "Глаза — дар Аллаха. Ими мы видим Его прекрасный мир.",
+        "kz": "Көз — Аллаһтың сыйы. Біз олармен Оның әдемі әлемін көреміз.",
+        "en": "Eyes are a gift from Allah. With them we see His beautiful world."
+      }
+    },
+    {
+      "id": "ear", "hint": "أُ", "size": 0.6, "ar": "أُذُن", "video": "V-4.15", "explain": "V-4.15П", "toCheck": true,
+      "translit": { "ru": "узун", "kz": "узун", "en": "udhun" },
+      "word": { "ru": "ухо", "kz": "құлақ", "en": "ear" },
+      "find": { "ru": "Покажи, где у тебя ушки!", "kz": "Құлағың қайда? Көрсет!", "en": "Show me your ears!" },
+      "meet": { "ru": "Это ухо. По-арабски —", "kz": "Бұл — құлақ. Арабша —", "en": "This is an ear. In Arabic it's" },
+      "fact": {
+        "ru": "Ушами мы слушаем Коран и добрые слова.",
+        "kz": "Құлағымызбен Құран мен жақсы сөзді тыңдаймыз.",
+        "en": "With our ears we listen to the Quran and kind words."
+      }
+    },
+    {
+      "id": "water", "hint": "مَ", "size": 0.6, "ar": "مَاء", "video": "V-4.16", "explain": "V-4.1П", "toCheck": true,
+      "translit": { "ru": "маа", "kz": "мә", "en": "maa" },
+      "word": { "ru": "вода", "kz": "су", "en": "water" },
+      "find": { "ru": "Найди воду! Нажми на кумган.", "kz": "Суды тап! Құманды бас.", "en": "Find the water! Tap the kumgan." },
+      "meet": { "ru": "Это вода. По-арабски —", "kz": "Бұл — су. Арабша —", "en": "This is water. In Arabic it's" },
+      "fact": {
+        "ru": "Аллах сотворил из воды всё живое.",
+        "kz": "Аллаһ барлық тіршілікті судан жаратты.",
+        "en": "Allah made every living thing from water."
+      }
+    }
+  ],
+  "words": [
+    { "id": "bismillah", "ar": "بِسْمِ اللَّهِ", "video": "V-4.1", "translit": { "ru": "бисмиллях", "kz": "бисмиллаһ", "en": "bismillah" } }
+  ]
+}

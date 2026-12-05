@@ -93,7 +93,7 @@ namespace FairyTales.Lessons
         private Sprite _coverPlaceholder;
         private readonly List<LessonHomeSection> _topics = new();
         private bool _loading;
-        private static readonly string[] GameIds = { "animals", "letters", "dastarkhan" };
+        private static readonly string[] GameIds = { "animals", "letters", "dastarkhan", "tahara" };
         private GameDef[] _games;
         private const string AvatarOfferKey = "lessons_avatar_offered";
 

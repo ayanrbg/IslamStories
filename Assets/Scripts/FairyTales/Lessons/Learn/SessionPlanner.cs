@@ -57,11 +57,12 @@ namespace FairyTales.Lessons.Learn
     ///     knows: met → hear and pick (2), recognises → name it (3), names → find it in the scene
     ///     by the Arabic word (4), uses → name it again;
     ///  2. new words — up to 3 (2 after a long warm-up), each: pick → watch and repeat (1) →
-    ///     find in the scene → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
+    ///     find in the scene (a body game: show it on yourself) → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
     ///     new letters (a letter game) — up to 2: pick → hear and repeat → find it among other
     ///     letters → trace it → rub out the word on it → «С неё начинается…»;
     ///  3. closing check — hear each new word and pick its picture (2); in a food game, the meal:
     ///     put each new word's food on the plate by ear, «Бисмиллях», right hand, «Альхамдулиллях»;
+    ///     in a body game, the washing: soap, the right hand first, each new part by ear, the towel;
     ///  4. reward.
     /// With nothing new and nothing due, the session practises the items seen longest ago.
     /// </summary>
@@ -126,11 +127,14 @@ namespace FairyTales.Lessons.Learn
                         // The drawn friend standing in for the video child (plan §2.7): girl and boy in turns.
                         friendBody = slot % 2 == 0 ? "girl" : "boy",
                     },
-                    new FindStep
-                    {
-                        type = LessonStepType.Find, item = id, count = FindCount,
-                        others = Others(game, progress, id, 3, rng, preferMet: false, drawnOnly: true),
-                    },
+                    // A body game shows the part on the child's own figure, not in a scene.
+                    game.wash
+                        ? new BodyStep { type = LessonStepType.Body, item = id } as IItemStep
+                        : new FindStep
+                        {
+                            type = LessonStepType.Find, item = id, count = FindCount,
+                            others = Others(game, progress, id, 3, rng, preferMet: false, drawnOnly: true),
+                        },
                 };
                 if (game.IsLetters)
                 {
@@ -169,6 +173,12 @@ namespace FairyTales.Lessons.Learn
                         others = Others(game, progress, plate[0], 4, rng, preferMet: true, drawnOnly: true)
                             .Where(o => !plate.Contains(o)).Take(2).ToList(),
                     });
+            }
+            else if (game.wash)
+            {
+                // A body game checks it while washing: «Помой: ʿайн» and the child taps that part.
+                var parts = Shuffle(s.Fresh.Count > 0 ? s.Fresh : s.Warmup, rng);
+                if (parts.Count > 0) s.Steps.Add(new WashStep { type = LessonStepType.Wash, items = parts });
             }
             else foreach (var id in Shuffle(s.Fresh, rng))
                 s.Steps.Add(new ListenPickStep

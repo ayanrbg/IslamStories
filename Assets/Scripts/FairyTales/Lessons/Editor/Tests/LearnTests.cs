@@ -177,6 +177,24 @@ namespace FairyTales.Lessons.EditorTools.Tests
         }
 
         [Test]
+        public void Body_game_shows_on_yourself_and_ends_with_washing()
+        {
+            var game = Game(drawn: 6);
+            game.wash = true;
+            var s = SessionPlanner.Plan(game, new LearnProgress(), Day1, 5, new Random(1));
+            CollectionAssert.DoesNotContain(Types(s), "find", "parts are shown on the child, not found in a scene");
+            CollectionAssert.DoesNotContain(Types(s), "listen-pick", "the washing is the closing check");
+            Assert.AreEqual(s.Fresh.Count, s.Steps.OfType<BodyStep>().Count());
+            Assert.AreEqual("wash", s.Steps[^2].type);
+            CollectionAssert.AreEquivalent(s.Fresh, ((WashStep)s.Steps[^2]).items);
+
+            // The pick still swaps the shown part with the block.
+            var second = s.Fresh[1];
+            s.Choose(0, second);
+            Assert.AreEqual(second, s.Steps.OfType<BodyStep>().First().item);
+        }
+
+        [Test]
         public void A_three_year_old_does_not_trace()
         {
             var s = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 3, new Random(1));

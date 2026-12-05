@@ -27,6 +27,7 @@ namespace FairyTales.Lessons.EditorTools
             BuildReveal(steps, s.reveal);
             BuildLetter(steps, s.letter);
             BuildMeal(steps, s.meal);
+            BuildWash(steps, s.wash);
             GameModeRepeat(s.repeat);
             GameModeReward(s.reward);
         }
@@ -426,6 +427,66 @@ namespace FairyTales.Lessons.EditorTools
             var pad = Fill(stage, "Pad");
             AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
             c.pad = pad.Go.AddComponent<TracePad>();
+        }
+
+        // ─────────────────────────── «Чистота»: покажи у себя, умывание ───────────────────────────
+
+        private static void BuildWash(Box steps, WashStepView v)
+        {
+            var r = View(steps, "Wash");
+            v.root = r.Go;
+            // The game's bathroom.
+            var scene = Fill(r, "Scene");
+            v.background = AddImage(scene, null, Color.white);
+            v.backgroundFit = scene.Go.AddComponent<AspectRatioFitter>();
+            v.backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            v.backgroundFit.aspectRatio = 16f / 9f;
+
+            var safe = Safe(r);
+            // WashStepView sizes and places everything on the stage for the screen.
+            var stage = Fill(safe, "Stage");
+            v.stage = stage.Rt;
+            v.child = (RectTransform)AvatarScreenBuilder.Avatar(stage, "Child", AvatarPerson.Child, 600, 560, 520, 900).transform;
+            Image Thing(string name) => Img(stage, name, null, 960, 540, 300, 300).Go.GetComponent<Image>();
+            // The kumgan stands in its basin: the basin's front rim over its foot.
+            v.kumgan = Thing("Kumgan");
+            v.basin = Thing("Basin");
+            v.dish = Thing("Dish");
+            v.soap = Thing("Soap");
+            v.towel = Thing("Towel");
+            // The word's card: a white disc with a drawn rim, the sticker in it.
+            var card = Circle(stage, "StickerCard", Color.white, 960, 540, 300);
+            OutlineRound(card);
+            v.stickerCard = card.Rt;
+            v.sticker = Img(card, "Sticker", null, 150, 150, 220, 220).Go.GetComponent<Image>();
+            // Rounded ends: the stream of water from the spout.
+            var stream = Img(stage, "Stream", Shapes.Rounded, 960, 540, 20, 10, A.C, Color.white, false).Go.GetComponent<Image>();
+            stream.type = Image.Type.Sliced;
+            stream.pixelsPerUnitMultiplier = Shapes.RoundedRadius / 10f;
+            v.stream = stream;
+
+            var fx = Fill(stage, "Fx");
+            v.fx = fx.Rt;
+            v.dotTemplate = Img(fx, "Dot", Shapes.Circle, 960, 540, 20, 20, A.C, Color.white, false).Go.GetComponent<Image>();
+            v.sparkleTemplate = Img(fx, "Sparkle", Shapes.Sparkle, 960, 540, 40, 40, A.C, Color.white, false).Go.GetComponent<Image>();
+            // A soap bubble: a milky disc with a soft lilac rim and a highlight.
+            var bubble = Img(fx, "Bubble", Shapes.Circle, 960, 540, 60, 60, A.C, new Color(1f, 1f, 1f, 0.78f), false);
+            Place(Img(bubble, "Rim", Shapes.Ring, 30, 30, 60, 60, A.C, new Color(0.72f, 0.66f, 0.95f, 0.9f), false).Rt, bubble, A.Fill, 30, 30, 60, 60);
+            var shine = Img(bubble, "Shine", Shapes.Circle, 20, 20, 16, 16, A.C, Color.white, false);
+            // Stretches with the bubble, whatever size it is given.
+            shine.Rt.anchorMin = new Vector2(0.22f, 0.56f);
+            shine.Rt.anchorMax = new Vector2(0.42f, 0.76f);
+            shine.Rt.offsetMin = shine.Rt.offsetMax = Vector2.zero;
+            v.bubbleTemplate = bubble.Go.GetComponent<Image>();
+            v.marker = Node(stage, "Marker", 960, 540, 10, 10).Rt;
+
+            // Every touch on the stage; the things under it don't catch the pointer.
+            var pad = Fill(stage, "Pad");
+            AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
+            v.pad = pad.Go.AddComponent<TracePad>();
+
+            v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ", out v.bismillahRing);
+            v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
         }
 
         /// <summary>A tappable Arabic phrase bubble with a microphone ring (its holder pops in and out).</summary>

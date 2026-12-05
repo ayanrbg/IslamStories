@@ -30,6 +30,16 @@ const LAYOUTS = {
       { id: 'milk', x: 0.79, y: 0.9, h: 0.42 },
     ],
   },
+  tahara: {
+    // The tiled wall and the floor; the kumgan in its basin, soap and a towel on the floor.
+    crop: { left: 120, top: 330, width: 1100, height: 800 },
+    stickers: [
+      { id: 'kumgan', x: 0.3, y: 0.8, h: 0.52 },
+      { id: 'basin', x: 0.3, y: 0.92, h: 0.24 },
+      { id: 'soap', x: 0.6, y: 0.92, h: 0.17 },
+      { id: 'towel', x: 0.82, y: 0.92, h: 0.27 },
+    ],
+  },
   letters: {
     // The mosque and its lit door, the courtyard floor below.
     crop: { left: 420, top: 330, width: 1100, height: 800 },
