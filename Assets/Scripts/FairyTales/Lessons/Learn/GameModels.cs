@@ -174,6 +174,7 @@ namespace FairyTales.Lessons.Learn
         public const string MealLeft = "meal_left";
         public const string MealEat = "meal_eat";
         public const string MealAlhamdu = "meal_alhamdu";
+        public const string MealYum = "meal_yum";
         /// <summary>In voice/ar of a food game, said by the child with the voice.</summary>
         public const string Bismillah = "bismillah", Alhamdulillah = "alhamdulillah";
         public const int PraiseCount = 5;

@@ -328,10 +328,20 @@ namespace FairyTales.Lessons.EditorTools
             // The child, with their own face, at the cloth on the left.
             v.child = (RectTransform)AvatarScreenBuilder.Avatar(safe, "Child", AvatarPerson.Child, 300, 640, 420, 700, A.BL).transform;
 
+            // «I'm hungry»: a thought cloud with an empty plate, little puffs down to the head.
+            var thought = Node(safe, "Thought", 690, 320, 300, 230);
+            v.thought = thought.Rt;
+            Img(thought, "Puff1", Shapes.Circle, 40, 200, 34, 34, A.C, Color.white);
+            Img(thought, "Puff2", Shapes.Circle, 80, 165, 52, 52, A.C, Color.white);
+            Img(thought, "Cloud", Shapes.Circle, 175, 95, 250, 180, A.C, Color.white, false);
+            Img(thought, "CloudL", Shapes.Circle, 95, 105, 120, 110, A.C, Color.white, false);
+            Img(thought, "CloudR", Shapes.Circle, 255, 105, 120, 110, A.C, Color.white, false);
+            v.thoughtPlate = Img(thought, "Plate", null, 175, 100, 150, 140).Go.GetComponent<Image>();
+
             Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.7f), new Color(1, 1, 1, 0)), 1120, 690, 760, 460);
             v.plate = Img(safe, "Plate", null, 1120, 690, 350, 325).Go.GetComponent<Image>();
 
-            // The food lies on the cloth in a row; a dragged one moves above everything here.
+            // Food and hands on the cloth; a dragged food moves above everything here.
             var table = Fill(safe, "Table");
             v.table = table.Rt;
             var template = Node(table, "FoodTemplate", 960, 540, 210, 210);
@@ -343,22 +353,35 @@ namespace FairyTales.Lessons.EditorTools
             v.rowY = -420;
             v.rowX = 160;
 
-            // The two phrases, the only words on screen, in Arabic.
-            v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ");
-            v.alhamdu = Phrase(safe, "Alhamdu", "الْحَمْدُ لِلَّهِ");
+            // The child's own palms rise from below, as if they look at their hands.
+            Button Palm(string name, float cx)
+            {
+                var palm = Node(table, name, cx, 850, 300, 320);
+                AddImage(palm, null, Color.white, true).raycastTarget = true;
+                return MakeTappable(palm);
+            }
+            v.leftHand = Palm("LeftHand", 760);
+            v.rightHand = Palm("RightHand", 1480);
 
-            // The hands as the child sees their own: left on the left, right on the right.
-            v.leftHand = RoundIcon(safe, "LeftHand", Art("icon_hand"), Color.white, Color.white, 840, 670, 170, 0.66f);
-            v.leftHand.transform.localScale = new Vector3(-1, 1, 1);
-            v.rightHand = RoundIcon(safe, "RightHand", Art("icon_hand"), Color.white, Color.white, 1400, 670, 170, 0.66f);
+            // The two phrases, the only words on screen, in Arabic; the ring fills as the child says it.
+            v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ", out v.bismillahRing);
+            v.alhamdu = Phrase(safe, "Alhamdu", "الْحَمْدُ لِلَّهِ", out v.alhamduRing);
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
         }
 
-        /// <summary>A tappable Arabic phrase bubble over the child's head (its holder pops in and out).</summary>
-        private static Button Phrase(Box safe, string name, string arabic)
+        /// <summary>A tappable Arabic phrase bubble with a microphone ring (its holder pops in and out).</summary>
+        private static Button Phrase(Box safe, string name, string arabic, out Image ring)
         {
-            var face = Sticker(safe, name + "Holder", 900, 330, 620, 180, 90, Color.white, 10);
-            Txt(face, arabic, FontAr, 96, Pal.LavDeep, 310, 84, 580, 170);
+            var face = Sticker(safe, name + "Holder", 960, 330, 720, 190, 95, Color.white, 10);
+            var mic = Circle(face, "Mic", Pal.LavSoft, 95, 95, 130);
+            var r = Img(mic, "Ring", Shapes.Ring, 65, 65, 150, 150, A.C, Pal.Green, false);
+            ring = r.Go.GetComponent<Image>();
+            ring.type = Image.Type.Filled;
+            ring.fillMethod = Image.FillMethod.Radial360;
+            ring.fillOrigin = (int)Image.Origin360.Top;
+            ring.fillAmount = 0f;
+            Img(mic, "Icon", Art("icon_mic"), 65, 65, 80, 80);
+            Txt(face, arabic, FontAr, 96, Pal.LavDeep, 430, 88, 540, 170);
             return MakeTappable(face);
         }
 
