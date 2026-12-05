@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Звуки животных: арт и звуки</title>
+<style>body{font-family:system-ui;background:#eef6fb;margin:16px;color:#223}h1{font-size:22px}.g{display:flex;flex-wrap:wrap;gap:14px}
+.c{background:#fff;border-radius:18px;padding:12px;width:230px;text-align:center;cursor:pointer;box-shadow:0 2px 6px #0002}
+.c img{height:170px;max-width:210px;object-fit:contain}.ar{font-size:30px}.s{font-size:12px;color:#667}.big{max-width:100%;border-radius:14px;margin-top:10px}</style>
+<h1>Нажми на животное: услышишь его звук</h1><div class="g" id="g"></div>
+<p>Как это выглядит на фоне (фон уже утверждён):</p><img class="big" src="review/scene_all.jpg"><img class="big" src="review/scene_hide.jpg">
+<script>
+const A=[["horse","حِصَان","хисан · лошадь","сгенерирован (наш)"],["cat","قِطَّة","китта · кошка","сгенерирован (наш)"],["lion","أَسَد","асад · лев","Wikimedia, CC BY 4.0"],["sheep","خَرُوف","харуф · барашек","Wikimedia, общественное достояние"],["duck","بَطَّة","батта · утка","Wikimedia, CC BY-SA 3.0 (временно)"],["rooster","دِيك","дик · петух","Wikimedia, CC BY-SA 4.0 (временно)"]];
+for(const [id,ar,ru,src] of A){const d=document.createElement('div');d.className='c';d.innerHTML=`<img src="review/${id}.png"><div class="ar">${ar}</div><div>${ru}</div><div class="s">звук: ${src}</div>`;const a=new Audio(`review/${id}.ogg`);d.onclick=()=>{a.currentTime=0;a.play()};document.getElementById('g').append(d)}
+</script></html>
