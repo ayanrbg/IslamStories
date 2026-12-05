@@ -195,6 +195,32 @@ namespace FairyTales.Lessons.EditorTools.Tests
         }
 
         [Test]
+        public void Animal_game_hides_behind_haystacks_and_ends_with_a_chorus()
+        {
+            var game = Game(drawn: 6);
+            game.sounds = true;
+            var s = SessionPlanner.Plan(game, new LearnProgress(), Day1, 5, new Random(1));
+            CollectionAssert.DoesNotContain(Types(s), "find", "the animals hide, they are not found in a scene");
+            CollectionAssert.DoesNotContain(Types(s), "listen-pick", "the chorus is the closing check");
+            var hides = s.Steps.OfType<HideStep>().ToList();
+            Assert.AreEqual(s.Fresh.Count, hides.Count);
+            Assert.IsTrue(hides.All(h => h.others.Count == 2 && !h.others.Contains(h.item)), "two others behind the other stacks");
+
+            Assert.AreEqual("chorus", s.Steps[^2].type);
+            var chorus = (ChorusStep)s.Steps[^2];
+            CollectionAssert.AreEquivalent(s.Fresh, chorus.items);
+            Assert.IsTrue(chorus.others.All(o => !chorus.items.Contains(o)), "others are not asked");
+            Assert.AreEqual(4, chorus.items.Count + chorus.others.Count, "four animals in the row");
+
+            // The pick swaps the hidden animal; the one it replaced never hides beside itself.
+            var second = s.Fresh[1];
+            s.Choose(0, second);
+            var first = s.Steps.OfType<HideStep>().First();
+            Assert.AreEqual(second, first.item);
+            CollectionAssert.DoesNotContain(first.others, second);
+        }
+
+        [Test]
         public void A_three_year_old_does_not_trace()
         {
             var s = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 3, new Random(1));

@@ -1,0 +1,77 @@
+{
+  "id": "aswat",
+  "contentVersion": 1,
+  "title": { "ru": "Звуки животных", "kz": "Жануарлар дыбысы", "en": "Animal Sounds" },
+  "scene": "steppe",
+  "sounds": true,
+  "prompts": {
+    "pick": { "ru": "Кого будем искать? Выбери!", "kz": "Кімді іздейміз? Таңда!", "en": "Who shall we look for? Choose!" },
+    "reveal": { "ru": "Потри пальчиком! Кто там спрятался?", "kz": "Саусағыңмен ысқыла! Онда кім жасырынып тұр?", "en": "Rub it with your finger! Who is hiding there?" },
+    "hide_listen": { "ru": "Кто там прячется? Послушай и найди!", "kz": "Онда кім жасырынып тұр? Тыңда да тап!", "en": "Who is hiding there? Listen and find it!" },
+    "hide_found": { "ru": "Нашёл! Это", "kz": "Таптың! Бұл —", "en": "Found it! This is" },
+    "hide_watch": { "ru": "Опять прячется! Смотри внимательно!", "kz": "Тағы жасырынды! Мұқият қара!", "en": "It's hiding again! Watch carefully!" },
+    "chorus_done": { "ru": "Машаллах! Всё живое славит Аллаха — каждый своим голосом.", "kz": "Машаллаһ! Барлық тіршілік Аллаһты дәріптейді — әрқайсысы өз дауысымен.", "en": "MashaAllah! Every living thing praises Allah, each with its own voice." }
+  },
+  "items": [
+    {
+      "id": "cat", "hint": "قِ", "size": 0.62, "ar": "قِطَّة", "video": "V-5.1", "explain": "V-5.1П", "toCheck": true,
+      "translit": { "ru": "китта", "kz": "қитта", "en": "qitta" },
+      "word": { "ru": "кошка", "kz": "мысық", "en": "cat" },
+      "find": { "ru": "Найди кошку!", "kz": "Мысықты тап!", "en": "Find the cat!" },
+      "meet": { "ru": "Это кошка. По-арабски —", "kz": "Бұл — мысық. Арабша —", "en": "This is a cat. In Arabic it's" },
+      "fact": {
+        "ru": "Пророк ﷺ любил кошек. Одного его сподвижника прозвали Абу Хурайра — «папа котёнка».",
+        "kz": "Пайғамбарымыз ﷺ мысықтарды жақсы көрген. Бір сахабасын Әбу Һурайра — «мысықтың әкесі» деп атаған.",
+        "en": "The Prophet ﷺ loved cats. One of his companions was called Abu Hurayra, “father of the kitten”."
+      }
+    },
+    {
+      "id": "horse", "hint": "حِ", "size": 1.15, "ar": "حِصَان", "video": "V-5.2", "explain": "V-5.2П", "toCheck": true,
+      "translit": { "ru": "хисан", "kz": "хисан", "en": "hisan" },
+      "word": { "ru": "лошадь", "kz": "жылқы", "en": "horse" },
+      "find": { "ru": "Найди лошадь!", "kz": "Жылқыны тап!", "en": "Find the horse!" },
+      "meet": { "ru": "Это лошадь. По-арабски —", "kz": "Бұл — жылқы. Арабша —", "en": "This is a horse. In Arabic it's" },
+      "fact": {
+        "ru": "В Коране есть сура «Аль-Адийат» — о быстрых конях, которые скачут во весь опор.",
+        "kz": "Құранда «Әл-Адият» сүресі бар — ол шауып бара жатқан жүйрік аттар туралы.",
+        "en": "The Quran has a sura called Al-Adiyat, about swift horses galloping at full speed."
+      }
+    },
+    {
+      "id": "sheep", "hint": "خَ", "size": 0.8, "ar": "خَرُوف", "video": "V-5.3", "explain": "V-5.3П", "toCheck": true,
+      "translit": { "ru": "харуф", "kz": "харуф", "en": "kharuf" },
+      "word": { "ru": "барашек", "kz": "қошқар", "en": "sheep" },
+      "find": { "ru": "Найди барашка!", "kz": "Қошқарды тап!", "en": "Find the sheep!" },
+      "meet": { "ru": "Это барашек. По-арабски —", "kz": "Бұл — қошқар. Арабша —", "en": "This is a sheep. In Arabic it's" },
+      "fact": {
+        "ru": "Аллах послал пророку Ибрахиму (мир ему) барана для жертвы. Мы вспоминаем это в Курбан-байрам.",
+        "kz": "Аллаһ Ибраһим пайғамбарға (оған сәлем болсын) құрбандыққа қошқар жіберді. Біз мұны Құрбан айтта еске аламыз.",
+        "en": "Allah sent Prophet Ibrahim (peace be upon him) a ram to sacrifice. We remember it at Eid al-Adha."
+      }
+    },
+    {
+      "id": "rooster", "hint": "دِ", "size": 0.75, "ar": "دِيك", "video": "V-5.4", "explain": "V-5.4П", "toCheck": true,
+      "translit": { "ru": "дик", "kz": "дик", "en": "dik" },
+      "word": { "ru": "петух", "kz": "әтеш", "en": "rooster" },
+      "find": { "ru": "Найди петуха!", "kz": "Әтешті тап!", "en": "Find the rooster!" },
+      "meet": { "ru": "Это петух. По-арабски —", "kz": "Бұл — әтеш. Арабша —", "en": "This is a rooster. In Arabic it's" },
+      "fact": {
+        "ru": "Пророк ﷺ учил: когда слышишь крик петуха, проси у Аллаха добра.",
+        "kz": "Пайғамбарымыз ﷺ үйреткен: әтештің шақырғанын естісең, Аллаһтан игілік сұра.",
+        "en": "The Prophet ﷺ taught: when you hear a rooster crow, ask Allah for His goodness."
+      }
+    },
+    {
+      "id": "duck", "hint": "بَ", "size": 0.6, "ar": "بَطَّة", "video": "V-5.5", "explain": "V-5.5П", "toCheck": true,
+      "translit": { "ru": "батта", "kz": "батта", "en": "batta" },
+      "word": { "ru": "утка", "kz": "үйрек", "en": "duck" },
+      "find": { "ru": "Найди утку!", "kz": "Үйректі тап!", "en": "Find the duck!" },
+      "meet": { "ru": "Это утка. По-арабски —", "kz": "Бұл — үйрек. Арабша —", "en": "This is a duck. In Arabic it's" },
+      "fact": {
+        "ru": "Утка плавает и не промокает: Аллах дал ей пёрышки, с которых скатывается вода.",
+        "kz": "Үйрек жүзсе де су өтпейді: Аллаһ оған суды өткізбейтін қауырсын берген.",
+        "en": "A duck swims and stays dry: Allah gave it feathers that water rolls off."
+      }
+    }
+  ]
+}

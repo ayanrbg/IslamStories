@@ -56,6 +56,13 @@ namespace FairyTales.Lessons.Learn
         /// figure: hand, face, mouth, eye, ear; water is the kumgan's. Art: kumgan, soap, towel, basin.
         /// </summary>
         public bool wash;
+        /// <summary>
+        /// An animal-sounds game (game 5, «Звуки животных»): the find step becomes hide-and-seek by ear
+        /// behind haystacks (<see cref="HideStep"/>) and the session ends with «Кто так говорит?» —
+        /// each new word by ear, the animal answers with its voice, then all sing together
+        /// (<see cref="ChorusStep"/>). Clips: sound/&lt;item&gt; (the animal's voice). Art: hay.
+        /// </summary>
+        public bool sounds;
 
         public const string Words = "words", Letters = "letters";
 
@@ -190,6 +197,8 @@ namespace FairyTales.Lessons.Learn
         public const string WashBismillah = "wash_bismillah", WashSoap = "wash_soap", WashRight = "wash_right",
             WashLeft = "wash_left", WashPart = "wash_part", WashWhere = "wash_where", WashTowel = "wash_towel",
             WashDone = "wash_done";
+        public const string HideListen = "hide_listen", HideWatch = "hide_watch", HideFound = "hide_found",
+            ChorusDone = "chorus_done";
         /// <summary>In voice/ar of a food game, said by the child with the voice.</summary>
         public const string Bismillah = "bismillah", Alhamdulillah = "alhamdulillah";
         public const int PraiseCount = 5;
@@ -303,6 +312,32 @@ namespace FairyTales.Lessons.Learn
     {
         /// <summary>Washed in this order.</summary>
         public List<string> items = new();
+    }
+
+    /// <summary>
+    /// «Кто там прячется?» — an animal game's word block: the item and two others hide behind haystacks;
+    /// the child finds the item by its voice, then again after the stacks are shuffled.
+    /// </summary>
+    [Serializable, Preserve]
+    public class HideStep : LessonStep, IItemStep
+    {
+        public string item;
+        /// <summary>Hiding behind the other stacks: they answer a wrong tap with their own voice.</summary>
+        public List<string> others = new();
+        public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>
+    /// The closing check of an animal game: «Где китта?» by the Arabic word (ступень 2), the animal
+    /// answers with its voice; at the end all of them sing together.
+    /// </summary>
+    [Serializable, Preserve]
+    public class ChorusStep : LessonStep
+    {
+        /// <summary>Asked in this order.</summary>
+        public List<string> items = new();
+        /// <summary>Other animals in the row, so there is a choice to the last.</summary>
+        public List<string> others = new();
     }
 
     /// <summary>Sees the picture → says the Arabic word, then hears it and says whether it was right (ступень 3).</summary>

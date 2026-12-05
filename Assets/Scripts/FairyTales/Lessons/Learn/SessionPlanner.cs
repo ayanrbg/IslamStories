@@ -44,6 +44,9 @@ namespace FairyTales.Lessons.Learn
                 if (s is FindStep f)
                     for (int i = 0; i < f.others.Count; i++)
                         if (f.others[i] == now) f.others[i] = was;
+                if (s is HideStep h)
+                    for (int i = 0; i < h.others.Count; i++)
+                        if (h.others[i] == now) h.others[i] = was;
                 if (s is RevealStep r && r.art != null) r.art = example;
                 if (s is FactStep fact && fact.art != null) fact.art = example;
             }
@@ -57,12 +60,13 @@ namespace FairyTales.Lessons.Learn
     ///     knows: met → hear and pick (2), recognises → name it (3), names → find it in the scene
     ///     by the Arabic word (4), uses → name it again;
     ///  2. new words — up to 3 (2 after a long warm-up), each: pick → watch and repeat (1) →
-    ///     find in the scene (a body game: show it on yourself) → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
+    ///     find in the scene (a body game: show it on yourself; an animal game: find it behind haystacks by its voice) → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
     ///     new letters (a letter game) — up to 2: pick → hear and repeat → find it among other
     ///     letters → trace it → rub out the word on it → «С неё начинается…»;
     ///  3. closing check — hear each new word and pick its picture (2); in a food game, the meal:
     ///     put each new word's food on the plate by ear, «Бисмиллях», right hand, «Альхамдулиллях»;
     ///     in a body game, the washing: soap, the right hand first, each new part by ear, the towel;
+    ///     in an animal game, «Где китта?» in a row of animals, each answering with its voice;
     ///  4. reward.
     /// With nothing new and nothing due, the session practises the items seen longest ago.
     /// </summary>
@@ -130,6 +134,13 @@ namespace FairyTales.Lessons.Learn
                     // A body game shows the part on the child's own figure, not in a scene.
                     game.wash
                         ? new BodyStep { type = LessonStepType.Body, item = id } as IItemStep
+                        // An animal game: hide-and-seek by the animal's voice.
+                        : game.sounds
+                        ? new HideStep
+                        {
+                            type = LessonStepType.Hide, item = id,
+                            others = Others(game, progress, id, 2, rng, preferMet: false, drawnOnly: true),
+                        }
                         : new FindStep
                         {
                             type = LessonStepType.Find, item = id, count = FindCount,
@@ -179,6 +190,18 @@ namespace FairyTales.Lessons.Learn
                 // A body game checks it while washing: «Помой: ʿайн» and the child taps that part.
                 var parts = Shuffle(s.Fresh.Count > 0 ? s.Fresh : s.Warmup, rng);
                 if (parts.Count > 0) s.Steps.Add(new WashStep { type = LessonStepType.Wash, items = parts });
+            }
+            else if (game.sounds)
+            {
+                // An animal game: «Где китта?» in a row of animals; each answers with its voice.
+                var asked = Shuffle(s.Fresh.Count > 0 ? s.Fresh : s.Warmup, rng);
+                if (asked.Count > 0)
+                    s.Steps.Add(new ChorusStep
+                    {
+                        type = LessonStepType.Chorus, items = asked,
+                        others = Others(game, progress, asked[0], 5, rng, preferMet: true, drawnOnly: true)
+                            .Where(o => !asked.Contains(o)).Take(Math.Max(0, 4 - asked.Count)).ToList(),
+                    });
             }
             else foreach (var id in Shuffle(s.Fresh, rng))
                 s.Steps.Add(new ListenPickStep

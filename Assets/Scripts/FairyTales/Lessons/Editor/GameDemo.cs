@@ -27,6 +27,9 @@ namespace FairyTales.Lessons.EditorTools
         [MenuItem("Nooria/Games/Play «Cleanliness»")]
         public static void PlayTahara() => Play("tahara");
 
+        [MenuItem("Nooria/Games/Play «Animal Sounds»")]
+        public static void PlayAswat() => Play("aswat");
+
         public static string Play(string id)
         {
             if (!Application.isPlaying) return "enter Play Mode first";

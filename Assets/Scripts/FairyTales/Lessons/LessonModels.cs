@@ -141,6 +141,8 @@ namespace FairyTales.Lessons
         public const string Meal = "meal";
         public const string Body = "body";
         public const string Wash = "wash";
+        public const string Hide = "hide";
+        public const string Chorus = "chorus";
     }
 
     [Serializable, Preserve]

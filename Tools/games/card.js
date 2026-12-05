@@ -30,6 +30,16 @@ const LAYOUTS = {
       { id: 'milk', x: 0.79, y: 0.9, h: 0.42 },
     ],
   },
+  aswat: {
+    // The steppe; a sheep peeks out from behind the haystack, the horse and the rooster beside it.
+    crop: { left: 380, top: 280, width: 1199, height: 872 },
+    stickers: [
+      { id: "sheep", x: 0.56, y: 0.7, h: 0.32, flip: true },
+      { id: "hay", x: 0.5, y: 0.93, h: 0.42 },
+      { id: "horse", x: 0.15, y: 0.9, h: 0.56 },
+      { id: "rooster", x: 0.84, y: 0.92, h: 0.4, flip: true },
+    ],
+  },
   tahara: {
     // The tiled wall and the floor; the kumgan in its basin, soap and a towel on the floor.
     crop: { left: 120, top: 330, width: 1100, height: 800 },

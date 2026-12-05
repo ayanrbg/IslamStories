@@ -40,6 +40,9 @@ const LETTERS = {
   mim: { char: 'م', start: 'loop' },
   ya: { char: 'ي', start: 'right' },
   waw: { char: 'و', start: 'loop' },
+  qaf: { char: 'ق', start: 'loop' },
+  ha: { char: 'ح', start: 'left' },
+  dal: { char: 'د', start: 'top' },
 };
 
 async function glyphMask(ch) {

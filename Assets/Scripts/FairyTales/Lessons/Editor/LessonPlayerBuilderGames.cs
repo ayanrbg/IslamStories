@@ -28,6 +28,7 @@ namespace FairyTales.Lessons.EditorTools
             BuildLetter(steps, s.letter);
             BuildMeal(steps, s.meal);
             BuildWash(steps, s.wash);
+            BuildSounds(steps, s.sounds);
             GameModeRepeat(s.repeat);
             GameModeReward(s.reward);
         }
@@ -486,6 +487,36 @@ namespace FairyTales.Lessons.EditorTools
             v.pad = pad.Go.AddComponent<TracePad>();
 
             v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ", out v.bismillahRing);
+            v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
+        }
+
+        // ─────────────────────────── «Звуки животных» ───────────────────────────
+
+        private static void BuildSounds(Box steps, SoundsStepView v)
+        {
+            var r = View(steps, "Sounds");
+            v.root = r.Go;
+            // The steppe, its ground kept in view on any screen.
+            var scene = Fill(r, "Scene");
+            v.background = AddImage(scene, null, Color.white);
+            v.backgroundFit = scene.Go.AddComponent<AspectRatioFitter>();
+            v.backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            v.backgroundFit.aspectRatio = 16f / 9f;
+            scene.Rt.pivot = new Vector2(0.5f, 0f);
+
+            var safe = Safe(r);
+            // SoundsStepView places the stacks and the animals on the stage for the screen.
+            var stage = Fill(safe, "Stage");
+            v.stage = stage.Rt;
+            Button Template(string name)
+            {
+                var b = Node(stage, name, 960, 540, 300, 300);
+                var img = AddImage(b, null, Color.white, true);
+                img.raycastTarget = true;
+                return MakeTappable(b);
+            }
+            v.animalTemplate = Template("AnimalTemplate");
+            v.hayTemplate = Template("HayTemplate");
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
         }
 
