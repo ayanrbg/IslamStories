@@ -22,8 +22,8 @@ const LAYOUTS = {
     ],
   },
   letters: {
-    // The mosque between the minarets, the courtyard floor below.
-    crop: { left: 470, top: 300, width: 1110, height: 807 },
+    // The mosque and its lit door, the courtyard floor below.
+    crop: { left: 420, top: 330, width: 1100, height: 800 },
     stickers: [
       // Right to left, as Arabic is read: ا then ب, the duckling of ب last.
       { id: 'alif', x: 0.8, y: 0.84, h: 0.5 },
