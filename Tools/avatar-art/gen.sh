@@ -14,6 +14,7 @@ BGSTYLE="Bright cheerful cartoon background for a kids app in soft crayon pastel
 case "$name" in
   bg_*) suf="$BGSTYLE";;
   story_*) suf="$STYLE Soft painterly crayon background scene, gentle light.";;
+  obj_*) suf="$STYLE Plain objects and food with NO faces, no eyes, no mouths, matte, no shine, no highlights. Every item separate and fully visible, far apart, nothing overlapping, isolated on a plain pure white background, no shadows.";;
   ppl_*) suf="$STYLE $PEOPLE_EYES Every person separate and fully visible, nothing overlapping, isolated on a plain pure white background, no shadows.";;
   *) suf="$STYLE $ANIMAL_EYES Every item separate and fully visible, nothing overlapping, isolated on a plain pure white background, no shadows.";;
 esac

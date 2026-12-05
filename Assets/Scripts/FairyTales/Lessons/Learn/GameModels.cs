@@ -40,10 +40,15 @@ namespace FairyTales.Lessons.Learn
         public Dictionary<string, Dictionary<string, string>> prompts = new();
         /// <summary>
         /// A food game (game 3): the session ends with a meal instead of the hear-and-pick check —
-        /// the new words go onto the plate by ear, then «Бисмиллях», the right hand, eating,
-        /// «Альхамдулиллях» (<see cref="MealStep"/>). Art: art/plate; voice/ar/bismillah, alhamdulillah.
+        /// the new words go onto the plate by ear, then «Бисмиллях», eating, «Альхамдулиллях»
+        /// (<see cref="MealStep"/>). Art: art/plate; voice/ar/bismillah, alhamdulillah.
         /// </summary>
         public bool meal;
+        /// <summary>
+        /// The meal starts with cooking baursaks in the kitchen (MealCook). Art: kitchen, board,
+        /// dough, dough_sheet, rolling_pin, baursak_raw, baursak, baursak_sugar, kazan, sieve.
+        /// </summary>
+        public bool cook;
 
         public const string Words = "words", Letters = "letters";
 
@@ -170,11 +175,11 @@ namespace FairyTales.Lessons.Learn
         public const string LetterDot = "letter_dot";
         public const string MealPut = "meal_put";
         public const string MealBismillah = "meal_bismillah";
-        public const string MealRight = "meal_right";
-        public const string MealLeft = "meal_left";
         public const string MealEat = "meal_eat";
         public const string MealAlhamdu = "meal_alhamdu";
         public const string MealYum = "meal_yum";
+        public const string CookKnead = "cook_knead", CookRoll = "cook_roll", CookCut = "cook_cut",
+            CookFry = "cook_fry", CookSugar = "cook_sugar", CookDone = "cook_done";
         /// <summary>In voice/ar of a food game, said by the child with the voice.</summary>
         public const string Bismillah = "bismillah", Alhamdulillah = "alhamdulillah";
         public const int PraiseCount = 5;

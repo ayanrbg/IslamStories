@@ -324,6 +324,16 @@ namespace FairyTales.Lessons.EditorTools
             v.backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             v.backgroundFit.aspectRatio = 16f / 9f;
 
+            // The kitchen of the cooking, over the room and behind the child.
+            var kitchen = Fill(r, "Kitchen");
+            v.cook.kitchen = kitchen.Go.AddComponent<CanvasGroup>();
+            v.cook.kitchen.blocksRaycasts = false;
+            var kitchenBg = Fill(kitchen, "Background");
+            v.cook.background = AddImage(kitchenBg, null, Color.white);
+            v.cook.backgroundFit = kitchenBg.Go.AddComponent<AspectRatioFitter>();
+            v.cook.backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            v.cook.backgroundFit.aspectRatio = 16f / 9f;
+
             var safe = Safe(r);
             // The child, with their own face, at the cloth on the left.
             v.child = (RectTransform)AvatarScreenBuilder.Avatar(safe, "Child", AvatarPerson.Child, 300, 640, 420, 700, A.BL).transform;
@@ -338,12 +348,16 @@ namespace FairyTales.Lessons.EditorTools
             Img(thought, "CloudR", Shapes.Circle, 255, 105, 120, 110, A.C, Color.white, false);
             v.thoughtPlate = Img(thought, "Plate", null, 175, 100, 150, 140).Go.GetComponent<Image>();
 
-            Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.6f), new Color(1, 1, 1, 0)), 1080, 870, 700, 360);
-            // The plate lies on the dastarkhan cloth, the food around it.
-            v.plate = Img(safe, "Plate", null, 1080, 870, 330, 300).Go.GetComponent<Image>();
+            // Plates and food: one group, hidden while the child cooks.
+            var room = Fill(safe, "Room");
+            v.room = room.Go.AddComponent<CanvasGroup>();
+            Img(room, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.6f), new Color(1, 1, 1, 0)), 1080, 870, 700, 360);
+            // The plate lies on the dastarkhan cloth, the food around it; the baursaks' plate beside it.
+            v.plate = Img(room, "Plate", null, 1080, 870, 330, 300).Go.GetComponent<Image>();
+            v.plate2 = Img(room, "Plate2", null, 1460, 870, 330, 300).Go.GetComponent<Image>();
 
-            // Food and hands on the cloth; a dragged food moves above everything here.
-            var table = Fill(safe, "Table");
+            // Food on the cloth; a dragged food moves above everything here.
+            var table = Fill(room, "Table");
             v.table = table.Rt;
             var template = Node(table, "FoodTemplate", 960, 540, 210, 210);
             AddImage(template, null, Color.white, true).raycastTarget = true;
@@ -353,20 +367,65 @@ namespace FairyTales.Lessons.EditorTools
             v.spacing = 180;
             v.rowY = 10;
 
-            // The child's own palms rise from below, as if they look at their hands.
-            Button Palm(string name, float cx)
-            {
-                var palm = Node(table, name, cx, 850, 300, 320);
-                AddImage(palm, null, Color.white, true).raycastTarget = true;
-                return MakeTappable(palm);
-            }
-            v.leftHand = Palm("LeftHand", 740);
-            v.rightHand = Palm("RightHand", 1420);
+            BuildCook(safe, v.cook);
 
             // The two phrases, the only words on screen, in Arabic; the ring fills as the child says it.
             v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ", out v.bismillahRing);
             v.alhamdu = Phrase(safe, "Alhamdu", "الْحَمْدُ لِلَّهِ", out v.alhamduRing);
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
+        }
+
+        /// <summary>The cooking things over the kitchen; MealCook sizes and places them for the screen.</summary>
+        private static void BuildCook(Box safe, MealCook c)
+        {
+            var stage = Fill(safe, "Cook");
+            c.stage = stage.Rt;
+            c.stageGroup = stage.Go.AddComponent<CanvasGroup>();
+            c.front = Img(stage, "TableFront", null, 960, 900, 1920, 300, A.C, Color.white, false).Go.GetComponent<Image>();
+            Image Thing(string name) => Img(stage, name, null, 960, 540, 300, 300).Go.GetComponent<Image>();
+            c.board = Thing("Board");
+            c.sheet = Thing("Sheet");
+            c.dough = Thing("Dough");
+            c.kazan = Thing("Kazan");
+            c.serve = Thing("Plate");
+
+            // The dashed lines to cut along and the cuts.
+            RectTransform Guide(string name, bool vertical)
+            {
+                var g = Node(stage, name, 960, 540, vertical ? 18 : 460, vertical ? 270 : 18);
+                int n = vertical ? 4 : 10;
+                for (int i = 0; i < n; i++)
+                {
+                    var dash = Img(g, "Dash", Shapes.Rounded, 0, 0, vertical ? 14 : 28, vertical ? 26 : 14, A.C, Pal.LavDeep, false);
+                    var rt = dash.Rt;
+                    float t = (i + 0.5f) / n;
+                    rt.anchorMin = rt.anchorMax = vertical ? new Vector2(0.5f, t) : new Vector2(t, 0.5f);
+                    rt.anchoredPosition = Vector2.zero;
+                    var img = dash.Go.GetComponent<Image>();
+                    img.type = Image.Type.Sliced;
+                    img.pixelsPerUnitMultiplier = Shapes.RoundedRadius / 7f;
+                }
+                return g.Rt;
+            }
+            c.guideV = Guide("GuideV", true);
+            c.guideH = Guide("GuideH", false);
+            Image Cut(string name) => Img(stage, name, null, 960, 540, 12, 12, A.C, Pal.Hex("B48A55"), false).Go.GetComponent<Image>();
+            c.cutV = Cut("CutV");
+            c.cutH = Cut("CutH");
+
+            var piece = Img(stage, "PieceTemplate", null, 960, 540, 150, 150);
+            Img(piece, "Sugar", null, 75, 75, 150, 150, A.Fill);
+            c.pieceTemplate = piece.Go.GetComponent<Image>();
+            c.pin = Thing("Pin");
+            c.sieve = Thing("Sieve");
+            var fx = Fill(stage, "Fx");
+            c.fx = fx.Rt;
+            c.dotTemplate = Img(fx, "Dot", Shapes.Circle, 960, 540, 20, 20, A.C, Color.white, false).Go.GetComponent<Image>();
+
+            // Every touch on the stage; the things under it don't catch the pointer.
+            var pad = Fill(stage, "Pad");
+            AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
+            c.pad = pad.Go.AddComponent<TracePad>();
         }
 
         /// <summary>A tappable Arabic phrase bubble with a microphone ring (its holder pops in and out).</summary>

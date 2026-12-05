@@ -18,12 +18,13 @@ namespace FairyTales.Lessons
     ///  1. Feed: the voice says «Положи на тарелку» and the Arabic word; the child drags (or taps)
     ///     that food onto the plate — the closing hear-and-pick check of the new words. The rest
     ///     of the food leaves the cloth.
-    ///  2. «Бисмиллях» out loud: the phrase in Arabic with a microphone ring that fills while
-    ///     the child speaks; then the voice says it right. No microphone — a tap on the phrase.
-    ///  3. The right hand: the child's own two palms rise from below; the right one waves, the
-    ///     left one shyly wobbles. The right hand stays and feeds.
-    ///  4. Eat: the child carries food from the plate to their own mouth (drag, or a tap and the
-    ///     hand does it): «ням-ням», crumbs, three bites a food.
+    ///  2. Baursaks are cooked (3 below), then «Бисмиллях» out loud: the phrase in Arabic with a
+    ///     microphone ring that fills while the child speaks; then the voice says it right. No
+    ///     microphone — a tap on the phrase.
+    ///  3. Baursaks: the kitchen fades in and the child cooks them (<see cref="MealCook"/>); back
+    ///     in the room they lie on a second plate beside the food.
+    ///  4. Eat: «Покорми меня!» — the child taps a food (or drags it to their face) and it jumps
+    ///     into their mouth: a squash, crumbs, «ням-ням».
     ///  5. «Альхамдулиллях» out loud like 2, the child jumps for joy, next.
     /// No penalty anywhere; after 7 s without a touch the pointing hand shows what to do.
     /// </summary>
@@ -38,7 +39,11 @@ namespace FairyTales.Lessons
         public RectTransform thought;
         public Image thoughtPlate;
         public Image plate;
-        /// <summary>Food and hands live in here (centre anchors), so they share one coordinate space.</summary>
+        /// <summary>The baursaks' plate, beside the food plate, after the cooking.</summary>
+        public Image plate2;
+        /// <summary>Plates and food: hidden while the child cooks in the kitchen.</summary>
+        public CanvasGroup room;
+        /// <summary>Food lives in here (centre anchors), so it shares one coordinate space.</summary>
         public RectTransform table;
         public Image foodTemplate;
         public Button listen;
@@ -46,9 +51,7 @@ namespace FairyTales.Lessons
         public Image bismillahRing;
         public Button alhamdu;
         public Image alhamduRing;
-        /// <summary>The child's palms (art/hand_left, hand_right), rising from below.</summary>
-        public Button leftHand;
-        public Button rightHand;
+        public MealCook cook = new();
         /// <summary>Box of one food on the cloth, design units.</summary>
         public float foodSize = 230f;
         public float spacing = 300f;
@@ -57,7 +60,7 @@ namespace FairyTales.Lessons
         /// <summary>The row's centre from the table's centre: off the child on the left.</summary>
         public float rowX = 0f;
 
-        private enum Phase { Feed, Bismillah, Hand, Eat, Alhamdu, Done }
+        private enum Phase { Feed, Cook, Bismillah, Eat, Alhamdu, Done }
 
         private class Food
         {
@@ -66,15 +69,12 @@ namespace FairyTales.Lessons
             public Vector2 home;
             public Vector2 slot;
             public bool onPlate;
-            public int bites;
+            public bool eaten;
         }
 
         // On the plate side by side, small, so nothing hides another.
         private static readonly Vector2[] Slots = { new(-80f, 12f), new(80f, 12f), new(0f, 55f), new(0f, -30f) };
         private const float OnPlate = 0.6f;
-        private const int Bites = 3;
-        /// <summary>Where the hand holds a food from: below and to the right of it.</summary>
-        private static readonly Vector2 HoldOffset = new(45f, -80f);
 
         private MealStep _step;
         private readonly List<Food> _foods = new();
@@ -89,7 +89,6 @@ namespace FairyTales.Lessons
         private bool _busy;
         private bool _said;
         private float _childY;
-        private Vector2 _leftHome, _rightHome;
         private LessonMic _mic;
 
         public override void Bind(LessonPlayerScreen player)
@@ -99,10 +98,7 @@ namespace FairyTales.Lessons
             listen.onClick.AddListener(SayPhase);
             bismillah.onClick.AddListener(() => { if (_phase == Phase.Bismillah) Said(); });
             alhamdu.onClick.AddListener(() => { if (_phase == Phase.Alhamdu) Said(); });
-            rightHand.onClick.AddListener(() => OnHand(true));
-            leftHand.onClick.AddListener(() => OnHand(false));
-            _leftHome = ((RectTransform)leftHand.transform).anchoredPosition;
-            _rightHome = ((RectTransform)rightHand.transform).anchoredPosition;
+            cook.Bind(player, child);
         }
 
         public override void Begin(LessonStep step)
@@ -119,10 +115,13 @@ namespace FairyTales.Lessons
             if (scene != null) backgroundFit.aspectRatio = scene.rect.width / scene.rect.height;
             plate.sprite = thoughtPlate.sprite = P.GameSprite("plate");
             plate.enabled = thoughtPlate.enabled = plate.sprite != null;
-            leftHand.image.sprite = P.GameSprite("hand_left");
-            rightHand.image.sprite = P.GameSprite("hand_right");
+            plate2.sprite = plate.sprite;
+            plate2.gameObject.SetActive(false);
+            DOTween.Kill(room);
+            room.alpha = 1f;
+            room.blocksRaycasts = true;
+            cook.Hide();
             foreach (var b in new[] { bismillah, alhamdu }) LessonPlayerScreen.SetShown(b, false);
-            foreach (var h in new[] { leftHand, rightHand }) h.gameObject.SetActive(false);
 
             // The food on the cloth: what goes on the plate and a couple of others, mixed.
             var ids = new List<string>(_step.items);
@@ -134,7 +133,7 @@ namespace FairyTales.Lessons
             }
             Canvas.ForceUpdateCanvases();
             var spots = Spots(ids.Count);
-            for (int i = 0; i < ids.Count; i++) AddFood(ids[i], i, spots[i]);
+            for (int i = 0; i < ids.Count; i++) AddFood(ids[i], ids[i], i, spots[i]);
 
             // Hungry: a thought of an empty plate, a little wobble.
             DOTween.Kill(child);
@@ -152,8 +151,6 @@ namespace FairyTales.Lessons
         }
 
         private string Target => _target < _step.items.Count ? _step.items[_target] : null;
-        private RectTransform HandRt => (RectTransform)rightHand.transform;
-        private Vector2 HandRest => PlateCentre() + new Vector2(270f, -60f);
 
         /// <summary>
         /// Places on the cloth beside the plate: between the child and the plate, and right of the
@@ -185,16 +182,16 @@ namespace FairyTales.Lessons
             for (int i = 0; i < fromRight; i++) spots.Add(right[i]);
             // Still short (a very narrow screen): a second row in front, beside the plate, not before it.
             for (int i = 0; spots.Count < n; i++)
-                spots.Add(new Vector2(centre.x + (i % 2 == 0 ? 1 : -1) * (gap + (i / 2) * foodSize), y - foodSize * 0.9f));
+                spots.Add(new Vector2(centre.x + (i % 2 == 0 ? 1 : -1) * (gap + (i / 2) * foodSize), y - foodSize * 1.1f));
             return spots;
         }
 
-        private void AddFood(string id, int i, Vector2 home)
+        private Food AddFood(string id, string art, int i, Vector2 home)
         {
             var img = UnityEngine.Object.Instantiate(foodTemplate, table);
             img.gameObject.SetActive(true);
             img.name = "Food_" + id;
-            img.sprite = P.Picture(id);
+            img.sprite = P.Picture(art);
             img.preserveAspect = true;
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -208,6 +205,7 @@ namespace FairyTales.Lessons
             pad.Drag += e => OnDrag(food, e);
             pad.Up += e => OnUp(food, e);
             _foods.Add(food);
+            return food;
         }
 
         // ─────────────────────────── finger ───────────────────────────
@@ -216,7 +214,7 @@ namespace FairyTales.Lessons
         {
             _idle = 0;
             if (P.Paused || _busy) return;
-            bool canTake = _phase == Phase.Feed ? !f.onPlate : _phase == Phase.Eat && f.onPlate && f.bites < Bites;
+            bool canTake = _phase == Phase.Feed ? !f.onPlate : _phase == Phase.Eat && f.onPlate && !f.eaten;
             if (!canTake) return;
             _drag = f;
             _downAt = e.position;
@@ -224,12 +222,6 @@ namespace FairyTales.Lessons
             DOTween.Kill(f.rt);
             f.rt.SetAsLastSibling();
             f.rt.DOScale(f.rt.localScale.x * 1.1f, 0.15f).SetId(P.TweenId);
-            if (_phase == Phase.Eat)
-            {
-                // The hand goes under the food it holds.
-                DOTween.Kill(HandRt);
-                HandRt.SetSiblingIndex(f.rt.GetSiblingIndex());
-            }
         }
 
         private void OnDrag(Food f, PointerEventData e)
@@ -239,7 +231,6 @@ namespace FairyTales.Lessons
             if ((e.position - _downAt).sqrMagnitude > 30f * 30f) _moved = true;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(table, e.position, e.pressEventCamera, out var local)) return;
             f.rt.anchoredPosition = local - table.rect.center;
-            if (_phase == Phase.Eat) HandRt.anchoredPosition = f.rt.anchoredPosition + HoldOffset;
         }
 
         private void OnUp(Food f, PointerEventData e)
@@ -248,10 +239,10 @@ namespace FairyTales.Lessons
             _drag = null;
             if (_phase == Phase.Eat)
             {
-                // A tap: the hand takes it to the mouth. A drag counts where it is dropped.
+                // A tap: it jumps into the mouth. A drag counts where it is dropped.
                 if (!_moved || RectTransformUtility.RectangleContainsScreenPoint(child, e.position, e.pressEventCamera))
-                    P.StepRoutine(Feed(f, !_moved));
-                else { BackToPlate(f); RestHand(); }
+                    P.StepRoutine(Eat(f));
+                else BackToPlate(f);
                 return;
             }
             bool onPlate = !_moved || RectTransformUtility.RectangleContainsScreenPoint(plate.rectTransform, e.position, e.pressEventCamera);
@@ -300,7 +291,8 @@ namespace FairyTales.Lessons
                 f.rt.DOAnchorPos(f.home + new Vector2(side * 1400f, -200f), 0.6f).SetEase(Ease.InBack).SetDelay(i * 0.05f).SetId(P.TweenId);
             }
             yield return P.Wait(0.5f);
-            StartPhrase(Phase.Bismillah);
+            if (P.Game.cook && cook.Ready(P)) P.StepRoutine(Cook());
+            else StartPhrase(Phase.Bismillah);
         }
 
         private void Wrong(Food f)
@@ -389,138 +381,118 @@ namespace FairyTales.Lessons
             P.StepRoutine(SayThen(clip, () =>
             {
                 LessonPlayerScreen.SetShown(button, false);
-                if (phase == Phase.Bismillah) { ShowHands(); return; }
+                if (phase == Phase.Bismillah) { _phase = Phase.Eat; SayPhase(); return; }
                 _phase = Phase.Done;
                 Diagnostics.Analytics.Log("game_meal", ("game", P.Game.id), ("items", _step.items.Count));
                 P.StepRoutine(P.NextAfter(0.8f));
             }));
         }
 
-        // ─────────────────────────── 3. The right hand ───────────────────────────
+        // ─────────────────────────── 3. Baursaks ───────────────────────────
 
-        private void ShowHands()
+        private IEnumerator Cook()
         {
-            _phase = Phase.Hand;
-            foreach (var (b, home, delay) in new[] { (leftHand, _leftHome, 0f), (rightHand, _rightHome, 0.12f) })
+            _phase = Phase.Cook;
+            _busy = true;
+            room.blocksRaycasts = false;
+            room.DOFade(0f, 0.4f).SetId(room);
+            DOTween.Kill(thought);
+            thought.DOScale(0f, 0.3f).SetEase(Ease.InBack).SetId(thought);
+            yield return cook.Run(HopChild);
+
+            // Back in the room: the baursaks on their own plate beside the food.
+            var at = PlateCentre() + new Vector2(PlateGap(), 0f);
+            var p2 = plate2.rectTransform;
+            p2.gameObject.SetActive(true);
+            p2.anchoredPosition = plate.rectTransform.anchoredPosition + new Vector2(PlateGap(), 0f);
+            for (int i = 0; i < cook.Count; i++)
             {
-                var rt = (RectTransform)b.transform;
-                DOTween.Kill(rt);
-                b.gameObject.SetActive(true);
-                b.image.raycastTarget = true;
-                rt.SetAsLastSibling();
-                rt.localScale = Vector3.one;
-                rt.localEulerAngles = Vector3.zero;
-                rt.anchoredPosition = home + new Vector2(0, -700f);
-                rt.DOAnchorPos(home, 0.6f).SetEase(Ease.OutBack).SetDelay(delay).SetId(rt)
-                    .OnComplete(() =>
-                    {
-                        // A gentle «here I am» sway while waiting.
-                        rt.localEulerAngles = new Vector3(0, 0, -4f);
-                        rt.DOLocalRotate(new Vector3(0, 0, 4f), 0.9f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetId(rt);
-                    });
+                var f = AddFood("baursak", "baursak_sugar", i, at + MealCook.PlateSlot(i, plate.rectTransform.rect.width));
+                f.onPlate = true;
+                f.slot = f.home;
+                DOTween.Kill(f.rt);
+                f.rt.localScale = Vector3.one * OnPlate;
             }
-            SayPhase();
+            cook.Leave();
+            room.DOFade(1f, 0.45f).SetId(room);
+            yield return P.Wait(0.5f);
+            room.blocksRaycasts = true;
+            _busy = false;
+            StartPhrase(Phase.Bismillah);
         }
 
-        private void OnHand(bool right)
+        /// <summary>The baursak plate's distance from the food plate: on the right, inside the screen.</summary>
+        private float PlateGap()
         {
-            if (_phase != Phase.Hand || _busy) return;
-            _idle = 0;
-            var rt = (RectTransform)(right ? rightHand : leftHand).transform;
-            DOTween.Kill(rt);
-            rt.localEulerAngles = Vector3.zero;
-            if (!right)
-            {
-                // Shy: ducks a little, wobbles, comes back.
-                DOTween.Sequence().SetId(rt)
-                    .Append(rt.DOScale(0.88f, 0.15f))
-                    .Append(rt.DOShakeRotation(0.5f, new Vector3(0, 0, 14f), 10, 0))
-                    .Append(rt.DOScale(1f, 0.2f).SetEase(Ease.OutBack));
-                P.Say(P.PromptClip(GameVoice.MealLeft));
-                return;
-            }
-            // The right hand waves «it's me!», the left one goes.
-            P.Burst(rt, 10, 240f);
-            DOTween.Sequence().SetId(rt)
-                .Append(rt.DOScale(1.15f, 0.2f).SetEase(Ease.OutBack))
-                .Append(rt.DOLocalRotate(new Vector3(0, 0, -18f), 0.14f))
-                .Append(rt.DOLocalRotate(new Vector3(0, 0, 18f), 0.14f))
-                .Append(rt.DOLocalRotate(new Vector3(0, 0, -18f), 0.14f))
-                .Append(rt.DOLocalRotate(new Vector3(0, 0, 18f), 0.14f))
-                .Append(rt.DOLocalRotate(Vector3.zero, 0.12f));
-            var left = (RectTransform)leftHand.transform;
-            DOTween.Kill(left);
-            left.DOAnchorPos(_leftHome + new Vector2(0, -700f), 0.5f).SetEase(Ease.InBack).SetDelay(0.7f).SetId(left);
-            P.StepRoutine(SayThen(P.NextPraise().clip, () =>
-            {
-                leftHand.gameObject.SetActive(false);
-                // The right hand stays by the plate: it is the one that feeds.
-                rightHand.image.raycastTarget = false;
-                _phase = Phase.Eat;
-                RestHand();
-                SayPhase();
-            }));
+            float w = plate.rectTransform.rect.width;
+            float room = table.rect.width / 2f - w * 0.6f - PlateCentre().x;
+            return Mathf.Min(w * 1.15f, room);
         }
 
         // ─────────────────────────── 4. Eat ───────────────────────────
 
-        private void RestHand()
-        {
-            DOTween.Kill(HandRt);
-            HandRt.DOAnchorPos(HandRest, 0.4f).SetEase(Ease.OutQuad).SetId(HandRt);
-            HandRt.DOScale(0.42f, 0.4f).SetId(HandRt);
-            HandRt.DOLocalRotate(Vector3.zero, 0.3f).SetId(HandRt);
-        }
-
-        /// <summary>The food goes to the mouth with the hand, a bite, the rest back on the plate.</summary>
-        private IEnumerator Feed(Food f, bool carry)
+        /// <summary>The food jumps into the child's mouth: a squash, crumbs, «ням-ням».</summary>
+        private IEnumerator Eat(Food f)
         {
             _busy = true;
+            f.eaten = true;
             DOTween.Kill(f.rt);
-            DOTween.Kill(HandRt);
-            HandRt.SetSiblingIndex(f.rt.GetSiblingIndex());
             var mouth = Mouth();
-            if (carry)
-            {
-                // The hand reaches for the food first.
-                HandRt.DOAnchorPos(f.rt.anchoredPosition + HoldOffset, 0.25f).SetEase(Ease.OutQuad).SetId(HandRt);
-                HandRt.DOScale(0.42f, 0.25f).SetId(HandRt);
-                yield return P.Wait(0.25f);
-            }
+            f.rt.SetAsLastSibling();
             // Small at the mouth, so the face stays in sight.
-            f.rt.DOAnchorPos(mouth, 0.35f).SetEase(Ease.InOutQuad).SetId(P.TweenId);
-            f.rt.DOScale(0.4f * (1f - f.bites * 0.25f), 0.35f).SetId(P.TweenId);
-            // The hand stays below the chin, the food just at the mouth.
-            HandRt.DOScale(0.32f, 0.35f).SetId(HandRt);
-            HandRt.DOAnchorPos(mouth + new Vector2(18f, -58f), 0.35f).SetEase(Ease.InOutQuad).SetId(HandRt);
-            yield return P.Wait(0.35f);
-
-            f.bites++;
-            HopChild(28f);
-            P.Say(P.PromptClip(GameVoice.MealYum));
-            if (f.bites < Bites)
-            {
-                f.rt.DOPunchScale(Vector3.one * -0.1f, 0.2f, 6).SetId(P.TweenId);
-                yield return P.Wait(0.25f);
-                BackToPlate(f);
-            }
-            else f.rt.DOScale(0f, 0.25f).SetEase(Ease.InBack).SetId(P.TweenId);
-            RestHand();
+            f.rt.DOJumpAnchorPos(mouth, 90f, 1, 0.4f).SetEase(Ease.InOutQuad).SetId(P.TweenId);
+            f.rt.DOScale(0.35f, 0.4f).SetId(P.TweenId);
             yield return P.Wait(0.4f);
-            _busy = false;
-            foreach (var o in _foods) if (o.onPlate && o.bites < Bites) yield break;
-            // All eaten: thanks to Allah.
+            f.rt.DOScale(0f, 0.15f).SetEase(Ease.InBack).SetId(P.TweenId);
+            Munch();
+            P.Say(P.PromptClip(GameVoice.MealYum));
             yield return P.Wait(0.5f);
-            DOTween.Kill(HandRt);
-            HandRt.DOAnchorPos(_rightHome + new Vector2(0, -700f), 0.5f).SetEase(Ease.InBack).SetId(HandRt);
+            _busy = false;
+            foreach (var o in _foods) if (o.onPlate && !o.eaten) yield break;
+            // All eaten: thanks to Allah.
+            yield return P.Wait(0.6f);
             StartPhrase(Phase.Alhamdu);
+        }
+
+        /// <summary>A happy chew: the child squashes twice, stars of crumbs.</summary>
+        private void Munch()
+        {
+            DOTween.Kill(child);
+            child.localEulerAngles = Vector3.zero;
+            child.anchoredPosition = new Vector2(child.anchoredPosition.x, _childY);
+            child.localScale = Vector3.one;
+            DOTween.Sequence().SetId(child)
+                .Append(child.DOScale(new Vector3(1.06f, 0.94f, 1f), 0.1f))
+                .Append(child.DOScale(new Vector3(0.97f, 1.04f, 1f), 0.1f))
+                .Append(child.DOScale(new Vector3(1.05f, 0.95f, 1f), 0.1f))
+                .Append(child.DOScale(Vector3.one, 0.2f).SetEase(Ease.OutBack));
+            // Crumbs fall from the mouth, down and aside: nothing covers the face.
+            var at = Mouth() + new Vector2(0f, -20f);
+            for (int i = 0; i < 7; i++)
+            {
+                var crumb = new GameObject("Crumb", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                crumb.sprite = cook.dotTemplate.sprite;
+                crumb.raycastTarget = false;
+                crumb.color = i % 2 == 0 ? new Color(0.88f, 0.66f, 0.38f) : new Color(0.96f, 0.82f, 0.55f);
+                var rt = crumb.rectTransform;
+                rt.SetParent(table, false);
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = Vector2.one * UnityEngine.Random.Range(9f, 16f);
+                rt.anchoredPosition = at;
+                float side = (i - 3) * 22f + UnityEngine.Random.Range(-8f, 8f);
+                var go = crumb.gameObject;
+                DOTween.Sequence().SetId(P.TweenId)
+                    .Append(rt.DOJumpAnchorPos(at + new Vector2(side, UnityEngine.Random.Range(-140f, -90f)), 30f, 1, 0.6f).SetEase(Ease.Linear))
+                    .Insert(0.35f, crumb.DOFade(0f, 0.25f))
+                    .OnComplete(() => UnityEngine.Object.Destroy(go));
+            }
         }
 
         private void BackToPlate(Food f)
         {
             DOTween.Kill(f.rt);
             f.rt.DOAnchorPos(f.slot, 0.35f).SetEase(Ease.OutQuad).SetId(P.TweenId);
-            f.rt.DOScale(OnPlate * (1f - f.bites * 0.25f), 0.25f).SetId(P.TweenId);
+            f.rt.DOScale(OnPlate, 0.25f).SetId(P.TweenId);
         }
 
         // ─────────────────────────── helpers ───────────────────────────
@@ -567,7 +539,7 @@ namespace FairyTales.Lessons
             {
                 case Phase.Feed: if (Target != null) P.Say(P.PromptClip(GameVoice.MealPut), P.ArabicClip(Target)); break;
                 case Phase.Bismillah: P.Say(P.PromptClip(GameVoice.MealBismillah)); break;
-                case Phase.Hand: P.Say(P.PromptClip(GameVoice.MealRight)); break;
+                case Phase.Cook: cook.SayPrompt(); break;
                 case Phase.Eat: P.Say(P.PromptClip(GameVoice.MealEat)); break;
                 case Phase.Alhamdu: P.Say(P.PromptClip(GameVoice.MealAlhamdu)); break;
             }
@@ -579,7 +551,7 @@ namespace FairyTales.Lessons
             _idle = 0;
             while (_phase != Phase.Done)
             {
-                if (!P.Paused && !_busy && _drag == null) _idle += Time.unscaledDeltaTime;
+                if (!P.Paused && !_busy && _drag == null && _phase != Phase.Cook) _idle += Time.unscaledDeltaTime;
                 if (_idle > 7f)
                 {
                     _idle = 0;
@@ -587,9 +559,8 @@ namespace FairyTales.Lessons
                     {
                         case Phase.Feed: PointAtTarget(); SayPhase(); break;
                         case Phase.Bismillah: P.PointAt((RectTransform)bismillah.transform); break;
-                        case Phase.Hand: P.PointAt(HandRt); SayPhase(); break;
                         case Phase.Eat:
-                            foreach (var f in _foods) if (f.onPlate && f.bites < Bites) { P.PointAt(f.rt); break; }
+                            foreach (var f in _foods) if (f.onPlate && !f.eaten) { P.PointAt(f.rt); break; }
                             SayPhase();
                             break;
                         case Phase.Alhamdu: P.PointAt((RectTransform)alhamdu.transform); break;
@@ -603,6 +574,9 @@ namespace FairyTales.Lessons
         {
             foreach (var f in _foods) if (f.rt != null) UnityEngine.Object.Destroy(f.rt.gameObject);
             _foods.Clear();
+            if (table != null)
+                for (int i = table.childCount - 1; i >= 0; i--)
+                    if (table.GetChild(i).name == "Crumb") UnityEngine.Object.Destroy(table.GetChild(i).gameObject);
             _drag = null;
         }
 
@@ -613,7 +587,8 @@ namespace FairyTales.Lessons
             _mic = null;
             if (child != null) DOTween.Kill(child);
             if (thought != null) DOTween.Kill(thought);
-            foreach (var h in new[] { leftHand, rightHand }) if (h != null) DOTween.Kill(h.transform);
+            if (room != null) DOTween.Kill(room);
+            cook.End();
             foreach (var b in new[] { bismillah, alhamdu }) if (b != null) DOTween.Kill(b.transform);
             Clear();
         }
