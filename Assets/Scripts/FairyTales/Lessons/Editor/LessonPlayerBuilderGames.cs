@@ -39,7 +39,7 @@ namespace FairyTales.Lessons.EditorTools
             s.fxStar = Img(fx, "Star", Art("reward_star"), 960, 540, 110, 110).Go.GetComponent<Image>();
             s.fxStar.gameObject.SetActive(false);
             var hand = Img(root, "Hand", Art("icon_hand"), 960, 540, 170, 170);
-            hand.Rt.pivot = new Vector2(0.39f, 0.88f); // the fingertip
+            hand.Rt.pivot = new Vector2(0.19f, 0.89f); // the fingertip
             s.hand = hand.Rt;
             hand.Go.SetActive(false);
         }
@@ -305,7 +305,7 @@ namespace FairyTales.Lessons.EditorTools
             v.pad = pad.Go.AddComponent<TracePad>();
 
             var hand = Img(safe, "Hand", Art("icon_hand"), 960, 590, 170, 170);
-            hand.Rt.pivot = new Vector2(0.39f, 0.88f);
+            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
             v.hand = hand.Rt;
             hand.Go.SetActive(false);
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
@@ -434,7 +434,7 @@ namespace FairyTales.Lessons.EditorTools
             OutlineRound(dot);
             v.dot = dot.Rt;
             var hand = Img(letterBox, "Hand", Art("icon_hand"), box / 2, box / 2, 160, 160);
-            hand.Rt.pivot = new Vector2(0.39f, 0.88f);
+            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
             v.hand = hand.Rt;
             hand.Go.SetActive(false);
 

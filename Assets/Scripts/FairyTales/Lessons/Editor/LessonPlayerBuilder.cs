@@ -710,7 +710,7 @@ namespace FairyTales.Lessons.EditorTools
             OutlineRound(dot);
             v.tracer.dot = dot.Rt;
             var hand = Img(pic, "Hand", Art("icon_hand"), pw / 2, ph / 2, 150, 150);
-            hand.Rt.pivot = new Vector2(0.39f, 0.88f);
+            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
             v.tracer.hand = hand.Rt;
             hand.Go.SetActive(false);
 

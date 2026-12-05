@@ -492,7 +492,7 @@ namespace FairyTales.Lessons
             f.rt.DOScale(0.4f * (1f - f.bites * 0.25f), 0.35f).SetId(P.TweenId);
             // The hand stays below the chin, the food just at the mouth.
             HandRt.DOScale(0.32f, 0.35f).SetId(HandRt);
-            HandRt.DOAnchorPos(mouth + new Vector2(25f, -85f), 0.35f).SetEase(Ease.InOutQuad).SetId(HandRt);
+            HandRt.DOAnchorPos(mouth + new Vector2(18f, -58f), 0.35f).SetEase(Ease.InOutQuad).SetId(HandRt);
             yield return P.Wait(0.35f);
 
             f.bites++;
