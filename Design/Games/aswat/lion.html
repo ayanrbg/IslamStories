@@ -1,6 +1,0 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>Рык льва: выбери</title>
-<style>body{font-family:system-ui;background:#fff6e6;margin:16px}.g{display:flex;flex-wrap:wrap;gap:14px}
-.c{background:#fff;border-radius:18px;padding:12px;width:170px;text-align:center;cursor:pointer;box-shadow:0 2px 6px #0002;font-size:26px}
-.c img{height:120px}.s{font-size:12px;color:#667}</style>
-<h1>Какой рык льва лучше? Нажми, чтобы послушать</h1><div class="g" id="g"></div>
-<script>for(let i=1;i<=8;i++){const d=document.createElement('div');d.className='c';d.innerHTML=`<img src="review/lion.png"><div>${i}</div><div class="s">${i<8?'CC0, можно без автора':'CC BY-SA 4.0'}</div>`;const a=new Audio(`review/lion${i}.ogg`);d.onclick=()=>{a.currentTime=0;a.play()};document.getElementById('g').append(d)}</script></html>
