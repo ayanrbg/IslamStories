@@ -517,6 +517,10 @@ namespace FairyTales.Lessons.EditorTools
             }
             v.animalTemplate = Template("AnimalTemplate");
             v.hayTemplate = Template("HayTemplate");
+            // Sparkles over everything on the stage, on the same centre-anchored grid.
+            var fx = Node(stage, "Fx", 960, 540, 10, 10);
+            v.fx = fx.Rt;
+            v.sparkleTemplate = Img(fx, "Sparkle", Shapes.Sparkle, 5, 5, 40, 40, A.C, Color.white, false).Go.GetComponent<Image>();
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
         }
 

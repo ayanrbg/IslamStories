@@ -39,6 +39,9 @@ namespace FairyTales.Lessons
         public Button animalTemplate;
         public Button hayTemplate;
         public Button listen;
+        /// <summary>Sparkles of a find (a four-point star, no face), in their own layer above the animals.</summary>
+        public RectTransform fx;
+        public Image sparkleTemplate;
 
         /// <summary>The haystack's height as a part of the stage's height.</summary>
         public float hayHeight = 0.36f;
@@ -77,6 +80,7 @@ namespace FairyTales.Lessons
         {
             base.Bind(player);
             animalTemplate.gameObject.SetActive(false);
+            sparkleTemplate.gameObject.SetActive(false);
             hayTemplate.gameObject.SetActive(false);
             listen.onClick.AddListener(Repeat);
             // The chorus sings over itself: its own source, so the voices overlap.
@@ -197,6 +201,7 @@ namespace FairyTales.Lessons
             foreach (var s in _spots) if (s.animal != null && !s.shown) s.animal.SetAsLastSibling();
             foreach (var s in _spots) s.hay.SetAsLastSibling();
             foreach (var s in _spots) if (s.animal != null && s.shown) s.animal.SetAsLastSibling();
+            fx.SetAsLastSibling();
         }
 
         private Spot Target => _spots.Find(s => s.item == _hide.item);
@@ -315,7 +320,7 @@ namespace FairyTales.Lessons
         {
             JumpOut(s);
             yield return P.Wait(0.6f);
-            P.Burst(s.animal, 8, 260f);
+            Twinkle(s.animal, 8);
             yield return P.SayAndWait(P.PromptClip(GameVoice.HideFound), P.ArabicClip(s.item));
             yield return P.Wait(0.5f);
 
@@ -372,7 +377,7 @@ namespace FairyTales.Lessons
             // The others come out too: everyone was hiding.
             foreach (var o in _spots) if (o != s && o.animal != null) JumpOut(o, 0.35f);
             yield return P.Wait(0.6f);
-            P.Burst(s.animal, 12, 340f);
+            Twinkle(s.animal, 12);
             yield return P.SayAndWait(P.NextPraise().clip, P.ArabicClip(s.item));
             yield return P.Wait(0.6f);
             P.Next();
@@ -465,7 +470,7 @@ namespace FairyTales.Lessons
             rt.localEulerAngles = Vector3.zero;
             rt.localScale = Vector3.one;
             Moves.Hop(rt, P.TweenId, 70f);
-            P.Burst(rt, 9, 280f);
+            Twinkle(rt, 9);
             // The animal answers to its name.
             yield return P.SayAndWait(Sound(id), P.NextPraise().clip);
             Moves.Sway(rt, P.TweenId, 2.5f, 1.5f);
@@ -493,7 +498,7 @@ namespace FairyTales.Lessons
                 yield return P.Wait(0.55f);
             }
             yield return P.Wait(1.2f);
-            foreach (var (b, _) in _row) P.Burst((RectTransform)b.transform, 5, 220f);
+            foreach (var (b, _) in _row) Twinkle((RectTransform)b.transform, 5);
             yield return P.SayAndWait(P.PromptClip(GameVoice.ChorusDone));
             yield return P.Wait(0.6f);
             P.Next();
@@ -547,8 +552,48 @@ namespace FairyTales.Lessons
             }
         }
 
+        /// <summary>Yellow sparkles blink around the sticker and go (no faces near the animals).</summary>
+        private void Twinkle(RectTransform around, int count)
+        {
+            var r = around.rect;
+            fx.anchorMin = fx.anchorMax = new Vector2(0.5f, 0.5f);
+            fx.anchoredPosition = Vector2.zero;
+            fx.SetAsLastSibling();
+            // Pivots at the feet, anchors at the stage centre: the middle of the sticker in fx terms.
+            var centre = around.anchoredPosition + new Vector2(0, r.height / 2);
+            float reach = Mathf.Max(r.width, r.height) * 0.6f;
+            for (int i = 0; i < count; i++)
+            {
+                var d = UnityEngine.Object.Instantiate(sparkleTemplate, fx);
+                d.gameObject.SetActive(true);
+                d.raycastTarget = false;
+                d.color = new Color(1f, 0.84f, 0.2f);
+                var rt = d.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                float a = (i + UnityEngine.Random.value * 0.5f) / count * Mathf.PI * 2;
+                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                rt.anchoredPosition = centre + dir * reach * 0.4f;
+                float size = Mathf.Max(r.height, r.width) * UnityEngine.Random.Range(0.2f, 0.3f);
+                rt.sizeDelta = new Vector2(size, size);
+                rt.localScale = Vector3.zero;
+                rt.localEulerAngles = new Vector3(0, 0, UnityEngine.Random.Range(-20f, 20f));
+                var go = d.gameObject;
+                DOTween.Sequence().SetId(P.TweenId)
+                    .AppendInterval(UnityEngine.Random.Range(0f, 0.2f))
+                    .Append(rt.DOScale(1.2f, 0.2f).SetEase(Ease.OutBack))
+                    .Join(rt.DOAnchorPos(centre + dir * reach, 0.6f).SetEase(Ease.OutQuad))
+                    .Insert(0.45f, rt.DOScale(0f, 0.35f).SetEase(Ease.InQuad))
+                    .OnComplete(() => UnityEngine.Object.Destroy(go));
+            }
+        }
+
         private void Clear()
         {
+            for (int i = fx.childCount - 1; i >= 0; i--)
+            {
+                var c = fx.GetChild(i);
+                if (c != sparkleTemplate.transform) UnityEngine.Object.Destroy(c.gameObject);
+            }
             foreach (var s in _spots)
             {
                 if (s.animal != null) UnityEngine.Object.Destroy(s.animal.gameObject);
