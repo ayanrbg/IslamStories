@@ -52,8 +52,8 @@ namespace FairyTales.Lessons
         /// <summary>Box of one food on the cloth, design units.</summary>
         public float foodSize = 230f;
         public float spacing = 300f;
-        /// <summary>The cloth row's height from the table's centre.</summary>
-        public float rowY = -330f;
+        /// <summary>The food on the cloth: its height from the plate's centre.</summary>
+        public float rowY = 0f;
         /// <summary>The row's centre from the table's centre: off the child on the left.</summary>
         public float rowX = 0f;
 
@@ -69,10 +69,12 @@ namespace FairyTales.Lessons
             public int bites;
         }
 
-        private static readonly Vector2[] Slots = { new(-75f, 5f), new(75f, 5f), new(0f, 50f), new(0f, -35f) };
+        // On the plate side by side, small, so nothing hides another.
+        private static readonly Vector2[] Slots = { new(-80f, 12f), new(80f, 12f), new(0f, 55f), new(0f, -30f) };
+        private const float OnPlate = 0.6f;
         private const int Bites = 3;
         /// <summary>Where the hand holds a food from: below and to the right of it.</summary>
-        private static readonly Vector2 HoldOffset = new(60f, -95f);
+        private static readonly Vector2 HoldOffset = new(45f, -80f);
 
         private MealStep _step;
         private readonly List<Food> _foods = new();
@@ -130,7 +132,9 @@ namespace FairyTales.Lessons
                 int j = UnityEngine.Random.Range(0, i + 1);
                 (ids[i], ids[j]) = (ids[j], ids[i]);
             }
-            for (int i = 0; i < ids.Count; i++) AddFood(ids[i], i, ids.Count);
+            Canvas.ForceUpdateCanvases();
+            var spots = Spots(ids.Count);
+            for (int i = 0; i < ids.Count; i++) AddFood(ids[i], i, spots[i]);
 
             // Hungry: a thought of an empty plate, a little wobble.
             DOTween.Kill(child);
@@ -151,7 +155,41 @@ namespace FairyTales.Lessons
         private RectTransform HandRt => (RectTransform)rightHand.transform;
         private Vector2 HandRest => PlateCentre() + new Vector2(270f, -60f);
 
-        private void AddFood(string id, int i, int n)
+        /// <summary>
+        /// Places on the cloth beside the plate: between the child and the plate, and right of the
+        /// plate, as many as fit on this screen — half each side when there is room.
+        /// </summary>
+        private List<Vector2> Spots(int n)
+        {
+            var centre = PlateCentre();
+            float y = centre.y + rowY;
+            float gap = plate.rectTransform.rect.width / 2f + foodSize * 0.6f;
+            float leftEnd = ToTable(child, new Vector2(0.3f, 0f)).x + foodSize * 0.55f;
+            float rightEnd = table.rect.width / 2f - foodSize * 0.55f - 20f;
+            var left = new List<Vector2>();
+            var right = new List<Vector2>();
+            // A narrow screen (iPad) packs the food closer before it gives up and makes a second row.
+            for (float step = spacing; step >= foodSize * 0.8f; step -= 10f)
+            {
+                left.Clear();
+                right.Clear();
+                for (float x = centre.x - gap; x >= leftEnd && left.Count < n; x -= step) left.Add(new Vector2(x, y));
+                for (float x = centre.x + gap; x <= rightEnd && right.Count < n; x += step) right.Add(new Vector2(x, y));
+                if (left.Count + right.Count >= n) break;
+            }
+            int fromLeft = Mathf.Min(left.Count, n / 2);
+            int fromRight = Mathf.Min(right.Count, n - fromLeft);
+            fromLeft = Mathf.Min(left.Count, n - fromRight);
+            var spots = new List<Vector2>();
+            for (int i = fromLeft - 1; i >= 0; i--) spots.Add(left[i]);
+            for (int i = 0; i < fromRight; i++) spots.Add(right[i]);
+            // Still short (a very narrow screen): a second row in front, beside the plate, not before it.
+            for (int i = 0; spots.Count < n; i++)
+                spots.Add(new Vector2(centre.x + (i % 2 == 0 ? 1 : -1) * (gap + (i / 2) * foodSize), y - foodSize * 0.9f));
+            return spots;
+        }
+
+        private void AddFood(string id, int i, Vector2 home)
         {
             var img = UnityEngine.Object.Instantiate(foodTemplate, table);
             img.gameObject.SetActive(true);
@@ -161,8 +199,6 @@ namespace FairyTales.Lessons
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(foodSize, foodSize);
-            float step = Mathf.Min(spacing, (table.rect.width - foodSize) / Mathf.Max(1, n - 1));
-            var home = new Vector2(rowX + (i - (n - 1) / 2f) * step, rowY);
             rt.anchoredPosition = home;
             rt.localScale = Vector3.zero;
             rt.DOScale(1f, 0.45f).SetEase(Ease.OutBack).SetDelay(0.1f + i * 0.08f).SetId(P.TweenId);
@@ -240,7 +276,7 @@ namespace FairyTales.Lessons
             }
             DOTween.Kill(f.rt);
             f.rt.DOAnchorPos(f.slot, 0.35f).SetEase(Ease.OutBack).SetId(P.TweenId);
-            f.rt.DOScale(0.8f, 0.35f).SetId(P.TweenId).OnComplete(() => P.Burst(f.rt, 8, 220f));
+            f.rt.DOScale(OnPlate, 0.35f).SetId(P.TweenId).OnComplete(() => P.Burst(f.rt, 8, 220f));
             HopChild(30f);
             P.Say(P.NextPraise().clip, P.ArabicClip(f.id));
             _errors = 0;
@@ -432,7 +468,7 @@ namespace FairyTales.Lessons
         {
             DOTween.Kill(HandRt);
             HandRt.DOAnchorPos(HandRest, 0.4f).SetEase(Ease.OutQuad).SetId(HandRt);
-            HandRt.DOScale(0.5f, 0.4f).SetId(HandRt);
+            HandRt.DOScale(0.42f, 0.4f).SetId(HandRt);
             HandRt.DOLocalRotate(Vector3.zero, 0.3f).SetId(HandRt);
         }
 
@@ -448,18 +484,19 @@ namespace FairyTales.Lessons
             {
                 // The hand reaches for the food first.
                 HandRt.DOAnchorPos(f.rt.anchoredPosition + HoldOffset, 0.25f).SetEase(Ease.OutQuad).SetId(HandRt);
-                HandRt.DOScale(0.5f, 0.25f).SetId(HandRt);
+                HandRt.DOScale(0.42f, 0.25f).SetId(HandRt);
                 yield return P.Wait(0.25f);
             }
             // Small at the mouth, so the face stays in sight.
             f.rt.DOAnchorPos(mouth, 0.35f).SetEase(Ease.InOutQuad).SetId(P.TweenId);
-            f.rt.DOScale(0.45f * (1f - f.bites * 0.25f), 0.35f).SetId(P.TweenId);
-            HandRt.DOAnchorPos(mouth + HoldOffset * 0.7f, 0.35f).SetEase(Ease.InOutQuad).SetId(HandRt);
+            f.rt.DOScale(0.4f * (1f - f.bites * 0.25f), 0.35f).SetId(P.TweenId);
+            // The hand stays below the chin, the food just at the mouth.
+            HandRt.DOScale(0.32f, 0.35f).SetId(HandRt);
+            HandRt.DOAnchorPos(mouth + new Vector2(25f, -85f), 0.35f).SetEase(Ease.InOutQuad).SetId(HandRt);
             yield return P.Wait(0.35f);
 
             f.bites++;
             HopChild(28f);
-            P.Burst(f.rt, 7, 150f);
             P.Say(P.PromptClip(GameVoice.MealYum));
             if (f.bites < Bites)
             {
@@ -483,7 +520,7 @@ namespace FairyTales.Lessons
         {
             DOTween.Kill(f.rt);
             f.rt.DOAnchorPos(f.slot, 0.35f).SetEase(Ease.OutQuad).SetId(P.TweenId);
-            f.rt.DOScale(0.8f * (1f - f.bites * 0.25f), 0.25f).SetId(P.TweenId);
+            f.rt.DOScale(OnPlate * (1f - f.bites * 0.25f), 0.25f).SetId(P.TweenId);
         }
 
         // ─────────────────────────── helpers ───────────────────────────

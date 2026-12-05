@@ -140,6 +140,7 @@ namespace FairyTales.Lessons.EditorTools
             var canvas = GameObject.Find("[UICanvas]")?.GetComponent<Canvas>();
             if (canvas == null) return "no [UICanvas]";
             var mode = canvas.renderMode;
+            var prevCam = canvas.worldCamera;
             var camGo = new GameObject("CaptureCam", typeof(Camera));
             var cam = camGo.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -164,13 +165,50 @@ namespace FairyTales.Lessons.EditorTools
             finally
             {
                 canvas.renderMode = mode;
-                canvas.worldCamera = null;
+                canvas.worldCamera = prevCam; // a Hold stays in place
                 Object.DestroyImmediate(camGo);
                 Object.DestroyImmediate(tex);
                 rt.Release();
                 Object.DestroyImmediate(rt);
             }
             return "captured " + path;
+        }
+
+        private static GameObject _holdCam;
+        private static RenderTexture _holdRt;
+
+        /// <summary>
+        /// Keeps [UICanvas] laid out for <paramref name="width"/>×<paramref name="height"/> across frames
+        /// (through a camera into a texture), so a step begun now lays itself out for that screen —
+        /// <see cref="Capture"/> alone only re-renders what was laid out for the game view.
+        /// </summary>
+        public static string Hold(int width, int height)
+        {
+            Release();
+            var canvas = GameObject.Find("[UICanvas]")?.GetComponent<Canvas>();
+            if (canvas == null) return "no [UICanvas]";
+            _holdCam = new GameObject("HoldCam", typeof(Camera));
+            var cam = _holdCam.GetComponent<Camera>();
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            _holdRt = new RenderTexture(width, height, 24);
+            cam.targetTexture = _holdRt;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 5;
+            Canvas.ForceUpdateCanvases();
+            return $"holding {width}x{height}";
+        }
+
+        public static string Release()
+        {
+            var canvas = GameObject.Find("[UICanvas]")?.GetComponent<Canvas>();
+            if (canvas != null && _holdCam != null) { canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.worldCamera = null; }
+            if (_holdCam != null) Object.DestroyImmediate(_holdCam);
+            if (_holdRt != null) { _holdRt.Release(); Object.DestroyImmediate(_holdRt); }
+            _holdCam = null;
+            _holdRt = null;
+            return "released";
         }
 
         [MenuItem("Nooria/Lessons/Play demo lesson")]

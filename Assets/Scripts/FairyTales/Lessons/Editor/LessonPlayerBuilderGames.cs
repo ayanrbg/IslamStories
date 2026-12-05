@@ -338,8 +338,9 @@ namespace FairyTales.Lessons.EditorTools
             Img(thought, "CloudR", Shapes.Circle, 255, 105, 120, 110, A.C, Color.white, false);
             v.thoughtPlate = Img(thought, "Plate", null, 175, 100, 150, 140).Go.GetComponent<Image>();
 
-            Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.7f), new Color(1, 1, 1, 0)), 1120, 690, 760, 460);
-            v.plate = Img(safe, "Plate", null, 1120, 690, 350, 325).Go.GetComponent<Image>();
+            Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.6f), new Color(1, 1, 1, 0)), 1080, 870, 700, 360);
+            // The plate lies on the dastarkhan cloth, the food around it.
+            v.plate = Img(safe, "Plate", null, 1080, 870, 330, 300).Go.GetComponent<Image>();
 
             // Food and hands on the cloth; a dragged food moves above everything here.
             var table = Fill(safe, "Table");
@@ -348,10 +349,9 @@ namespace FairyTales.Lessons.EditorTools
             AddImage(template, null, Color.white, true).raycastTarget = true;
             template.Go.AddComponent<TracePad>();
             v.foodTemplate = template.Go.GetComponent<Image>();
-            v.foodSize = 200;
-            v.spacing = 250;
-            v.rowY = -420;
-            v.rowX = 160;
+            v.foodSize = 170;
+            v.spacing = 180;
+            v.rowY = 10;
 
             // The child's own palms rise from below, as if they look at their hands.
             Button Palm(string name, float cx)
@@ -360,8 +360,8 @@ namespace FairyTales.Lessons.EditorTools
                 AddImage(palm, null, Color.white, true).raycastTarget = true;
                 return MakeTappable(palm);
             }
-            v.leftHand = Palm("LeftHand", 760);
-            v.rightHand = Palm("RightHand", 1480);
+            v.leftHand = Palm("LeftHand", 740);
+            v.rightHand = Palm("RightHand", 1420);
 
             // The two phrases, the only words on screen, in Arabic; the ring fills as the child says it.
             v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ", out v.bismillahRing);
