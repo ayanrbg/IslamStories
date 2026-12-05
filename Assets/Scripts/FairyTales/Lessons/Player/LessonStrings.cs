@@ -148,6 +148,8 @@ namespace FairyTales.Lessons
                 "Pick a face or take a photo, and you'll be in the lessons"),
             ["home_avatar_go"] = ("Сделать", "Жасау", "Let's go"),
             ["home_avatar_later"] = ("Потом", "Кейін", "Later"),
+            ["home_coming_soon"] = ("Скоро", "Жақында", "Soon"),
+            ["home_coming_ok"] = ("Понятно", "Түсінікті", "Got it"),
             ["tree_title"] = ("Дерево добрых дел", "Игі істер ағашы", "Tree of good deeds"),
             ["tree_waiting"] = ("Ждут отметки мамы", "Анасының белгісін күтеді", "Waiting for mum's tick"),
             ["tree_mark"] = ("Отметить", "Белгілеу", "Tick"),

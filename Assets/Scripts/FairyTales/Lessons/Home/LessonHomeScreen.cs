@@ -76,6 +76,19 @@ namespace FairyTales.Lessons
         /// <summary>Topic pictures, picked by a word in the topic id (topic_food for "food"…); the last one for the rest.</summary>
         public Sprite[] topicIcons = Array.Empty<Sprite>();
 
+        [Header("Coming")]
+        /// <summary>
+        /// «Скоро»: what a game that is not made yet will be, for the parent — its card, title and a
+        /// line about it (Resources/Coming/coming.json, cards from Tools/games/soon.js).
+        /// </summary>
+        public GameObject comingPopup;
+        public RectTransform comingCard;
+        public Image comingPicture;
+        public TMP_Text comingTitle;
+        public TMP_Text comingText;
+        public Button comingOk;
+        public Button comingDim;
+
         [Header("Avatar offer")]
         /// <summary>«Сделаем тебя героем!» — once, on the first visit, while the child has no face of their own.</summary>
         public GameObject avatarOffer;
@@ -92,6 +105,8 @@ namespace FairyTales.Lessons
         private Sprite _dayArt;
         private Sprite _coverPlaceholder;
         private readonly List<LessonHomeSection> _topics = new();
+        private readonly List<LessonHomeSection> _coming = new();
+        private ComingList _comingList;
         private bool _loading;
         private static readonly string[] GameIds = { "animals", "letters", "dastarkhan", "tahara", "aswat" };
         private GameDef[] _games;
@@ -128,6 +143,9 @@ namespace FairyTales.Lessons
             avatarOfferGo.onClick.AddListener(() => { HideOffer(); AvatarScreen.Open(AvatarPerson.Child); });
             avatarOfferLater.onClick.AddListener(HideOffer);
             avatarOffer.SetActive(false);
+            comingOk.onClick.AddListener(HideComing);
+            comingDim.onClick.AddListener(HideComing);
+            comingPopup.SetActive(false);
             LessonProgressStore.Changed += OnProgressChanged;
         }
 
@@ -193,6 +211,7 @@ namespace FairyTales.Lessons
         protected override void OnHidden()
         {
             avatarOffer.SetActive(false);
+            comingPopup.SetActive(false);
             DOTween.Kill(Life);
         }
 
@@ -307,6 +326,7 @@ namespace FairyTales.Lessons
         private void Render()
         {
             RenderTopics();
+            RenderComing();
             // Every word learned: ✓ on the card; the game stays open for practice.
             for (int i = 0; i < games.Length && _games != null && i < _games.Length; i++)
                 if (_games[i]?.items != null)
@@ -390,6 +410,109 @@ namespace FairyTales.Lessons
                     tile.button.onClick.AddListener(() => OpenLesson(_sm, lesson, Catalog));
                 }
             }
+        }
+
+        // ─────────────────────────── games to come ───────────────────────────
+
+        [Serializable]
+        private class ComingList { public List<ComingRow> rows = new(); }
+
+        [Serializable]
+        private class ComingRow
+        {
+            public string id;
+            public string icon;
+            public Dictionary<string, string> title = new();
+            public List<ComingItem> items = new();
+        }
+
+        [Serializable]
+        private class ComingItem
+        {
+            public string id;
+            public Dictionary<string, string> title = new();
+            public Dictionary<string, string> about = new();
+        }
+
+        private static ComingList LoadComing()
+        {
+            var asset = Resources.Load<TextAsset>("Coming/coming");
+            if (asset == null) return new ComingList();
+            try { return Newtonsoft.Json.JsonConvert.DeserializeObject<ComingList>(asset.text) ?? new ComingList(); }
+            catch (Exception e) { Debug.LogWarning("[Home] coming: " + e.Message); return new ComingList(); }
+        }
+
+        /// <summary>
+        /// Rows of the games that are not made yet, after the lesson rows (plan §2.3): what the app
+        /// will hold, with a lock; a tap tells the parent what the game will be.
+        /// </summary>
+        private void RenderComing()
+        {
+            _comingList ??= LoadComing();
+            var lang = LessonStrings.Lang;
+            while (_coming.Count < _comingList.rows.Count)
+            {
+                var sec = Instantiate(topicTemplate, sections);
+                sec.tileTemplate.gameObject.SetActive(false);
+                _coming.Add(sec);
+            }
+            for (int i = 0; i < _coming.Count; i++)
+            {
+                var sec = _coming[i];
+                var row = _comingList.rows[i];
+                sec.gameObject.SetActive(true);
+                // After the lesson rows, which the catalog may add later.
+                sec.transform.SetAsLastSibling();
+                sec.name = "Coming " + row.id;
+                sec.title.text = GameItem.Pick(row.title, lang);
+                if (sec.icon != null)
+                {
+                    var icon = topicIcons.FirstOrDefault(x => x != null && x.name == row.icon);
+                    if (icon != null) sec.icon.sprite = icon;
+                }
+                var tiles = sec.row.GetComponentsInChildren<LessonTileView>(true).Where(x => x != sec.tileTemplate).ToList();
+                while (tiles.Count < row.items.Count) tiles.Add(Instantiate(sec.tileTemplate, sec.row));
+                for (int k = 0; k < tiles.Count; k++)
+                {
+                    var tile = tiles[k];
+                    bool show = k < row.items.Count;
+                    tile.gameObject.SetActive(show);
+                    if (!show) continue;
+                    var item = row.items[k];
+                    tile.name = item.id;
+                    tile.SetLabel(GameItem.Pick(item.title, lang));
+                    tile.SetBadge(LessonTileView.Badge.Lock);
+                    var group = tile.GetComponent<CanvasGroup>();
+                    if (group != null) group.alpha = 1f;
+                    var art = Resources.Load<Sprite>("Coming/art/" + item.id);
+                    tile.SetPicture(art != null ? art : _coverPlaceholder);
+                    tile.button.onClick.RemoveAllListeners();
+                    tile.button.onClick.AddListener(() => ShowComing(item, art));
+                }
+            }
+        }
+
+        private void ShowComing(ComingItem item, Sprite art)
+        {
+            var lang = LessonStrings.Lang;
+            Analytics.Log("home_coming_tap", ("item", item.id));
+            comingTitle.text = GameItem.Pick(item.title, lang);
+            comingText.text = GameItem.Pick(item.about, lang);
+            if (art != null) comingPicture.sprite = art;
+            comingPopup.SetActive(true);
+            DOTween.Kill(comingCard);
+            var group = comingPopup.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.DOFade(1f, 0.2f).SetTarget(comingCard);
+            comingCard.localScale = new Vector3(0.75f, 0.75f, 1f);
+            comingCard.DOScale(1f, 0.4f).SetEase(Ease.OutBack);
+        }
+
+        private void HideComing()
+        {
+            DOTween.Kill(comingCard);
+            var group = comingPopup.GetComponent<CanvasGroup>();
+            group.DOFade(0f, 0.15f).SetTarget(comingCard).OnComplete(() => comingPopup.SetActive(false));
         }
 
         private static readonly (string word, string sprite)[] TopicWords =

@@ -178,11 +178,12 @@ namespace FairyTales.Lessons.EditorTools
             // ── the sea, BEHIND every row: a band of water from under the first row down, like the
             //    beach in Speech Blubs. Out of the layout; the first row's cards and ▶ overlap its edge. ──
             const float seaTop = TitleH + PicksH + PicksBelow - 30;
-            var backdrop = Node(c, "Backdrop", c.W / 2, 2000, c.W, 4000, A.T);
+            // Tall enough for every row, the coming ones too (each ~460 high).
+            var backdrop = Node(c, "Backdrop", c.W / 2, 6000, c.W, 12000, A.T);
             backdrop.Go.AddComponent<LayoutElement>().ignoreLayout = true;
             Img(backdrop, "Foam", Shapes.Wave, c.W / 2 - 60, seaTop - 16, c.W + 400, 128, A.T, new Color(1, 1, 1, 0.85f), false);
             Img(backdrop, "Sea", Shapes.Wave, c.W / 2, seaTop, c.W + 400, 128, A.T, Pal.Hex("A9DCF6"), false);
-            var water = Rect(backdrop, "Water", Pal.Hex("A9DCF6"), c.W / 2, seaTop + 64 + 1700, c.W + 400, 3400, 0, A.T);
+            var water = Rect(backdrop, "Water", Pal.Hex("A9DCF6"), c.W / 2, seaTop + 64 + 5700, c.W + 400, 11400, 0, A.T);
             Paper(water, Pal.Hex("6FB3DE"), 0.14f);
             var bubbles = Node(backdrop, "Bubbles", c.W / 2, seaTop + 650, c.W, 1100, A.T);
             var rb = new System.Random(5);
@@ -287,6 +288,47 @@ namespace FairyTales.Lessons.EditorTools
             Img(parents, "Icon", Art("topic_family"), pw - 52, ph / 2, 64, 64);
 
             BuildAvatarOffer(r, s);
+            BuildComing(r, s);
+        }
+
+        /// <summary>
+        /// «Скоро» over the home, for the parent: the card of a game to come on the left, «Скоро»,
+        /// its title and what it will be on the right, «Понятно». A tap on the dim closes it too.
+        /// </summary>
+        private static void BuildComing(Box r, LessonHomeScreen s)
+        {
+            var popup = Fill(r, "Coming");
+            popup.Go.AddComponent<CanvasGroup>();
+            var dim = AddImage(popup, null, new Color(0.17f, 0.13f, 0.32f, 0.55f));
+            dim.raycastTarget = true;
+            s.comingDim = popup.Go.AddComponent<UnityEngine.UI.Button>();
+            s.comingDim.transition = Selectable.Transition.None;
+            s.comingPopup = popup.Go;
+
+            const float w = 1240, h = 600;
+            var holder = Node(popup, "Card", 960, 560, w, h);
+            s.comingCard = holder.Rt;
+            var card = Sticker(holder, "Card", w / 2, h / 2, w, h, 56, Color.white, 14);
+            // The card swallows taps, so only the dim around it closes.
+            card.Go.GetComponentInChildren<Image>().raycastTarget = true;
+
+            // The game's card, rounded like the home tiles.
+            const float pw = 500, ph = 364;
+            var mask = Rect(card, "PictureMask", Color.white, 60 + pw / 2, h / 2, pw, ph, 40);
+            mask.Go.AddComponent<Mask>().showMaskGraphic = false;
+            s.comingPicture = Img(mask, "Picture", Art("card_game_animals"), pw / 2, ph / 2, pw, ph, A.C, null, false).Go.GetComponent<Image>();
+
+            float tx = 60 + pw + 50, tw = w - tx - 60;
+            var chip = Rect(card, "Soon", Pal.Hex("FFE7A3"), tx + 90, 96, 180, 58, 29);
+            Label(AutoFit(Txt(chip, "", FontXB, 30, Pal.Hex("9A6A00"), 90, 28, 160, 50), 20), "home_coming_soon");
+            s.comingTitle = AutoFit(Txt(card, "Аль-Фатиха", FontXB, 54, Pal.Ink, tx + tw / 2, 178, tw, 80, TextAlignmentOptions.Left), 34);
+            // A few lines for the parent: wraps, never shrinks to a single line.
+            s.comingText = Txt(card, "", FontM, 34, Pal.Sub, tx + tw / 2, 340, tw, 230, TextAlignmentOptions.TopLeft);
+            s.comingText.lineSpacing = 6;
+            var ok = Button(card, "Ok", Pal.Rose, tx + 160, 500, 320, 96, A.C, null, 40);
+            Label(PillText(ok), "home_coming_ok");
+            s.comingOk = ok.Go.GetComponent<UnityEngine.UI.Button>();
+            popup.Go.SetActive(false);
         }
 
         /// <summary>The rounded font, white with a thin dark outline and a solid cartoon drop shadow (titles on sand and sea).</summary>
