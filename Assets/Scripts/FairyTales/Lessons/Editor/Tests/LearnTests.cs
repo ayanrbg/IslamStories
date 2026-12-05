@@ -130,6 +130,38 @@ namespace FairyTales.Lessons.EditorTools.Tests
             foreach (var l in s.Steps.OfType<ListenPickStep>()) Assert.AreEqual(2, l.others.Count);
         }
 
+        private static GameDef Letters() => new()
+        {
+            id = "letters", kind = GameDef.Letters,
+            items = new[] { ("alif", "ا", "lion"), ("ba", "ب", "duck"), ("ta", "ت", "apple") }
+                .Select(l => new GameItem { id = l.Item1, letter = l.Item2, ar = l.Item2, example = l.Item3 }).ToList(),
+            words = new[] { "lion", "duck", "apple" }.Select(w => new GameItem { id = w, ar = w }).ToList(),
+        };
+
+        [Test]
+        public void Letter_game_teaches_two_letters_with_their_words()
+        {
+            // A three-year-old too: tracing is what the letter game is about.
+            var s = SessionPlanner.Plan(Letters(), new LearnProgress(), Day1, 3, new Random(1));
+            CollectionAssert.AreEqual(new[] { "alif", "ba" }, s.Fresh);
+            CollectionAssert.AreEqual(new[]
+            {
+                "pick", "repeat", "find", "letter", "reveal", "fact",
+                "repeat", "find", "letter", "reveal", "fact",
+                "listen-pick", "listen-pick",
+                "reward",
+            }, Types(s));
+            Assert.AreEqual("lion", s.Steps.OfType<RevealStep>().First().art);
+            foreach (var f in s.Steps.OfType<FindStep>())
+                Assert.IsTrue(f.others.All(o => o is "alif" or "ba" or "ta"), "only letters among letters");
+
+            // The child picks ba first: its duck comes along.
+            s.Choose(0, "ba");
+            Assert.AreEqual("duck", s.Steps.OfType<RevealStep>().First().art);
+            Assert.AreEqual("duck", s.Steps.OfType<FactStep>().First().art);
+            Assert.AreEqual("lion", s.Steps.OfType<FactStep>().Last().art);
+        }
+
         [Test]
         public void A_three_year_old_does_not_trace()
         {

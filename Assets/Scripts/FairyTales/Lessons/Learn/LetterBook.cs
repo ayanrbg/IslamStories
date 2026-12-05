@@ -64,6 +64,10 @@ namespace FairyTales.Lessons.Learn
             return glyph != null && _byChar.TryGetValue(glyph, out var shape) ? shape : null;
         }
 
+        /// <summary>A letter game's letter itself, else the first letter of the word.</summary>
+        public static LetterShape ForItem(GameItem item) =>
+            item == null ? null : !string.IsNullOrEmpty(item.letter) ? Find(item.letter) : ForWord(item.ar);
+
         /// <summary>The letter a word starts with, its vowel marks dropped; null when there is none to trace.</summary>
         public static LetterShape ForWord(string arabic) => Find(FirstLetter(arabic));
 

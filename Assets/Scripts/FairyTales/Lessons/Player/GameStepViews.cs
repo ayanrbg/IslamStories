@@ -296,8 +296,8 @@ namespace FairyTales.Lessons
                 // Anchored to its spot as a part of the screen: a resize keeps the herd in place.
                 rt.anchorMin = rt.anchorMax = new Vector2(x / size.x, y / size.y);
                 rt.anchoredPosition = Vector2.zero;
-                // Half of them look the other way: a herd, not a copy.
-                if (UnityEngine.Random.value < 0.5f) rt.localScale = new Vector3(-1, 1, 1);
+                // Half of them look the other way: a herd, not a copy. Never a letter: it would be wrong.
+                if (!P.Game.IsLetters && UnityEngine.Random.value < 0.5f) rt.localScale = new Vector3(-1, 1, 1);
                 var flip = rt.localScale;
                 rt.localScale = Vector3.zero;
                 rt.DOScale(flip, 0.45f).SetEase(Ease.OutBack).SetDelay(0.05f * placed.Count).SetId(P.TweenId);
@@ -494,6 +494,8 @@ namespace FairyTales.Lessons
         public Button closeText;
         public Button listen;
         public Button next;
+        /// <summary>The first letter of a letter's word (rose, as the traced letter at its end).</summary>
+        public Color letterMark = new(0.851f, 0.290f, 0.451f);
 
         private FactStep _step;
 
@@ -510,17 +512,19 @@ namespace FairyTales.Lessons
         {
             _step = (FactStep)step;
             var item = P.Item(_step.item);
+            // A letter's word: its picture and word on screen, the letter's own fact and video.
+            var shown = P.Item(_step.art) ?? item;
             var lang = LessonStrings.Lang;
-            sticker.sprite = P.Picture(item.id);
+            sticker.sprite = P.Picture(shown.id);
             sticker.enabled = sticker.sprite != null;
             videoId.text = string.IsNullOrEmpty(item.explain) ? "" : $"{item.explain} · {lang}";
             videoNote.text = LessonStrings.T("video_explain");
             text.text = P.Text(item.Fact(lang));
             textPanel.SetActive(false);
-            sura.text = item.sura ?? "";
-            sura.gameObject.SetActive(!string.IsNullOrEmpty(item.sura));
-            wordAr.text = item.ar;
-            wordTranslit.text = $"{item.Translit(lang)} — {item.Word(lang)}";
+            sura.text = shown.sura ?? "";
+            sura.gameObject.SetActive(!string.IsNullOrEmpty(shown.sura));
+            wordAr.text = shown == item ? item.ar : FirstLetterMarked(shown.ar);
+            wordTranslit.text = shown.Reading(lang);
 
             var rt = sticker.rectTransform;
             rt.localScale = Vector3.zero;
@@ -532,9 +536,38 @@ namespace FairyTales.Lessons
             P.StepRoutine(ReadThenNext());
         }
 
+        /// <summary>
+        /// The word with its first letter (and that letter's vowel marks) in the letter colour. A tag
+        /// in the middle would cut the word in two for the shaper (بَ and طَّة apart), so the word is
+        /// joined here into presentation forms first; ShapedText leaves those as they are.
+        /// </summary>
+        private string FirstLetterMarked(string ar)
+        {
+            if (string.IsNullOrEmpty(ar)) return "";
+            var sb = new RTLTMPro.FastStringBuilder(ar.Length * 2 + 8);
+            RTLTMPro.RTLSupport.FixRTL(ar, sb, farsi: false, fixTextTags: false, preserveNumbers: true);
+            sb.Reverse();
+            var joined = sb.ToString();
+            int n = 1;
+            while (n < joined.Length && ((joined[n] >= 'ً' && joined[n] <= 'ٟ') || joined[n] == 'ٰ')) n++;
+            return $"<color=#{ColorUtility.ToHtmlStringRGB(letterMark)}>{joined.Substring(0, n)}</color>{joined.Substring(n)}";
+        }
+
         private IEnumerator ReadThenNext()
         {
+            if (!string.IsNullOrEmpty(_step.art))
+            {
+                // «Это буква Ба. С неё начинается батта — утёнок», then the word in Arabic.
+                yield return P.SayAndWait(P.ItemClip(GameVoice.Fact(_step.item)), P.ArabicClip(_step.art));
+                yield return Done();
+                yield break;
+            }
             yield return P.SayAndWait(P.PromptClip(GameVoice.FactTitle), P.ItemClip(GameVoice.Fact(_step.item)));
+            yield return Done();
+        }
+
+        private IEnumerator Done()
+        {
             DOTween.Kill(bulb);
             bulb.localScale = Vector3.one;
             P.PopIn(next);
@@ -542,7 +575,11 @@ namespace FairyTales.Lessons
             P.PointAt((RectTransform)next.transform);
         }
 
-        private void Read() => P.Say(P.ItemClip(GameVoice.Fact(_step.item)));
+        private void Read()
+        {
+            if (string.IsNullOrEmpty(_step.art)) P.Say(P.ItemClip(GameVoice.Fact(_step.item)));
+            else P.Say(P.ItemClip(GameVoice.Fact(_step.item)), P.ArabicClip(_step.art));
+        }
     }
 
     // ─────────────────────────── «Покажи, где бақара» ───────────────────────────
@@ -764,7 +801,7 @@ namespace FairyTales.Lessons
             _shown = true;
             var item = P.Item(_step.item);
             answerAr.text = item.ar;
-            answerTranslit.text = $"{item.Translit(LessonStrings.Lang)} — {item.Word(LessonStrings.Lang)}";
+            answerTranslit.text = item.Reading(LessonStrings.Lang);
             hintBubble.SetActive(false);
             answer.SetActive(true);
             answer.transform.localScale = Vector3.one * 0.6f;

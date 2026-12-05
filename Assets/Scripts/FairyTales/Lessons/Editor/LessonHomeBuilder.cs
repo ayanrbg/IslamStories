@@ -47,7 +47,7 @@ namespace FairyTales.Lessons.EditorTools
             LoadFonts();
             foreach (var n in new[] { "home_button", "cover_night", "cover_bismillah", "tree_full", "reward_star", "topic_mosque",
                          "tree_stage1", "tree_stage2", "tree_stage3", "tree_stage4", "leaf_green", "leaf_gold", "topic_sleep", "icon_camera", "coloring_tile", "trace_tile", "char_dad", "char_girl", "topic_family", "icon_flame",
-                         "card_trace", "card_coloring", "card_tree", "card_game_animals", "hero_bg", "badge_burst", "hi_lines", "pattern_sparkles",
+                         "card_trace", "card_coloring", "card_tree", "card_game_animals", "card_game_letters", "hero_bg", "badge_burst", "hi_lines", "pattern_sparkles",
                          "topic_food", "topic_kindness", "topic_dua", "topic_mosque", "topic_animals" })
                 ForceSingle($"{ArtDir}/{n}");
             Directory.CreateDirectory(Path.GetDirectoryName(HomePrefab)!);
@@ -198,8 +198,12 @@ namespace FairyTales.Lessons.EditorTools
             var picks = Section(c, "Picks", PicksH, out s.picksTitle, out var picksRow, PicksBelow);
             s.picksTitle.text = "Адиль, это для тебя!";
             s.day = Hero(picksRow, 600, PicksH);
-            // Word game 1, right after the lesson of the day (plan §2.3). Art: Tools/games/card.js.
-            s.game = View(Tile(picksRow, "GameAnimals", 0, 0, 440, PicksH, Pal.Hex("A6DB8C"), Art("card_game_animals"), true, A.C, 52, "Животные Корана", 30, allBadges: true));
+            // The bundled games, right after the lesson of the day (plan §2.3). Art: Tools/games/card.js.
+            s.games = new[]
+            {
+                View(Tile(picksRow, "GameAnimals", 0, 0, 440, PicksH, Pal.Hex("A6DB8C"), Art("card_game_animals"), true, A.C, 52, "Животные Корана", 30, allBadges: true)),
+                View(Tile(picksRow, "GameLetters", 0, 0, 440, PicksH, Pal.Hex("8C79D6"), Art("card_game_letters"), true, A.C, 52, "Алиф-Ба", 30, allBadges: true)),
+            };
             s.trace = View(Tile(picksRow, "Trace", 0, 0, 340, PicksH, Pal.Hex("B9A3F5"), Art("card_trace"), true, A.C, 52, "Обведи", 30, allBadges: true));
             s.coloring = View(Tile(picksRow, "Coloring", 0, 0, 340, PicksH, Pal.Hex("8CCDF2"), Art("card_coloring"), true, A.C, 52, "Раскраски", 30, allBadges: true));
             s.tales = View(Tile(picksRow, "Tales", 0, 0, 340, PicksH, Pal.Night2, Art("cover_night"), true, A.C, 52, "Сказки", 30, allBadges: true));

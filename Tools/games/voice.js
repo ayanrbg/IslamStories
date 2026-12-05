@@ -11,6 +11,8 @@
 //   Games/<game>/voice/ar/<item>.mp3         the Arabic word; hint_<item>.mp3 — its first sound
 //   LessonVoice/<lang>/<key>.mp3             the player's shared phrases (praise, «try again»…)
 //   Games/<game>/voice/<lang>/find_<item>.mp3, meet_<item>.mp3, fact_<item>.mp3
+//   Games/<game>/voice/<lang>/<key>.mp3      the game's own prompts (game.json "prompts")
+//   Games/<game>/voice/ar/<word>.mp3         a letter game's words (game.json "words")
 // Existing files are kept unless --force.
 const fs = require('fs');
 const path = require('path');
@@ -61,6 +63,12 @@ async function main() {
     if (only.length && !only.includes(id)) continue;
     const game = JSON.parse(fs.readFileSync(path.join(ROOT, id, 'game.json'), 'utf8'));
     const dir = path.join(ROOT, id, 'voice');
+    // The game's own wording of shared prompts («Какую букву будем учить?»).
+    for (const [key, texts] of Object.entries(game.prompts || {}))
+      for (const [lang, code] of Object.entries(LANGS))
+        await say(path.join(dir, lang, key + '.mp3'), texts[lang], code);
+    // A letter game's words on its letters: only the Arabic word.
+    for (const w of game.words || []) await say(path.join(dir, 'ar', w.id + '.mp3'), w.ar, 'ar');
     for (const item of game.items) {
       await say(path.join(dir, 'ar', item.id + '.mp3'), item.ar, 'ar');
       // The first sound, for the recall hint (plan §2.13).

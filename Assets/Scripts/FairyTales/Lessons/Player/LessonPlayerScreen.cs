@@ -639,7 +639,10 @@ namespace FairyTales.Lessons
         /// <summary>A shared prompt's text in the lesson language.</summary>
         public string Prompt(string key) => GamePrompts.T(key, LessonStrings.Lang);
 
-        public string PromptClip(string key) => $"Games/common/voice/{LessonStrings.Lang}/{key}";
+        /// <summary>A shared prompt, or the game's own wording of it (<see cref="GameDef.prompts"/>).</summary>
+        public string PromptClip(string key) => Game != null && Game.HasPrompt(key)
+            ? $"{Game.Folder}/voice/{LessonStrings.Lang}/{key}"
+            : $"Games/common/voice/{LessonStrings.Lang}/{key}";
         public string ItemClip(string key) => Game == null ? null : $"{Game.Folder}/voice/{LessonStrings.Lang}/{key}";
         /// <summary>The Arabic word itself — one recording for every language.</summary>
         public string ArabicClip(string item) => Game == null ? null : $"{Game.Folder}/voice/ar/{item}";

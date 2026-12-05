@@ -43,6 +43,8 @@ namespace FairyTales.Lessons
         private static readonly int RevealId = Shader.PropertyToID("_Reveal");
 
         private RevealStep _step;
+        /// <summary>What is rubbed out: the item, or a letter's word.</summary>
+        private string Shown => string.IsNullOrEmpty(_step.art) ? _step.item : _step.art;
         private Material _mat;
         private Texture2D _maskTex;
         private readonly byte[] _mask = new byte[Res * Res];
@@ -70,7 +72,7 @@ namespace FairyTales.Lessons
             _done = false;
             _shown = 0;
             _hasLast = false;
-            var sprite = P.Picture(_step.item);
+            var sprite = P.Picture(Shown);
             if (sprite == null) { P.Next(); return; }
 
             var scene = P.GameSprite(P.Game.scene);
@@ -253,7 +255,7 @@ namespace FairyTales.Lessons
         private IEnumerator Celebrate()
         {
             yield return P.Wait(0.35f);
-            yield return P.SayAndWait(P.ArabicClip(_step.item));
+            yield return P.SayAndWait(P.ArabicClip(Shown));
             yield return P.Wait(0.9f);
             P.Next();
         }
@@ -329,7 +331,7 @@ namespace FairyTales.Lessons
         {
             _step = (LetterStep)step;
             var item = P.Item(_step.item);
-            _shape = LetterBook.ForWord(item?.ar);
+            _shape = LetterBook.ForItem(item);
             var sprite = LetterBook.Picture(_shape);
             if (_shape == null || sprite == null || _shape.strokes.Count == 0) { P.Next(); return; }
 

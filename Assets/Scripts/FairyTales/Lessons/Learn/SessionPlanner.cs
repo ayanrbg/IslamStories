@@ -34,14 +34,18 @@ namespace FairyTales.Lessons.Learn
         }
 
         /// <summary>A block's word changes from <paramref name="was"/> to <paramref name="now"/>; its scene keeps the same company.</summary>
-        private static void Retarget(List<IItemStep> block, string was, string now)
+        private void Retarget(List<IItemStep> block, string was, string now)
         {
+            // A letter's word goes with the letter.
+            var example = Game?.Item(now)?.example;
             foreach (var s in block)
             {
                 s.Item = now;
                 if (s is FindStep f)
                     for (int i = 0; i < f.others.Count; i++)
                         if (f.others[i] == now) f.others[i] = was;
+                if (s is RevealStep r && r.art != null) r.art = example;
+                if (s is FactStep fact && fact.art != null) fact.art = example;
             }
         }
     }
@@ -54,6 +58,8 @@ namespace FairyTales.Lessons.Learn
     ///     by the Arabic word (4), uses → name it again;
     ///  2. new words — up to 3 (2 after a long warm-up), each: pick → watch and repeat (1) →
     ///     find in the scene → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
+    ///     new letters (a letter game) — up to 2: pick → hear and repeat → find it among other
+    ///     letters → trace it → rub out the word on it → «С неё начинается…»;
     ///  3. closing check — hear each new word and pick its picture (2);
     ///  4. reward.
     /// With nothing new and nothing due, the session practises the items seen longest ago.
@@ -62,6 +68,8 @@ namespace FairyTales.Lessons.Learn
     {
         public const int MaxWarmup = 3;
         public const int MaxNew = 3;
+        /// <summary>Letters are harder than words: two new ones a day at most.</summary>
+        public const int MaxNewLetters = 2;
         public const int FindCount = 3;
 
         /// <summary>Age 0 is «not told»: the steps of a five-year-old.</summary>
@@ -85,7 +93,8 @@ namespace FairyTales.Lessons.Learn
             s.Warmup.AddRange(due);
 
             // 2. New words.
-            int maxNew = due.Count >= 2 ? MaxNew - 1 : MaxNew;
+            int maxNew = game.IsLetters ? MaxNewLetters : MaxNew;
+            if (due.Count >= 2) maxNew--;
             s.Fresh.AddRange(game.items
                 .Where(i => progress.Level(game.Key(i.id)) == 0)
                 .Take(maxNew)
@@ -122,12 +131,27 @@ namespace FairyTales.Lessons.Learn
                         others = Others(game, progress, id, 3, rng, preferMet: false, drawnOnly: true),
                     },
                 };
-                // Then the colour comes back under the finger, and the word's first letter is traced
-                // (from 4: a three-year-old has no tracing, plan §2.13).
-                block.Add(new RevealStep { type = LessonStepType.Reveal, item = id });
-                if (TracesLetters(age) && LetterBook.FirstLetter(game.Item(id)?.ar) != null)
+                if (game.IsLetters)
+                {
+                    // A letter (plan §3, game 2): trace it right to left — the point of the game, so at
+                    // any age; then rub out the word on it, and hear «С неё начинается…».
+                    var example = game.Item(id)?.example;
                     block.Add(new LetterStep { type = LessonStepType.Letter, item = id });
-                block.Add(new FactStep { type = LessonStepType.Fact, item = id });
+                    if (game.Item(example) != null)
+                    {
+                        block.Add(new RevealStep { type = LessonStepType.Reveal, item = id, art = example });
+                        block.Add(new FactStep { type = LessonStepType.Fact, item = id, art = example });
+                    }
+                }
+                else
+                {
+                    // Then the colour comes back under the finger, and the word's first letter is traced
+                    // (from 4: a three-year-old has no tracing, plan §2.13).
+                    block.Add(new RevealStep { type = LessonStepType.Reveal, item = id });
+                    if (TracesLetters(age) && LetterBook.FirstLetter(game.Item(id)?.ar) != null)
+                        block.Add(new LetterStep { type = LessonStepType.Letter, item = id });
+                    block.Add(new FactStep { type = LessonStepType.Fact, item = id });
+                }
                 s.Blocks.Add(block);
                 foreach (var step in block) s.Steps.Add((LessonStep)step);
             }

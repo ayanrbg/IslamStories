@@ -49,8 +49,11 @@ namespace FairyTales.Lessons
         public ScrollRect page;
         public TMP_Text picksTitle;
         public LessonTileView day;
-        /// <summary>Word game 1 «Животные Корана» (plan §2.3, row «Для {имени}»): bundled, works offline.</summary>
-        public LessonTileView game;
+        /// <summary>
+        /// The bundled games (plan §2.3, row «Для {имени}»), in the order of <see cref="GameIds"/>:
+        /// «Животные Корана», «Алиф-Ба». They work offline.
+        /// </summary>
+        public LessonTileView[] games = Array.Empty<LessonTileView>();
         public LessonTileView trace;
         public LessonTileView coloring;
         public LessonTileView tales;
@@ -90,8 +93,8 @@ namespace FairyTales.Lessons
         private Sprite _coverPlaceholder;
         private readonly List<LessonHomeSection> _topics = new();
         private bool _loading;
-        private const string GameId = "animals";
-        private GameDef _game;
+        private static readonly string[] GameIds = { "animals", "letters" };
+        private GameDef[] _games;
         private const string AvatarOfferKey = "lessons_avatar_offered";
 
         private static bool Subscribed => IAPManager.Instance != null && IAPManager.Instance.IsSubscribed;
@@ -106,7 +109,11 @@ namespace FairyTales.Lessons
             _coverPlaceholder = topicTemplate.tileTemplate.picture.sprite;
             topicTemplate.gameObject.SetActive(false);
             day.button.onClick.AddListener(OnDay);
-            if (game != null) game.button.onClick.AddListener(OnGame);
+            for (int i = 0; i < games.Length; i++)
+            {
+                int k = i;
+                games[i].button.onClick.AddListener(() => OnGame(k));
+            }
             trace.button.onClick.AddListener(() => ColoringScreen.OpenTrace(_sm));
             coloring.button.onClick.AddListener(() => _sm.Show<ColoringScreen>());
             tales.button.onClick.AddListener(() => _sm.Show<LibraryScreen>());
@@ -150,11 +157,12 @@ namespace FairyTales.Lessons
                 tile.SetLabel(LessonStrings.T(key));
                 tile.SetBadge(LessonTileView.Badge.None);
             }
-            if (game != null)
+            _games ??= GameIds.Select(GameDef.Load).ToArray();
+            for (int i = 0; i < games.Length; i++)
             {
-                _game ??= GameDef.Load(GameId);
-                game.gameObject.SetActive(_game != null);
-                if (_game != null) game.SetLabel(_game.Title(LessonStrings.Lang));
+                var g = i < _games.Length ? _games[i] : null;
+                games[i].gameObject.SetActive(g != null);
+                if (g != null) games[i].SetLabel(g.Title(LessonStrings.Lang));
             }
             childCard.SetLabel(string.IsNullOrWhiteSpace(name) ? LessonStrings.T("home_me") : name.Trim());
             momCard.SetLabel(LessonStrings.T("home_mom"));
@@ -300,9 +308,10 @@ namespace FairyTales.Lessons
         {
             RenderTopics();
             // Every word learned: ✓ on the card; the game stays open for practice.
-            if (game != null && _game?.items != null)
-                game.SetBadge(LearnStore.Data.LearnedCount(_game.id) >= _game.items.Count
-                    ? LessonTileView.Badge.Done : LessonTileView.Badge.None);
+            for (int i = 0; i < games.Length && _games != null && i < _games.Length; i++)
+                if (_games[i]?.items != null)
+                    games[i].SetBadge(LearnStore.Data.LearnedCount(_games[i].id) >= _games[i].items.Count
+                        ? LessonTileView.Badge.Done : LessonTileView.Badge.None);
             _day = PickDay(Catalog);
             if (_day == null)
             {
@@ -482,13 +491,14 @@ namespace FairyTales.Lessons
             }
         }
 
-        private void OnGame()
+        private void OnGame(int i)
         {
-            if (_game == null) return;
-            Analytics.Log("game_open", ("game", _game.id), ("from", "home"));
+            var g = _games != null && i < _games.Length ? _games[i] : null;
+            if (g == null) return;
+            Analytics.Log("game_open", ("game", g.id), ("from", "home"));
             LessonPlayerScreen.Open(new LessonLaunch
             {
-                Id = "game." + _game.id, Game = _game.id, Title = _game.Title(LessonStrings.Lang),
+                Id = "game." + g.id, Game = g.id, Title = g.Title(LessonStrings.Lang),
                 InstalledOnly = true, Subscribed = Subscribed,
             });
         }

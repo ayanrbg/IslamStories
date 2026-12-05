@@ -25,13 +25,28 @@ namespace FairyTales.Lessons.Learn
         public int contentVersion;
         /// <summary>Language → title.</summary>
         public Dictionary<string, string> title = new();
+        /// <summary>«words» (game 1: the items are words) or «letters» (game 2: the items are letters, each with a word on it).</summary>
+        public string kind = Words;
         /// <summary>Background of the find step (art/&lt;scene&gt;).</summary>
         public string scene;
+        /// <summary>What is learnt: words, or letters.</summary>
         public List<GameItem> items = new();
+        /// <summary>A letter game's words on its letters (أسد for ا): pictures and voice, not learnt on their own.</summary>
+        public List<GameItem> words = new();
+        /// <summary>
+        /// Prompts said differently in this game (key of Games/common/prompts.json → language → text),
+        /// e.g. «Какую букву будем учить?» for «pick». Their clips are in voice/&lt;lang&gt;/&lt;key&gt;.
+        /// </summary>
+        public Dictionary<string, Dictionary<string, string>> prompts = new();
+
+        public const string Words = "words", Letters = "letters";
 
         [JsonIgnore] public string Folder => "Games/" + id;
+        [JsonIgnore] public bool IsLetters => kind == Letters;
 
-        public GameItem Item(string itemId) => items.Find(i => i.id == itemId);
+        public GameItem Item(string itemId) => items.Find(i => i.id == itemId) ?? words?.Find(i => i.id == itemId);
+
+        public bool HasPrompt(string key) => prompts != null && prompts.ContainsKey(key);
 
         public string Key(string itemId) => LearnProgress.Key(id, itemId);
 
@@ -44,7 +59,7 @@ namespace FairyTales.Lessons.Learn
             try
             {
                 var game = JsonConvert.DeserializeObject<GameDef>(asset.text);
-                if (game != null) game.items ??= new();
+                if (game != null) { game.items ??= new(); game.words ??= new(); }
                 return game;
             }
             catch (Exception e)
@@ -59,8 +74,12 @@ namespace FairyTales.Lessons.Learn
     public class GameItem
     {
         public string id;
-        /// <summary>The word in Arabic with full vowel marks.</summary>
+        /// <summary>The word in Arabic with full vowel marks; for a letter, its name (أَلِف).</summary>
         public string ar;
+        /// <summary>A letter game's item: the letter itself (ا), traced and drawn as the sticker.</summary>
+        public string letter;
+        /// <summary>A letter's word (an id in <see cref="GameDef.words"/>): its picture is rubbed and shown after the letter.</summary>
+        public string example;
         /// <summary>Language → how to read it (кириллица for ru/kz, latin for en).</summary>
         public Dictionary<string, string> translit = new();
         /// <summary>Language → what it means.</summary>
@@ -90,6 +109,8 @@ namespace FairyTales.Lessons.Learn
 
         public string Translit(string lang) => Pick(translit, lang);
         public string Word(string lang) => Pick(word, lang);
+        /// <summary>For the parent: «бакара — корова»; a letter has no meaning, only «алиф».</summary>
+        public string Reading(string lang) => string.IsNullOrEmpty(Word(lang)) ? Translit(lang) : $"{Translit(lang)} — {Word(lang)}";
         public string Fact(string lang) => Pick(fact, lang);
         public string Find(string lang) => Pick(find, lang);
         public string Meet(string lang) => Pick(meet, lang);
@@ -186,6 +207,8 @@ namespace FairyTales.Lessons.Learn
     public class FactStep : LessonStep, IItemStep
     {
         public string item;
+        /// <summary>A letter's word shown instead of the item («Это буква Ба. С неё начинается батта»).</summary>
+        public string art;
         public string Item { get => item; set => item = value; }
     }
 
@@ -194,6 +217,8 @@ namespace FairyTales.Lessons.Learn
     public class RevealStep : LessonStep, IItemStep
     {
         public string item;
+        /// <summary>The picture rubbed when it is not the item's own: a letter's word (lion for ا).</summary>
+        public string art;
         public string Item { get => item; set => item = value; }
     }
 

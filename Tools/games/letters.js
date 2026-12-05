@@ -27,7 +27,10 @@ const W = 512;           // working raster for the skeleton (S / 2)
 // 'right' the rightmost end, 'top' the highest end; 'loop' (ف ق و ه…) begins at the
 // junction and goes round the head first, upwards.
 const LETTERS = {
+  alif: { char: 'ا', start: 'top' },
   ba: { char: 'ب', start: 'right' },
+  ta: { char: 'ت', start: 'right' },
+  tha: { char: 'ث', start: 'right' },
   nun: { char: 'ن', start: 'right' },
   fa: { char: 'ف', start: 'loop' },
   ayn: { char: 'ع', start: 'top' },

@@ -1,0 +1,86 @@
+{
+  "id": "letters",
+  "kind": "letters",
+  "contentVersion": 1,
+  "title": { "ru": "Алиф-Ба", "kz": "Әліппе", "en": "Alif-Ba" },
+  "scene": "night",
+  "prompts": {
+    "pick": { "ru": "Какую букву будем учить? Выбери!", "kz": "Қай әріпті үйренеміз? Таңда!", "en": "Which letter shall we learn? Choose!" },
+    "letter": { "ru": "Обведи букву пальчиком!", "kz": "Әріпті саусағыңмен айналдырып сыз!", "en": "Trace the letter with your finger!" },
+    "all_found": { "ru": "Все буквы нашли! Машаллах!", "kz": "Барлық әріпті таптың! Машаллаһ!", "en": "You found all the letters! MashaAllah!" },
+    "recall": { "ru": "Как называется эта буква?", "kz": "Бұл қай әріп?", "en": "What is this letter called?" },
+    "find_ar": { "ru": "Найди букву", "kz": "Әріпті тап:", "en": "Find the letter" }
+  },
+  "items": [
+    {
+      "id": "alif", "letter": "ا", "ar": "أَلِف", "hint": "أَ", "example": "lion", "size": 1.0,
+      "video": "V-2.1", "explain": "V-2.1П", "toCheck": true,
+      "translit": { "ru": "алиф", "kz": "әлиф", "en": "alif" },
+      "find": { "ru": "Найди букву", "kz": "Әріпті тап:", "en": "Find the letter" },
+      "meet": { "ru": "Это буква", "kz": "Бұл — әріп:", "en": "This is the letter" },
+      "fact": {
+        "ru": "Это буква алиф. С неё начинается слово «асад» — лев.",
+        "kz": "Бұл — әлиф әрпі. «Асад» — арыстан деген сөз осы әріптен басталады.",
+        "en": "This is the letter alif. The word “asad”, lion, starts with it."
+      }
+    },
+    {
+      "id": "ba", "letter": "ب", "ar": "بَاء", "hint": "بَ", "example": "duck", "size": 1.0,
+      "video": "V-2.2", "explain": "V-2.2П", "toCheck": true,
+      "translit": { "ru": "ба", "kz": "ба", "en": "ba" },
+      "find": { "ru": "Найди букву", "kz": "Әріпті тап:", "en": "Find the letter" },
+      "meet": { "ru": "Это буква", "kz": "Бұл — әріп:", "en": "This is the letter" },
+      "fact": {
+        "ru": "Это буква ба. С неё начинается слово «батта» — утёнок.",
+        "kz": "Бұл — ба әрпі. «Батта» — үйрек деген сөз осы әріптен басталады.",
+        "en": "This is the letter ba. The word “batta”, duckling, starts with it."
+      }
+    },
+    {
+      "id": "ta", "letter": "ت", "ar": "تَاء", "hint": "تَ", "example": "apple", "size": 1.0,
+      "video": "V-2.3", "explain": "V-2.3П", "toCheck": true,
+      "translit": { "ru": "та", "kz": "та", "en": "ta" },
+      "find": { "ru": "Найди букву", "kz": "Әріпті тап:", "en": "Find the letter" },
+      "meet": { "ru": "Это буква", "kz": "Бұл — әріп:", "en": "This is the letter" },
+      "fact": {
+        "ru": "Это буква та. С неё начинается слово «туффаха» — яблоко.",
+        "kz": "Бұл — та әрпі. «Туффаха» — алма деген сөз осы әріптен басталады.",
+        "en": "This is the letter ta. The word “tuffaha”, apple, starts with it."
+      }
+    },
+    {
+      "id": "tha", "letter": "ث", "ar": "ثَاء", "hint": "ثَ", "example": "fox", "size": 1.0,
+      "video": "V-2.4", "explain": "V-2.4П", "toCheck": true,
+      "translit": { "ru": "са", "kz": "са", "en": "tha" },
+      "find": { "ru": "Найди букву", "kz": "Әріпті тап:", "en": "Find the letter" },
+      "meet": { "ru": "Это буква", "kz": "Бұл — әріп:", "en": "This is the letter" },
+      "fact": {
+        "ru": "Это буква са. С неё начинается слово «са‘лаб» — лиса.",
+        "kz": "Бұл — са әрпі. «Сағлаб» — түлкі деген сөз осы әріптен басталады.",
+        "en": "This is the letter tha. The word “tha‘lab”, fox, starts with it."
+      }
+    }
+  ],
+  "words": [
+    {
+      "id": "lion", "ar": "أَسَد", "video": "V-2.1С", "toCheck": true,
+      "translit": { "ru": "асад", "kz": "асад", "en": "asad" },
+      "word": { "ru": "лев", "kz": "арыстан", "en": "lion" }
+    },
+    {
+      "id": "duck", "ar": "بَطَّة", "video": "V-2.2С", "toCheck": true,
+      "translit": { "ru": "батта", "kz": "батта", "en": "batta" },
+      "word": { "ru": "утёнок", "kz": "үйрек", "en": "duckling" }
+    },
+    {
+      "id": "apple", "ar": "تُفَّاحَة", "video": "V-2.3С", "toCheck": true,
+      "translit": { "ru": "туффаха", "kz": "туффаха", "en": "tuffaha" },
+      "word": { "ru": "яблоко", "kz": "алма", "en": "apple" }
+    },
+    {
+      "id": "fox", "ar": "ثَعْلَب", "video": "V-2.4С", "toCheck": true,
+      "translit": { "ru": "са‘лаб", "kz": "сағлаб", "en": "tha‘lab" },
+      "word": { "ru": "лиса", "kz": "түлкі", "en": "fox" }
+    }
+  ]
+}
