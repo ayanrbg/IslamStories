@@ -21,6 +21,15 @@ const LAYOUTS = {
       { id: 'bee', x: 0.82, y: 0.27, h: 0.24, flip: true },
     ],
   },
+  dastarkhan: {
+    // The cloth in front of the cushions; food on it.
+    crop: { left: 420, top: 350, width: 1100, height: 800 },
+    stickers: [
+      { id: 'bread', x: 0.24, y: 0.86, h: 0.36 },
+      { id: 'dates', x: 0.52, y: 0.92, h: 0.34 },
+      { id: 'milk', x: 0.79, y: 0.9, h: 0.42 },
+    ],
+  },
   letters: {
     // The mosque and its lit door, the courtyard floor below.
     crop: { left: 420, top: 330, width: 1100, height: 800 },

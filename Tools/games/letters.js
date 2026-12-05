@@ -24,7 +24,8 @@ const STEP = 12;         // path point spacing
 const W = 512;           // working raster for the skeleton (S / 2)
 
 // How each letter is written (isolated form). start: where the pen goes down —
-// 'right' the rightmost end, 'top' the highest end; 'loop' (ف ق و ه…) begins at the
+// 'right' the rightmost end, 'top' the highest end, 'left' the leftmost (the cap of ج ح خ);
+// 'loop' (ف ق و ه…) begins at the
 // junction and goes round the head first, upwards.
 const LETTERS = {
   alif: { char: 'ا', start: 'top' },
@@ -34,6 +35,9 @@ const LETTERS = {
   nun: { char: 'ن', start: 'right' },
   fa: { char: 'ف', start: 'loop' },
   ayn: { char: 'ع', start: 'top' },
+  lam: { char: 'ل', start: 'top' },
+  kha: { char: 'خ', start: 'left' },
+  mim: { char: 'م', start: 'loop' },
 };
 
 async function glyphMask(ch) {
@@ -182,7 +186,7 @@ function trail(g, how) {
   let best = null;
   const score = (t) => {
     const n = g.nodes[t.start];
-    const s = how === 'top' ? -n.y : how === 'loop' ? (n.end ? -1e6 : 0) + (t.firstUp ? 1 : 0) : n.x;
+    const s = how === 'top' ? -n.y : how === 'left' ? -n.x : how === 'loop' ? (n.end ? -1e6 : 0) + (t.firstUp ? 1 : 0) : n.x;
     return t.len * 1000 + s;
   };
   const go = (at, used, len, list, start) => {

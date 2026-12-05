@@ -1,0 +1,96 @@
+{
+  "id": "dastarkhan",
+  "contentVersion": 1,
+  "title": { "ru": "Дастархан", "kz": "Дастарқан", "en": "Dastarkhan" },
+  "scene": "room",
+  "meal": true,
+  "prompts": {
+    "pick": { "ru": "Что будем учить? Выбери!", "kz": "Нені үйренеміз? Таңда!", "en": "What shall we learn? Choose!" },
+    "reveal": { "ru": "Потри пальчиком! Что там спряталось?", "kz": "Саусағыңмен ысқыла! Онда не жасырынып тұр?", "en": "Rub it with your finger! What is hiding there?" },
+    "all_found": { "ru": "Всё нашли! Машаллах!", "kz": "Бәрін таптың! Машаллаһ!", "en": "You found them all! MashaAllah!" },
+    "meal_put": { "ru": "Я проголодался! Положи на тарелку", "kz": "Қарным ашты! Табаққа сал:", "en": "I'm hungry! Put on the plate" },
+    "meal_bismillah": { "ru": "Перед едой говорим: Бисмиллях!", "kz": "Тамақ алдында «Бисмиллаһ» дейміз!", "en": "Before we eat we say: Bismillah!" },
+    "meal_right": { "ru": "Едим правой рукой. Где правая рука?", "kz": "Оң қолмен жейміз. Оң қол қайсы?", "en": "We eat with the right hand. Which one is the right hand?" },
+    "meal_left": { "ru": "Это левая. А где правая?", "kz": "Бұл — сол қол. Оң қол қайсы?", "en": "That's the left one. Where is the right one?" },
+    "meal_eat": { "ru": "Приятного аппетита! Нажимай на еду.", "kz": "Ас болсын! Тағамды бас.", "en": "Enjoy your meal! Tap the food." },
+    "meal_alhamdu": { "ru": "Наелись! Теперь говорим: Альхамдулиллях!", "kz": "Тойдық! Енді «Әлхамдулиллаһ» дейміз!", "en": "All done! Now we say: Alhamdulillah!" }
+  },
+  "items": [
+    {
+      "id": "dates", "hint": "تَ", "size": 0.55, "ar": "تَمْر", "video": "V-3.11", "explain": "V-3.11П", "toCheck": true,
+      "translit": { "ru": "тамр", "kz": "тамр", "en": "tamr" },
+      "word": { "ru": "финики", "kz": "құрма", "en": "dates" },
+      "find": { "ru": "Найди финики!", "kz": "Құрманы тап!", "en": "Find the dates!" },
+      "meet": { "ru": "Это финики. По-арабски —", "kz": "Бұл — құрма. Арабша —", "en": "These are dates. In Arabic it's" },
+      "fact": {
+        "ru": "В Рамадан Пророк ﷺ начинал разговение с фиников.",
+        "kz": "Рамазанда Пайғамбарымыз ﷺ ауызашарды құрмадан бастайтын.",
+        "en": "In Ramadan the Prophet ﷺ broke his fast with dates."
+      }
+    },
+    {
+      "id": "milk", "hint": "لَ", "size": 0.6, "ar": "لَبَن", "video": "V-3.12", "explain": "V-3.12П", "toCheck": true,
+      "translit": { "ru": "лабан", "kz": "лабан", "en": "laban" },
+      "word": { "ru": "молоко", "kz": "сүт", "en": "milk" },
+      "find": { "ru": "Найди молоко!", "kz": "Сүтті тап!", "en": "Find the milk!" },
+      "meet": { "ru": "Это молоко. По-арабски —", "kz": "Бұл — сүт. Арабша —", "en": "This is milk. In Arabic it's" },
+      "fact": {
+        "ru": "В Коране сказано: Аллах даёт нам от животных чистое и вкусное молоко.",
+        "kz": "Құранда айтылған: Аллаһ бізге жануарлардан таза әрі дәмді сүт береді.",
+        "en": "The Quran says Allah gives us pure, tasty milk from animals."
+      }
+    },
+    {
+      "id": "bread", "hint": "خُ", "size": 0.6, "ar": "خُبْز", "video": "V-3.13", "explain": "V-3.13П", "toCheck": true,
+      "translit": { "ru": "хубз", "kz": "хубз", "en": "khubz" },
+      "word": { "ru": "хлеб", "kz": "нан", "en": "bread" },
+      "find": { "ru": "Найди хлеб!", "kz": "Нанды тап!", "en": "Find the bread!" },
+      "meet": { "ru": "Это хлеб. По-арабски —", "kz": "Бұл — нан. Арабша —", "en": "This is bread. In Arabic it's" },
+      "fact": {
+        "ru": "Хлеб — дар Аллаха. Его берегут: не бросают и не оставляют на земле.",
+        "kz": "Нан — Аллаһтың берген нығметі. Оны қастерлейміз: лақтырмаймыз, жерге тастамаймыз.",
+        "en": "Bread is a gift from Allah. We take care of it and never throw it away."
+      }
+    },
+    {
+      "id": "apple", "hint": "تُ", "size": 0.5, "ar": "تُفَّاحَة", "video": "V-3.14", "explain": "V-3.14П", "toCheck": true,
+      "translit": { "ru": "туффаха", "kz": "туффаха", "en": "tuffaha" },
+      "word": { "ru": "яблоко", "kz": "алма", "en": "apple" },
+      "find": { "ru": "Найди яблоко!", "kz": "Алманы тап!", "en": "Find the apple!" },
+      "meet": { "ru": "Это яблоко. По-арабски —", "kz": "Бұл — алма. Арабша —", "en": "This is an apple. In Arabic it's" },
+      "fact": {
+        "ru": "Аллах вырастил для нас столько разных фруктов! Перед едой говорим «Бисмиллях».",
+        "kz": "Аллаһ бізге қаншама жеміс өсірді! Тамақ алдында «Бисмиллаһ» дейміз.",
+        "en": "Allah grows so many fruits for us! Before eating we say «Bismillah»."
+      }
+    },
+    {
+      "id": "water", "hint": "مَ", "size": 0.6, "ar": "مَاء", "video": "V-3.15", "explain": "V-3.15П", "toCheck": true,
+      "translit": { "ru": "маа", "kz": "мә", "en": "maa" },
+      "word": { "ru": "вода", "kz": "су", "en": "water" },
+      "find": { "ru": "Найди воду!", "kz": "Суды тап!", "en": "Find the water!" },
+      "meet": { "ru": "Это вода. По-арабски —", "kz": "Бұл — су. Арабша —", "en": "This is water. In Arabic it's" },
+      "fact": {
+        "ru": "Воду пьём сидя, правой рукой, в три глотка.",
+        "kz": "Суды отырып, оң қолмен, үш демде ішеміз.",
+        "en": "We drink water sitting down, with the right hand, in three sips."
+      }
+    },
+    {
+      "id": "honey", "hint": "عَ", "size": 0.55, "ar": "عَسَل", "video": "V-3.16", "explain": "V-3.16П", "toCheck": true,
+      "translit": { "ru": "асаль", "kz": "асал", "en": "asal" },
+      "word": { "ru": "мёд", "kz": "бал", "en": "honey" },
+      "find": { "ru": "Найди мёд!", "kz": "Балды тап!", "en": "Find the honey!" },
+      "meet": { "ru": "Это мёд. По-арабски —", "kz": "Бұл — бал. Арабша —", "en": "This is honey. In Arabic it's" },
+      "fact": {
+        "ru": "В Коране сказано, что в мёде — исцеление для людей.",
+        "kz": "Құранда балда адамдарға шипа бар деп айтылған.",
+        "en": "The Quran says that honey is a healing for people."
+      }
+    }
+  ],
+  "words": [
+    { "id": "bismillah", "ar": "بِسْمِ اللَّهِ", "video": "V-3.1", "translit": { "ru": "бисмиллях", "kz": "бисмиллаһ", "en": "bismillah" } },
+    { "id": "alhamdulillah", "ar": "الْحَمْدُ لِلَّهِ", "video": "V-3.2", "translit": { "ru": "альхамдулиллях", "kz": "әлхамдулиллаһ", "en": "alhamdulillah" } }
+  ]
+}

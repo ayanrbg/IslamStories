@@ -47,7 +47,7 @@ namespace FairyTales.Lessons.EditorTools
             LoadFonts();
             foreach (var n in new[] { "home_button", "cover_night", "cover_bismillah", "tree_full", "reward_star", "topic_mosque",
                          "tree_stage1", "tree_stage2", "tree_stage3", "tree_stage4", "leaf_green", "leaf_gold", "topic_sleep", "icon_camera", "coloring_tile", "trace_tile", "char_dad", "char_girl", "topic_family", "icon_flame",
-                         "card_trace", "card_coloring", "card_tree", "card_game_animals", "card_game_letters", "hero_bg", "badge_burst", "hi_lines", "pattern_sparkles",
+                         "card_trace", "card_coloring", "card_tree", "card_game_animals", "card_game_letters", "card_game_dastarkhan", "hero_bg", "badge_burst", "hi_lines", "pattern_sparkles",
                          "topic_food", "topic_kindness", "topic_dua", "topic_mosque", "topic_animals" })
                 ForceSingle($"{ArtDir}/{n}");
             Directory.CreateDirectory(Path.GetDirectoryName(HomePrefab)!);
@@ -203,6 +203,7 @@ namespace FairyTales.Lessons.EditorTools
             {
                 View(Tile(picksRow, "GameAnimals", 0, 0, 440, PicksH, Pal.Hex("A6DB8C"), Art("card_game_animals"), true, A.C, 52, "Животные Корана", 30, allBadges: true)),
                 View(Tile(picksRow, "GameLetters", 0, 0, 440, PicksH, Pal.Hex("8C79D6"), Art("card_game_letters"), true, A.C, 52, "Алиф-Ба", 30, allBadges: true)),
+                View(Tile(picksRow, "GameDastarkhan", 0, 0, 440, PicksH, Pal.Hex("F2B27A"), Art("card_game_dastarkhan"), true, A.C, 52, "Дастархан", 30, allBadges: true)),
             };
             s.trace = View(Tile(picksRow, "Trace", 0, 0, 340, PicksH, Pal.Hex("B9A3F5"), Art("card_trace"), true, A.C, 52, "Обведи", 30, allBadges: true));
             s.coloring = View(Tile(picksRow, "Coloring", 0, 0, 340, PicksH, Pal.Hex("8CCDF2"), Art("card_coloring"), true, A.C, 52, "Раскраски", 30, allBadges: true));

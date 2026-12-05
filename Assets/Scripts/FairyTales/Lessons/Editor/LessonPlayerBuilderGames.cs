@@ -26,6 +26,7 @@ namespace FairyTales.Lessons.EditorTools
             BuildRecall(steps, s.recall);
             BuildReveal(steps, s.reveal);
             BuildLetter(steps, s.letter);
+            BuildMeal(steps, s.meal);
             GameModeRepeat(s.repeat);
             GameModeReward(s.reward);
         }
@@ -308,6 +309,57 @@ namespace FairyTales.Lessons.EditorTools
             v.hand = hand.Rt;
             hand.Go.SetActive(false);
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
+        }
+
+        // ─────────────────────────── «Дастархан»: трапеза ───────────────────────────
+
+        private static void BuildMeal(Box steps, MealStepView v)
+        {
+            var r = View(steps, "Meal");
+            v.root = r.Go;
+            // The game's room; the dastarkhan cloth fills its bottom quarter.
+            var scene = Fill(r, "Scene");
+            v.background = AddImage(scene, null, Color.white);
+            v.backgroundFit = scene.Go.AddComponent<AspectRatioFitter>();
+            v.backgroundFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            v.backgroundFit.aspectRatio = 16f / 9f;
+
+            var safe = Safe(r);
+            // The child, with their own face, at the cloth on the left.
+            v.child = (RectTransform)AvatarScreenBuilder.Avatar(safe, "Child", AvatarPerson.Child, 300, 640, 420, 700, A.BL).transform;
+
+            Img(safe, "Glow", Shapes.Radial("pickglow", new Color(1, 1, 1, 0.7f), new Color(1, 1, 1, 0)), 1120, 690, 760, 460);
+            v.plate = Img(safe, "Plate", null, 1120, 690, 350, 325).Go.GetComponent<Image>();
+
+            // The food lies on the cloth in a row; a dragged one moves above everything here.
+            var table = Fill(safe, "Table");
+            v.table = table.Rt;
+            var template = Node(table, "FoodTemplate", 960, 540, 210, 210);
+            AddImage(template, null, Color.white, true).raycastTarget = true;
+            template.Go.AddComponent<TracePad>();
+            v.foodTemplate = template.Go.GetComponent<Image>();
+            v.foodSize = 200;
+            v.spacing = 250;
+            v.rowY = -420;
+            v.rowX = 160;
+
+            // The two phrases, the only words on screen, in Arabic.
+            v.bismillah = Phrase(safe, "Bismillah", "بِسْمِ اللَّهِ");
+            v.alhamdu = Phrase(safe, "Alhamdu", "الْحَمْدُ لِلَّهِ");
+
+            // The hands as the child sees their own: left on the left, right on the right.
+            v.leftHand = RoundIcon(safe, "LeftHand", Art("icon_hand"), Color.white, Color.white, 840, 670, 170, 0.66f);
+            v.leftHand.transform.localScale = new Vector3(-1, 1, 1);
+            v.rightHand = RoundIcon(safe, "RightHand", Art("icon_hand"), Color.white, Color.white, 1400, 670, 170, 0.66f);
+            v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
+        }
+
+        /// <summary>A tappable Arabic phrase bubble over the child's head (its holder pops in and out).</summary>
+        private static Button Phrase(Box safe, string name, string arabic)
+        {
+            var face = Sticker(safe, name + "Holder", 900, 330, 620, 180, 90, Color.white, 10);
+            Txt(face, arabic, FontAr, 96, Pal.LavDeep, 310, 84, 580, 170);
+            return MakeTappable(face);
         }
 
         // ─────────────────────────── «Обведи первую букву» ───────────────────────────

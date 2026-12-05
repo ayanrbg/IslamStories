@@ -38,6 +38,12 @@ namespace FairyTales.Lessons.Learn
         /// e.g. «Какую букву будем учить?» for «pick». Their clips are in voice/&lt;lang&gt;/&lt;key&gt;.
         /// </summary>
         public Dictionary<string, Dictionary<string, string>> prompts = new();
+        /// <summary>
+        /// A food game (game 3): the session ends with a meal instead of the hear-and-pick check —
+        /// the new words go onto the plate by ear, then «Бисмиллях», the right hand, eating,
+        /// «Альхамдулиллях» (<see cref="MealStep"/>). Art: art/plate; voice/ar/bismillah, alhamdulillah.
+        /// </summary>
+        public bool meal;
 
         public const string Words = "words", Letters = "letters";
 
@@ -162,6 +168,14 @@ namespace FairyTales.Lessons.Learn
         public const string Reveal = "reveal";
         public const string Letter = "letter";
         public const string LetterDot = "letter_dot";
+        public const string MealPut = "meal_put";
+        public const string MealBismillah = "meal_bismillah";
+        public const string MealRight = "meal_right";
+        public const string MealLeft = "meal_left";
+        public const string MealEat = "meal_eat";
+        public const string MealAlhamdu = "meal_alhamdu";
+        /// <summary>In voice/ar of a food game, said by the child with the voice.</summary>
+        public const string Bismillah = "bismillah", Alhamdulillah = "alhamdulillah";
         public const int PraiseCount = 5;
 
         public static string Find(string item) => "find_" + item;
@@ -240,6 +254,20 @@ namespace FairyTales.Lessons.Learn
         /// <summary>A review of an earlier day (the warm-up).</summary>
         public bool warmup;
         public string Item { get => item; set => item = value; }
+    }
+
+    /// <summary>
+    /// The meal of a food game (plan §3, game 3): the child hears each Arabic word and puts that
+    /// food on the plate (ступень 2, like hear-and-pick), says «Бисмиллях», shows the right hand,
+    /// eats and says «Альхамдулиллях».
+    /// </summary>
+    [Serializable, Preserve]
+    public class MealStep : LessonStep
+    {
+        /// <summary>What goes on the plate, in this order.</summary>
+        public List<string> items = new();
+        /// <summary>Other food on the cloth, so there is a choice to the last.</summary>
+        public List<string> others = new();
     }
 
     /// <summary>Sees the picture → says the Arabic word, then hears it and says whether it was right (ступень 3).</summary>

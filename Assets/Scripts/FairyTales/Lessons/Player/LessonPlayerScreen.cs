@@ -112,6 +112,7 @@ namespace FairyTales.Lessons
         public RecallStepView recall = new();
         public RevealStepView reveal = new();
         public LetterStepView letter = new();
+        public MealStepView meal = new();
 
         // ─────────────────────────── state ───────────────────────────
 
@@ -179,7 +180,7 @@ namespace FairyTales.Lessons
         }
 
         private IEnumerable<LessonStepView> Views => new LessonStepView[]
-            { story, repeat, quiz, deed, trace, reward, pick, find, fact, listenPick, recall, reveal, letter };
+            { story, repeat, quiz, deed, trace, reward, pick, find, fact, listenPick, recall, reveal, letter, meal };
 
         protected override void OnPrepare()
         {
@@ -403,6 +404,7 @@ namespace FairyTales.Lessons
             RecallStep when Game != null => recall,
             RevealStep when Game != null => reveal,
             LetterStep when Game != null => letter,
+            MealStep when Game != null => meal,
             _ => null,
         };
 

@@ -51,7 +51,7 @@ namespace FairyTales.Lessons
         public LessonTileView day;
         /// <summary>
         /// The bundled games (plan §2.3, row «Для {имени}»), in the order of <see cref="GameIds"/>:
-        /// «Животные Корана», «Алиф-Ба». They work offline.
+        /// «Животные Корана», «Алиф-Ба», «Дастархан». They work offline.
         /// </summary>
         public LessonTileView[] games = Array.Empty<LessonTileView>();
         public LessonTileView trace;
@@ -93,7 +93,7 @@ namespace FairyTales.Lessons
         private Sprite _coverPlaceholder;
         private readonly List<LessonHomeSection> _topics = new();
         private bool _loading;
-        private static readonly string[] GameIds = { "animals", "letters" };
+        private static readonly string[] GameIds = { "animals", "letters", "dastarkhan" };
         private GameDef[] _games;
         private const string AvatarOfferKey = "lessons_avatar_offered";
 

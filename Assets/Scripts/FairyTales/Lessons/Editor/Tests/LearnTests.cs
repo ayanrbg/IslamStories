@@ -163,6 +163,20 @@ namespace FairyTales.Lessons.EditorTools.Tests
         }
 
         [Test]
+        public void Food_game_ends_with_a_meal_of_the_new_words()
+        {
+            var game = Game(drawn: 6);
+            game.meal = true;
+            var s = SessionPlanner.Plan(game, new LearnProgress(), Day1, 5, new Random(1));
+            CollectionAssert.DoesNotContain(Types(s), "listen-pick", "the meal is the closing check");
+            Assert.AreEqual("meal", s.Steps[^2].type);
+            var meal = (MealStep)s.Steps[^2];
+            CollectionAssert.AreEquivalent(s.Fresh, meal.items);
+            Assert.IsTrue(meal.others.Count > 0 && meal.others.All(o => !meal.items.Contains(o) && s.Game.Item(o).art),
+                "other drawn food on the cloth, not the plate's");
+        }
+
+        [Test]
         public void A_three_year_old_does_not_trace()
         {
             var s = SessionPlanner.Plan(Game(), new LearnProgress(), Day1, 3, new Random(1));

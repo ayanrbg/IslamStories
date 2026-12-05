@@ -60,7 +60,8 @@ namespace FairyTales.Lessons.Learn
     ///     find in the scene → rub the silhouette → trace the first letter (from 4) → «Знаешь ли ты?»;
     ///     new letters (a letter game) — up to 2: pick → hear and repeat → find it among other
     ///     letters → trace it → rub out the word on it → «С неё начинается…»;
-    ///  3. closing check — hear each new word and pick its picture (2);
+    ///  3. closing check — hear each new word and pick its picture (2); in a food game, the meal:
+    ///     put each new word's food on the plate by ear, «Бисмиллях», right hand, «Альхамдулиллях»;
     ///  4. reward.
     /// With nothing new and nothing due, the session practises the items seen longest ago.
     /// </summary>
@@ -156,8 +157,20 @@ namespace FairyTales.Lessons.Learn
                 foreach (var step in block) s.Steps.Add((LessonStep)step);
             }
 
-            // 3. Closing check: each new word by ear, in a fresh order.
-            foreach (var id in Shuffle(s.Fresh, rng))
+            // 3. Closing check: each new word by ear, in a fresh order. A food game checks it at the
+            // meal: the child puts the food it hears onto the plate.
+            if (game.meal)
+            {
+                var plate = Shuffle(s.Fresh.Count > 0 ? s.Fresh : s.Warmup, rng);
+                if (plate.Count > 0)
+                    s.Steps.Add(new MealStep
+                    {
+                        type = LessonStepType.Meal, items = plate,
+                        others = Others(game, progress, plate[0], 4, rng, preferMet: true, drawnOnly: true)
+                            .Where(o => !plate.Contains(o)).Take(2).ToList(),
+                    });
+            }
+            else foreach (var id in Shuffle(s.Fresh, rng))
                 s.Steps.Add(new ListenPickStep
                 {
                     type = LessonStepType.ListenPick, item = id,

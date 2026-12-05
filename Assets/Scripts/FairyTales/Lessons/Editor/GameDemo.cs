@@ -9,7 +9,7 @@ namespace FairyTales.Lessons.EditorTools
     /// <summary>
     /// Plays a bundled word game in Play Mode, before it has a card on the home screen:
     ///
-    ///   Nooria ▸ Games ▸ Play «Animals of the Quran» / «Alif-Ba»
+    ///   Nooria ▸ Games ▸ Play «Animals of the Quran» / «Alif-Ba» / «Dastarkhan»
     ///   Nooria ▸ Games ▸ Forget word progress     — deletes learn.json: the first day again
     ///   Nooria ▸ Games ▸ Next day                  — moves every review a day earlier
     /// </summary>
@@ -20,6 +20,9 @@ namespace FairyTales.Lessons.EditorTools
 
         [MenuItem("Nooria/Games/Play «Alif-Ba»")]
         public static void PlayLetters() => Play("letters");
+
+        [MenuItem("Nooria/Games/Play «Dastarkhan»")]
+        public static void PlayDastarkhan() => Play("dastarkhan");
 
         public static string Play(string id)
         {
