@@ -35,7 +35,7 @@ async function eraseBox(img, W, H, [bx, by, bw, bh]) {
     mask: new ort.Tensor('float32', mask, [1, 1, S, S]),
   });
   const o = out.output.data;
-  let peak = 0; for (let i = 0; i < 1000; i++) peak = Math.max(peak, o[i]);
+  let peak = 0; for (let i = 0; i < o.length; i++) if (o[i] > peak) peak = o[i];
   const scale = peak > 2 ? 1 : 255; // some exports return 0..1, others 0..255
   const fill = Buffer.alloc(S * S * 3);
   for (let i = 0; i < S * S; i++) for (let c = 0; c < 3; c++) {
@@ -84,7 +84,7 @@ async function eraseMask(img, W, H, mask) {
   }
   const out = await session.run({ image: new ort.Tensor('float32', image, [1, 3, S, S]), mask: new ort.Tensor('float32', m, [1, 1, S, S]) });
   const o = out.output.data;
-  let peak = 0; for (let i = 0; i < 1000; i++) peak = Math.max(peak, o[i]);
+  let peak = 0; for (let i = 0; i < o.length; i++) if (o[i] > peak) peak = o[i];
   const sc = peak > 2 ? 1 : 255;
   const fill = Buffer.alloc(S * S * 3);
   for (let i = 0; i < S * S; i++) for (let c = 0; c < 3; c++) {

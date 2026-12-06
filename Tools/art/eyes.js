@@ -2,7 +2,10 @@
 // prompt says, so every character gets the SAME eye drawn by code — one eye design for the
 // whole app (Design/StyleGuide/STYLE_RULES.md, «Глаза»).
 //
-//   node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15]
+//   node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15] [--size 0.78] [--big]
+//
+// Default: Speech Blubs eyes (small black oval + shine, lashes for girls). --big: the old eye
+// with a white and a brown iris (rejected 2026-12-06 as bulging; kept for comparison).
 //
 // Finds dot eyes (round dark blobs), erases them with LaMa, draws: white of the eye with a
 // thin outline, brown iris, dark pupil, two highlights, a thicker upper lid; lashes for
@@ -57,9 +60,29 @@ function eyeSvg(e, female, outerLeft, look) {
     ${lashes}`;
 }
 
-async function eyes(src, dst, { female = [], look = 0 } = {}) {
+/**
+ * Speech Blubs eyes (the default since 2026-12-06 — the big whites with irises looked bulging
+ * and creepy to the user): a small black oval, a white shine at the top towards the outer side,
+ * two short lashes on the outer top for girls and women. `size` scales the oval against the
+ * generator's dot (the dots come out a little too big and too far apart for this look).
+ */
+function sbEyeSvg(e, female, outerLeft, look, size) {
+  const s = e.s * size, cx = e.cx + look * s * 0.2, cy = e.cy + e.s * 0.05;
+  const rx = s * 0.4, ry = s * 0.5, o = outerLeft ? -1 : 1;
+  const hx = cx + o * rx * 0.3, hy = cy - ry * 0.42;
+  // Lashes: two short flicks at the outer corner, pointing outwards (not up like feelers).
+  const l1x = cx + o * rx * 0.92, l1y = cy - ry * 0.3, l2x = cx + o * rx * 0.62, l2y = cy - ry * 0.78;
+  const lashes = female
+    ? `<path d="M${l1x},${l1y} l${o * s * 0.2},${-s * 0.06} M${l2x},${l2y} l${o * s * 0.16},${-s * 0.13}" stroke="${LINE}" stroke-width="${s * 0.085}" stroke-linecap="round" fill="none"/>`
+    : '';
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${PUPIL}"/>
+    <circle cx="${hx}" cy="${hy}" r="${s * 0.13}" fill="#fff"/>
+    ${lashes}`;
+}
+
+async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.84 } = {}) {
   const img = sharp(src);
-  const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await img.flatten({ background: '#ffffff' }).raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, rgb = Buffer.from(data);
   const dots = findDots(rgb, W, H);
   // Pair eyes: neighbours at the same height; the left one of a pair looks out to the left.
@@ -76,14 +99,14 @@ async function eyes(src, dst, { female = [], look = 0 } = {}) {
     const mate = dots.find(o => o !== d && Math.abs(o.cy - d.cy) < d.s && Math.abs(o.cx - d.cx) < d.s * 5);
     const outerLeft = mate ? d.cx < mate.cx : true;
     const fem = female.some(([a, b]) => d.cx >= a && d.cx <= b);
-    svg += eyeSvg(d, fem, outerLeft, look);
+    svg += big ? eyeSvg(d, fem, outerLeft, look) : sbEyeSvg(d, fem, outerLeft, look, size);
   }
   svg += '</svg>';
   const meta = await sharp(src).metadata();
   let out = sharp(rgb, { raw: { width: W, height: H, channels: 3 } }).composite([{ input: Buffer.from(svg) }]);
   if (meta.hasAlpha) {
     const a = await sharp(src).extractChannel(3).raw().toBuffer();
-    out = sharp(await out.raw().toBuffer(), { raw: { width: W, height: H, channels: 3 } }).joinChannel(a, { raw: { width: W, height: H, channels: 1 } });
+    out = sharp(await out.removeAlpha().raw().toBuffer(), { raw: { width: W, height: H, channels: 3 } }).joinChannel(a, { raw: { width: W, height: H, channels: 1 } });
   }
   await out.png().toFile(dst);
   return dots;
@@ -94,9 +117,10 @@ module.exports = { eyes, findDots };
 if (require.main === module) {
   const args = process.argv.slice(2);
   const opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
-  const fem = opt('--female'), look = Number(opt('--look') ?? 0);
+  const fem = opt('--female'), look = Number(opt('--look') ?? 0), size = Number(opt('--size') ?? 0.84);
+  const big = args.includes('--big'); if (big) args.splice(args.indexOf('--big'), 1);
   const [src, dst] = args;
   if (!src || !dst) { console.error('usage: node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15]'); process.exit(1); }
   const female = fem ? fem.split(',').map(r => r.split('-').map(Number)) : [];
-  eyes(src, dst, { female, look }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
+  eyes(src, dst, { female, look, big, size }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
 }
