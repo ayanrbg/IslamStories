@@ -159,7 +159,12 @@ namespace FairyTales.UI.Onboarding
             formats.SetPreload(preload);
 
             btnContinue.interactable = true;
-            FadeOutAndNavigate(() => _screens.Show<OnboardingFormatsScreen>());
+            // The new onboarding (plan §2.10) runs while the tales load; it ends at the formats intro.
+            FadeOutAndNavigate(() =>
+            {
+                if (!FairyTales.Lessons.OnboardingFlowScreen.Begin(firstRun: true))
+                    _screens.Show<OnboardingFormatsScreen>();
+            });
         }
 
         private IEnumerator RegisterAndRoute(string childName)

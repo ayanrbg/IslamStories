@@ -50,8 +50,9 @@ namespace FairyTales.Lessons.EditorTools
                 importer.SetTextureSettings(s);
                 return;
             }
-            // Game art, and the cards of the games to come (Tools/games/soon.js).
-            if (!(path.Contains("/Resources/Games/") || path.Contains("/Resources/Coming/")) || !path.Contains("/art/")) return;
+            // Game art, the cards of the games to come (Tools/games/soon.js), the onboarding scenes (onboard.js).
+            if (!(path.Contains("/Resources/Games/") || path.Contains("/Resources/Coming/") || path.Contains("/Resources/Onboarding/"))
+                || !path.Contains("/art/")) return;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.mipmapEnabled = false;

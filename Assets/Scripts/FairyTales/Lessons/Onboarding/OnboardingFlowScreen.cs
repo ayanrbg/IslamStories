@@ -1,0 +1,573 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using DG.Tweening;
+using FairyTales.Diagnostics;
+using FairyTales.Lessons.Learn;
+using FairyTales.UI.Core;
+using FairyTales.UI.Onboarding;
+using FairyTales.UI.Payment;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+#if UNITY_ANDROID
+using UnityEngine.Android;
+#endif
+
+namespace FairyTales.Lessons
+{
+    /// <summary>
+    /// The new horizontal onboarding (plan §2.10) in two columns: the scene on the left, the
+    /// question on the right. One screen runs every page of <see cref="OnboardingPages"/>; chips,
+    /// picture tiles, rows and price cards are cloned from templates per page. First run: after
+    /// the name and gender, then on to the tale formats intro (which hands the preloaded tales
+    /// over). Built by OnboardingFlowBuilder.
+    /// </summary>
+    public class OnboardingFlowScreen : BaseScreen
+    {
+        public const string DoneKey = "nooria_onboarding_done";
+        private const string AnswerKey = "nooria_onb_";
+
+        [Header("Picture")]
+        public Image picture;
+        public AspectRatioFitter pictureFit;
+        public RectTransform pictureCard;
+        public Button back;
+
+        [Header("Question")]
+        public CanvasGroup content;
+        public RectTransform progressFill;
+        public TMP_Text kicker;
+        public TMP_Text title;
+        public TMP_Text text;
+        public RectTransform area;
+        public Button primary;
+        public TMP_Text primaryLabel;
+        public Button secondary;
+        public TMP_Text secondaryLabel;
+
+        [Header("Templates")]
+        public Button chipTemplate;
+        public Button tileTemplate;
+        public RectTransform rowTemplate;
+        public Button priceTemplate;
+        public TMP_Text groupLabelTemplate;
+        public RectTransform barTemplate;
+        public Sprite checkIcon;
+        public Sprite starIcon;
+
+        public Color chipOn = new(0.878f, 0.341f, 0.482f);
+        public Color chipOff = Color.white;
+        public Color chipTextOn = Color.white;
+        public Color chipTextOff = new(0.176f, 0.137f, 0.322f);
+
+        private List<OnboardingPage> _pages;
+        private int _index;
+        private bool _firstRun;
+        private bool _bound;
+        private bool _busy;
+        private bool _heroOpened;
+        private string _price = "yearly";
+        private readonly List<GameObject> _spawned = new();
+        private readonly Dictionary<string, List<string>> _answers = new();
+        private readonly Dictionary<string, List<(Button button, string id)>> _chips = new();
+
+        public string PageId => _pages != null && _index < _pages.Count ? _pages[_index].id : null;
+
+        // ─────────────────────────── opening ───────────────────────────
+
+        /// <summary>
+        /// Opens the onboarding at its first page (or at <paramref name="page"/>, for the demo).
+        /// On the first run it ends at the tale formats intro, otherwise at the home.
+        /// </summary>
+        public static bool Begin(bool firstRun, string page = null)
+        {
+            var sm = FindAnyObjectByType<ScreenManager>();
+            var screen = sm != null ? sm.Get<OnboardingFlowScreen>() : null;
+            if (screen == null) return false;
+            screen._firstRun = firstRun;
+            screen._pages = OnboardingPages.All();
+            screen._index = Mathf.Max(0, screen._pages.FindIndex(p => p.id == page));
+            screen._heroOpened = false;
+            screen.LoadAnswers();
+            // Already on screen (the demo jumping between pages): showing it again does nothing.
+            if (sm.Current == screen && screen.IsVisible) screen.Render();
+            else sm.Show<OnboardingFlowScreen>();
+            return true;
+        }
+
+        private void BindOnce()
+        {
+            if (_bound) return;
+            _bound = true;
+            back.onClick.AddListener(Back);
+            primary.onClick.AddListener(OnPrimary);
+            secondary.onClick.AddListener(OnSecondary);
+            foreach (var t in new Component[] { chipTemplate, tileTemplate, rowTemplate, priceTemplate, groupLabelTemplate, barTemplate })
+                t.gameObject.SetActive(false);
+        }
+
+        protected override void OnPrepare()
+        {
+            BindOnce();
+            if (_pages == null)
+            {
+                _pages = OnboardingPages.All();
+                LoadAnswers();
+            }
+            // Back from the hero or the paywall: the same page, its buttons brought up to date.
+            Render();
+        }
+
+        protected override void OnShown()
+        {
+            if (PageId == "paywall" && IAP.IAPManager.Instance != null && IAP.IAPManager.Instance.IsSubscribed) Finish();
+        }
+
+        protected override void OnHidden()
+        {
+            DOTween.Kill(this);
+        }
+
+        // ─────────────────────────── pages ───────────────────────────
+
+        private OnboardingPage Page => _pages[_index];
+
+        private void Render()
+        {
+            StopAllCoroutines();
+            DOTween.Kill(this);
+            _busy = false;
+            foreach (var go in _spawned) if (go != null) Destroy(go);
+            _spawned.Clear();
+            _chips.Clear();
+
+            var p = Page;
+            Analytics.Log("onboarding_step", ("step_index", 2 + _index), ("step_name", p.id));
+
+            string pic = p.picture + (p.kid ? (UserProfile.ChildGender == "female" ? "_girl" : "_boy") : "");
+            var sprite = Resources.Load<Sprite>("Onboarding/art/" + pic);
+            if (sprite != null)
+            {
+                picture.sprite = sprite;
+                pictureFit.aspectRatio = sprite.rect.width / sprite.rect.height;
+            }
+
+            progressFill.anchorMax = new Vector2((_index + 1f) / _pages.Count, 1f);
+            back.gameObject.SetActive(_index > 0);
+
+            kicker.gameObject.SetActive(!p.kicker.Empty);
+            kicker.text = p.kicker.ToString();
+            title.text = p.title.ToString();
+            text.text = p.text.ToString();
+            text.gameObject.SetActive(!p.text.Empty);
+
+            SetButton(primary, primaryLabel, p.primary);
+            SetButton(secondary, secondaryLabel, p.secondary);
+            if (p.kind == OnboardingKind.Hero && _heroOpened)
+            {
+                SetButton(primary, primaryLabel, OnboardingPages.HeroDone);
+                secondary.transform.parent.gameObject.SetActive(false);
+            }
+
+            // Title, text, then the page's own part, stacked from the top of the column.
+            // Below the progress bar (and the kicker, when there is one).
+            float y = kicker.gameObject.activeSelf ? Top + 62f : Top;
+            y = Stack(title, y) + 14f;
+            if (text.gameObject.activeSelf) y = Stack(text, y) + 10f;
+            float top = y + 26f;
+
+            switch (p.kind)
+            {
+                case OnboardingKind.Choice:
+                case OnboardingKind.Reminders:
+                    BuildGroups(p, top);
+                    break;
+                case OnboardingKind.Check:
+                    BuildTiles(p, top);
+                    break;
+                case OnboardingKind.Planning:
+                    StartCoroutine(Planning(top));
+                    break;
+                case OnboardingKind.Plan:
+                    BuildPlan(top);
+                    break;
+                case OnboardingKind.Paywall:
+                    BuildPaywall(top);
+                    break;
+            }
+
+            content.alpha = 0f;
+            content.DOFade(1f, 0.25f).SetId(this);
+            var crt = (RectTransform)content.transform;
+            crt.anchoredPosition = new Vector2(60f, crt.anchoredPosition.y);
+            crt.DOAnchorPosX(0f, 0.3f).SetEase(Ease.OutCubic).SetId(this);
+        }
+
+        private static void SetButton(Button b, TMP_Text label, Tr t)
+        {
+            // The raised button lives in a holder with its shadow and base.
+            b.transform.parent.gameObject.SetActive(!t.Empty);
+            label.text = t.ToString();
+        }
+
+        /// <summary>Puts a wrapping text at <paramref name="y"/> (from the column's top) at its own height; returns its bottom.</summary>
+        private float Stack(TMP_Text t, float y)
+        {
+            var rt = t.rectTransform;
+            float h = t.GetPreferredValues(t.text, rt.rect.width, 0).y;
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -y);
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, h);
+            return y + h;
+        }
+
+        /// <summary>Where the title starts, under the progress bar.</summary>
+        private const float Top = 64f;
+
+        private T Spawn<T>(T template, float x, float y) where T : Component
+        {
+            var c = Instantiate(template, area);
+            c.gameObject.SetActive(true);
+            Put((RectTransform)c.transform, x, y);
+            _spawned.Add(c.gameObject);
+            return c;
+        }
+
+        /// <summary>Places by the top-left corner, in design units from the area's top-left, whatever the pivot.</summary>
+        private static void Put(RectTransform rt, float x, float y)
+        {
+            var s = rt.sizeDelta;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x + s.x * rt.pivot.x, -(y + s.y * (1 - rt.pivot.y)));
+        }
+
+        // ─────────────────────────── chips ───────────────────────────
+
+        private void BuildGroups(OnboardingPage p, float y)
+        {
+            float width = area.rect.width;
+            foreach (var g in p.groups)
+            {
+                if (!g.label.Empty)
+                {
+                    var label = Spawn(groupLabelTemplate, 0, y);
+                    label.text = g.label.ToString();
+                    y += 56f;
+                }
+                if (!_answers.ContainsKey(g.id)) _answers[g.id] = g.defaults.ToList();
+                var list = new List<(Button, string)>();
+                _chips[g.id] = list;
+                float x = 0, h = ((RectTransform)chipTemplate.transform).sizeDelta.y, gap = 18f;
+                foreach (var o in g.options)
+                {
+                    var chip = Spawn(chipTemplate, 0, y);
+                    var label = chip.GetComponentInChildren<TMP_Text>();
+                    label.text = o.text.ToString();
+                    float w = Mathf.Max(h * 1.25f, label.GetPreferredValues(label.text).x + 64f);
+                    if (x > 0 && x + w > width) { x = 0; y += h + gap; }
+                    var rt = (RectTransform)chip.transform;
+                    rt.sizeDelta = new Vector2(w, h);
+                    Put(rt, x, y);
+                    x += w + gap;
+                    var group = g;
+                    var option = o;
+                    chip.onClick.AddListener(() => OnChip(group, option.id, chip));
+                    list.Add((chip, o.id));
+                }
+                y += h + 40f;
+                PaintChips(g.id);
+            }
+        }
+
+        private void OnChip(OnboardingGroup g, string id, Button chip)
+        {
+            if (_busy) return;
+            var picked = _answers[g.id];
+            if (g.multi)
+            {
+                if (picked.Contains(id)) picked.Remove(id);
+                else if (picked.Count < g.max) picked.Add(id);
+                else { chip.transform.DOShakePosition(0.3f, new Vector3(10, 0, 0), 20).SetId(this); return; }
+            }
+            else
+            {
+                picked.Clear();
+                picked.Add(id);
+            }
+            PaintChips(g.id);
+            chip.transform.DOKill();
+            chip.transform.localScale = Vector3.one;
+            chip.transform.DOPunchScale(Vector3.one * 0.08f, 0.25f, 6).SetId(this);
+            if (Page.auto)
+            {
+                _busy = true;
+                DOVirtual.DelayedCall(0.45f, Next).SetId(this);
+            }
+        }
+
+        private void PaintChips(string group)
+        {
+            var picked = _answers[group];
+            foreach (var (b, id) in _chips[group])
+            {
+                bool on = picked.Contains(id);
+                ((Image)b.targetGraphic).color = on ? chipOn : chipOff;
+                b.GetComponentInChildren<TMP_Text>().color = on ? chipTextOn : chipTextOff;
+            }
+        }
+
+        // ─────────────────────────── the check ───────────────────────────
+
+        private void BuildTiles(OnboardingPage p, float y)
+        {
+            float size = ((RectTransform)tileTemplate.transform).sizeDelta.x, gap = 36f;
+            float x0 = (area.rect.width - (size * p.tiles.Length + gap * (p.tiles.Length - 1))) / 2;
+            for (int i = 0; i < p.tiles.Length; i++)
+            {
+                var tile = Spawn(tileTemplate, x0 + i * (size + gap), y + 10f);
+                var img = tile.transform.Find("Face/Picture").GetComponent<Image>();
+                img.sprite = Resources.Load<Sprite>(p.tiles[i]);
+                int index = i;
+                tile.onClick.AddListener(() => OnTile(p, index, tile));
+                tile.transform.localScale = Vector3.zero;
+                tile.transform.DOScale(1f, 0.35f).SetDelay(0.1f + i * 0.08f).SetEase(Ease.OutBack).SetId(this);
+            }
+        }
+
+        private void OnTile(OnboardingPage p, int index, Button tile)
+        {
+            if (_busy) return;
+            _busy = true;
+            bool right = index == p.correct;
+            _answers[p.id] = new List<string> { right ? "right" : "wrong" };
+            var t = tile.transform;
+            if (right) t.DOPunchScale(Vector3.one * 0.15f, 0.4f, 6).SetId(this);
+            else t.DOShakePosition(0.4f, new Vector3(16, 0, 0), 20).SetId(this);
+            // No «wrong» for the child: either way it moves on; the answer sets the start.
+            DOVirtual.DelayedCall(0.8f, Next).SetId(this);
+        }
+
+        // ─────────────────────────── planning and the plan ───────────────────────────
+
+        private IEnumerator Planning(float y)
+        {
+            _busy = true;
+            var bar = Spawn(barTemplate, 0, y);
+            var fill = (RectTransform)bar.Find("Fill");
+            fill.anchorMax = new Vector2(0, 1);
+            fill.DOAnchorMax(new Vector2(1, 1), 2.4f).SetEase(Ease.InOutSine).SetId(this);
+            var lines = new[] { OnboardingPages.Planning1, OnboardingPages.Planning2, OnboardingPages.Planning3, OnboardingPages.Planning4 };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                yield return new WaitForSeconds(0.55f);
+                var row = Row(y + 70f + i * 96f, "check", lines[i].ToString(), "");
+                row.localScale = Vector3.zero;
+                row.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetId(this);
+            }
+            yield return new WaitForSeconds(0.7f);
+            _busy = false;
+            Next();
+        }
+
+        private RectTransform Row(float y, string mark, string head, string body, Color? markColor = null)
+        {
+            var row = Spawn(rowTemplate, 0, y);
+            // "check" and "star" are icons (the rounded font has no ✓ or ∞); anything else is text.
+            var icon = row.Find("Mark/Icon").GetComponent<Image>();
+            icon.sprite = mark == "check" ? checkIcon : mark == "star" ? starIcon : null;
+            icon.gameObject.SetActive(icon.sprite != null);
+            row.Find("Mark/Text").GetComponent<TMP_Text>().text = icon.sprite != null ? "" : mark;
+            if (markColor != null) row.Find("Mark").GetComponent<Image>().color = markColor.Value;
+            row.Find("Head").GetComponent<TMP_Text>().text = head;
+            var b = row.Find("Body").GetComponent<TMP_Text>();
+            b.text = body;
+            b.gameObject.SetActive(!string.IsNullOrEmpty(body));
+            if (string.IsNullOrEmpty(body))
+            {
+                var hr = (RectTransform)row.Find("Head");
+                hr.anchoredPosition = new Vector2(hr.anchoredPosition.x, 0); // anchored to the row's middle
+            }
+            return row;
+        }
+
+        private void BuildPlan(float y)
+        {
+            var minutes = Option("minutes", Answer("minutes", "10"));
+            var time = Option("time", Answer("time", "evening"));
+            text.gameObject.SetActive(true);
+            text.text = string.Format(OnboardingPages.PlanFor.ToString(), minutes, time.ToLower());
+            y = Stack(text, Stack(title, Top) + 14f) + 36f;
+
+            // The games in an order that follows the goals: habits and salah bring washing forward.
+            var goals = _answers.TryGetValue("goals", out var g) ? g : new List<string>();
+            var weeks = new List<Tr> { OnboardingPages.WeekAnimals, OnboardingPages.WeekMeal, OnboardingPages.WeekWash, OnboardingPages.WeekSounds };
+            if (goals.Contains("salah") || goals.Contains("habits")) { weeks.Remove(OnboardingPages.WeekWash); weeks.Insert(1, OnboardingPages.WeekWash); }
+            var tint = new[] { new Color(1f, 0.83f, 0.35f), new Color(0.47f, 0.83f, 0.73f), new Color(0.81f, 0.75f, 0.96f), new Color(0.98f, 0.83f, 0.87f) };
+            for (int i = 0; i < weeks.Count; i++)
+            {
+                var row = Row(y + i * 104f, (i + 1).ToString(), string.Format(OnboardingPages.Week.ToString(), i + 1), weeks[i].ToString(), tint[i]);
+                row.localScale = Vector3.zero;
+                row.DOScale(1f, 0.3f).SetDelay(0.1f + i * 0.12f).SetEase(Ease.OutBack).SetId(this);
+            }
+            Row(y + weeks.Count * 104f, "star", OnboardingPages.EveryDay.ToString(), OnboardingPages.EveryDayText.ToString(), new Color(1f, 0.89f, 0.81f));
+        }
+
+        private string Answer(string group, string fallback) =>
+            _answers.TryGetValue(group, out var a) && a.Count > 0 ? a[0] : fallback;
+
+        private string Option(string group, string id)
+        {
+            foreach (var p in _pages)
+            foreach (var g in p.groups)
+                if (g.id == group)
+                    foreach (var o in g.options)
+                        if (o.id == id) return o.text.ToString();
+            return id;
+        }
+
+        // ─────────────────────────── paywall ───────────────────────────
+
+        private void BuildPaywall(float y)
+        {
+            Row(y, "check", OnboardingPages.TrialToday.ToString(), OnboardingPages.TrialTodayText.ToString(), new Color(0.47f, 0.83f, 0.73f));
+            Row(y + 88f, "5", OnboardingPages.TrialDay5.ToString(), OnboardingPages.TrialDay5Text.ToString(), new Color(1f, 0.83f, 0.35f));
+            Row(y + 176f, "7", OnboardingPages.TrialDay7.ToString(), OnboardingPages.TrialDay7Text.ToString(), new Color(0.98f, 0.83f, 0.87f));
+
+            var iap = IAP.IAPManager.Instance;
+            string yearly = iap != null ? iap.GetLocalizedPrice(IAP.IAPManager.ProductYearly) : null;
+            string monthly = iap != null ? iap.GetLocalizedPrice(IAP.IAPManager.ProductMonthly) : null;
+            string week = "";
+            if (iap != null)
+            {
+                var d = iap.GetDecimalPrice(IAP.IAPManager.ProductYearly);
+                var code = iap.GetIsoCurrencyCode(IAP.IAPManager.ProductYearly);
+                if (d > 0) week = string.Format(OnboardingPages.PerWeek.ToString(), $"{Math.Round(d / 52m, d / 52m < 10 ? 2 : 0)} {code}");
+            }
+
+            float w = ((RectTransform)priceTemplate.transform).sizeDelta.x, gap = 30f;
+            Price("yearly", 0, y + 296f, OnboardingPages.Yearly, yearly ?? "—", week == "" ? OnboardingPages.PerYear.ToString() : week, true);
+            Price("monthly", w + gap, y + 296f, OnboardingPages.Monthly, monthly ?? "—", OnboardingPages.PerMonth.ToString(), false);
+            PaintPrices();
+        }
+
+        private void Price(string id, float x, float y, Tr name, string price, string note, bool best)
+        {
+            var card = Spawn(priceTemplate, x, y);
+            card.name = "Price " + id;
+            card.transform.Find("Face/Name").GetComponent<TMP_Text>().text = name.ToString();
+            card.transform.Find("Face/Price").GetComponent<TMP_Text>().text = price;
+            card.transform.Find("Face/Note").GetComponent<TMP_Text>().text = note;
+            var badge = card.transform.Find("Badge");
+            badge.gameObject.SetActive(best);
+            badge.GetComponentInChildren<TMP_Text>().text = OnboardingPages.Best.ToString();
+            card.onClick.AddListener(() => { _price = id; PaintPrices(); });
+        }
+
+        private void PaintPrices()
+        {
+            foreach (var go in _spawned)
+                if (go != null && go.name.StartsWith("Price "))
+                    go.transform.Find("Selected").gameObject.SetActive(go.name == "Price " + _price);
+        }
+
+        // ─────────────────────────── buttons ───────────────────────────
+
+        private void OnPrimary()
+        {
+            if (_busy) return;
+            switch (Page.kind)
+            {
+                case OnboardingKind.Hero when !_heroOpened:
+                    _heroOpened = true;
+                    Analytics.Log("onboarding_hero_open");
+                    if (!AvatarScreen.Open(AvatarPerson.Child)) Next();
+                    return;
+                case OnboardingKind.Permissions:
+                    RequestPermissions();
+                    break;
+                case OnboardingKind.Reminders:
+                    PlayerPrefs.SetInt(AnswerKey + "reminders_on", 1);
+                    break;
+                case OnboardingKind.Paywall:
+                    Analytics.Log("paywall_tap", ("source", "onboarding"), ("plan", _price));
+                    var sm = FindAnyObjectByType<ScreenManager>();
+                    ChildGatePopup.Show(() => PaymentScreen.Open(sm, typeof(OnboardingFlowScreen), source: "onboarding"));
+                    return;
+            }
+            Next();
+        }
+
+        private void OnSecondary()
+        {
+            if (_busy) return;
+            if (Page.kind == OnboardingKind.Reminders) PlayerPrefs.SetInt(AnswerKey + "reminders_on", 0);
+            if (Page.kind == OnboardingKind.Paywall) Analytics.Log("paywall_close", ("source", "onboarding"));
+            Next();
+        }
+
+        private void RequestPermissions()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Permission.RequestUserPermissions(new[] { Permission.Camera, Permission.Microphone });
+#elif UNITY_IOS && !UNITY_EDITOR
+            Application.RequestUserAuthorization(UserAuthorization.WebCam | UserAuthorization.Microphone);
+#endif
+            Analytics.Log("onboarding_permissions");
+        }
+
+        private void Next()
+        {
+            _busy = false;
+            SaveAnswers();
+            if (_index + 1 >= _pages.Count) { Finish(); return; }
+            _index++;
+            _heroOpened = false;
+            Render();
+        }
+
+        private void Back()
+        {
+            if (_busy || _index == 0) return;
+            _index--;
+            while (_index > 0 && Page.kind == OnboardingKind.Planning) _index--;
+            Render();
+        }
+
+        private void Finish()
+        {
+            SaveAnswers();
+            PlayerPrefs.SetInt(DoneKey, 1);
+            PlayerPrefs.Save();
+            Analytics.Log("onboarding_new_complete", ("first_run", _firstRun ? 1 : 0));
+            var sm = FindAnyObjectByType<ScreenManager>();
+            _pages = null;
+            if (sm == null) return;
+            if (_firstRun && sm.Get<OnboardingFormatsScreen>() != null) sm.Show<OnboardingFormatsScreen>();
+            else sm.ShowHome();
+        }
+
+        // ─────────────────────────── answers ───────────────────────────
+
+        private void LoadAnswers()
+        {
+            _answers.Clear();
+            foreach (var p in _pages)
+            {
+                foreach (var g in p.groups)
+                {
+                    var saved = PlayerPrefs.GetString(AnswerKey + g.id, null);
+                    if (!string.IsNullOrEmpty(saved)) _answers[g.id] = saved.Split(',').ToList();
+                }
+            }
+        }
+
+        /// <summary>Every group id is unique across the pages (yes/no groups carry their page's id).</summary>
+        private void SaveAnswers()
+        {
+            foreach (var (key, value) in _answers) PlayerPrefs.SetString(AnswerKey + key, string.Join(",", value));
+            if (_answers.TryGetValue("age", out var age) && age.Count > 0 && int.TryParse(age[0], out var years)) LearnStore.ChildAge = years;
+            PlayerPrefs.Save();
+        }
+    }
+}
