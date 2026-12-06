@@ -595,6 +595,7 @@ namespace FairyTales.Lessons
         private void OnLimitNo()
         {
             Diagnostics.Analytics.Log("limit_no");
+            FamilyGift.CountRefusal();
             Close();
         }
 

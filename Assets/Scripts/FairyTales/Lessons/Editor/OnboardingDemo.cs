@@ -47,6 +47,19 @@ namespace FairyTales.Lessons.EditorTools
             return "parents";
         }
 
+        /// <summary>A week of play for the report: cow learned, bee due today, elephant met today (GameDemo.Forget() clears it).</summary>
+        public static string SeedReport()
+        {
+            var p = Learn.LearnStore.Data;
+            var today = System.DateTime.Now.Date;
+            string Day(int ago) => Learn.LearnProgress.Day(today.AddDays(-ago));
+            p.items["animals/cow"] = new Learn.LearnItem { level = 3, met = Day(5), learned = Day(1), last = Day(1), due = Day(-6) };
+            p.items["animals/bee"] = new Learn.LearnItem { level = 2, met = Day(4), last = Day(3), due = Day(0) };
+            p.items["animals/elephant"] = new Learn.LearnItem { level = 1, met = Day(0), last = Day(0), due = Day(-1) };
+            p.items["letters/alif"] = new Learn.LearnItem { level = 1, met = Day(2), last = Day(1), due = Day(0) };
+            return "seeded";
+        }
+
         /// <summary>The daily limit over the game that is on.</summary>
         public static string Limit()
         {

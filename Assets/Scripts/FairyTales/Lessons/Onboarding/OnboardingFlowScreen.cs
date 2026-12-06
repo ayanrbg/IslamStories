@@ -87,6 +87,13 @@ namespace FairyTales.Lessons
             if (screen == null) return false;
             screen._firstRun = firstRun;
             screen._pages = OnboardingPages.All();
+            // The gift and the report live outside the onboarding: they open on their own.
+            var extra = OnboardingPages.Extra().Find(p => p.id == page);
+            if (extra != null)
+            {
+                screen._pages = new List<OnboardingPage> { extra };
+                single = true;
+            }
             screen._index = Mathf.Max(0, screen._pages.FindIndex(p => p.id == page));
             screen._heroOpened = false;
             screen._single = single;
@@ -123,7 +130,7 @@ namespace FairyTales.Lessons
 
         protected override void OnShown()
         {
-            if (PageId == "paywall" && IAP.IAPManager.Instance != null && IAP.IAPManager.Instance.IsSubscribed) Finish();
+            if ((PageId == "paywall" || PageId == "gift") && IAP.IAPManager.Instance != null && IAP.IAPManager.Instance.IsSubscribed) Finish();
         }
 
         protected override void OnHidden()
@@ -194,6 +201,12 @@ namespace FairyTales.Lessons
                     break;
                 case OnboardingKind.Paywall:
                     BuildPaywall(top);
+                    break;
+                case OnboardingKind.Gift:
+                    BuildGift(top);
+                    break;
+                case OnboardingKind.Report:
+                    BuildReport(top);
                     break;
             }
             Centre(p, y);
@@ -506,6 +519,74 @@ namespace FairyTales.Lessons
             PaintPrices();
         }
 
+        // ─────────────────────────── the family gift ───────────────────────────
+
+        private void BuildGift(float y)
+        {
+            FamilyGift.MarkShown();
+            Analytics.Log("gift_offer_view");
+            Row(y, "check", OnboardingPages.GiftRow1.ToString(), OnboardingPages.GiftRow1Text.ToString(), new Color(0.47f, 0.83f, 0.73f));
+            Row(y + 88f, "24", OnboardingPages.GiftRow2.ToString(), OnboardingPages.GiftRow2Text.ToString(), new Color(1f, 0.83f, 0.35f));
+
+            // The usual year crossed out and the gift price under it (computed until the store has the product).
+            var iap = IAP.IAPManager.Instance;
+            string full = iap != null ? iap.GetLocalizedPrice(IAP.IAPManager.ProductYearly) : null;
+            string gift = "−50%", note = OnboardingPages.PerYear.ToString();
+            if (iap != null)
+            {
+                var d = iap.GetDecimalPrice(IAP.IAPManager.ProductYearly);
+                if (d > 0) gift = $"{Math.Round(d * (1 - FamilyGift.Discount), d < 100 ? 2 : 0)} {iap.GetIsoCurrencyCode(IAP.IAPManager.ProductYearly)}";
+            }
+            if (!string.IsNullOrEmpty(full)) note = $"<s>{full}</s>  −50%";
+            float w = ((RectTransform)priceTemplate.transform).sizeDelta.x;
+            _price = "gift";
+            Price("gift", (area.rect.width - w) / 2, y + 240f, OnboardingPages.Yearly, gift, note, true);
+            foreach (var go in _spawned)
+                if (go != null && go.name == "Price gift")
+                    go.transform.Find("Badge").GetComponentInChildren<TMP_Text>().text = OnboardingPages.GiftBadge.ToString();
+            PaintPrices();
+        }
+
+        // ─────────────────────────── the weekly report ───────────────────────────
+
+        private void BuildReport(float y)
+        {
+            Analytics.Log("report_view");
+            var today = DateTime.Now;
+            var r = WeeklyReport.Make(LearnStore.Data, today);
+            string none = OnboardingPages.ReportNone.ToString();
+            Row(y, r.met.Count.ToString(), OnboardingPages.ReportNew.ToString(), r.met.Count > 0 ? Words(r.met) : none, new Color(1f, 0.83f, 0.35f));
+            Row(y + 104f, r.learned.Count.ToString(), OnboardingPages.ReportLearned.ToString(),
+                r.learned.Count > 0 ? Words(r.learned) : OnboardingPages.ReportLearnedText.ToString(), new Color(0.47f, 0.83f, 0.73f));
+            if (r.due.Count > 0)
+                Row(y + 208f, r.due.Count.ToString(), OnboardingPages.ReportDue.ToString(), Words(r.due), new Color(0.81f, 0.75f, 0.96f));
+            else
+                Row(y + 208f, LessonProgressStore.StreakDays.ToString(), OnboardingPages.ReportStreak.ToString(), OnboardingPages.ReportStreakText.ToString(), new Color(0.81f, 0.75f, 0.96f));
+            var tasks = OnboardingPages.ReportTasks;
+            Row(y + 312f, "star", OnboardingPages.ReportTask.ToString(), tasks[WeeklyReport.TaskIndex(today, tasks.Length)].ToString(), new Color(0.98f, 0.83f, 0.87f));
+        }
+
+        /// <summary>Up to three words as the parent reads them: «корова (бақара), пчела (нахль)…».</summary>
+        private static string Words(List<string> keys)
+        {
+            var lang = LessonStrings.Lang;
+            var games = new Dictionary<string, GameDef>();
+            var names = new List<string>();
+            foreach (var key in keys)
+            {
+                if (names.Count == 3) break;
+                int slash = key.IndexOf('/');
+                if (slash < 0) continue;
+                string game = key.Substring(0, slash), id = key.Substring(slash + 1);
+                if (!games.TryGetValue(game, out var def)) games[game] = def = GameDef.Load(game);
+                var item = def?.items.Find(i => i.id == id);
+                if (item == null) continue;
+                string word = GameItem.Pick(item.word, lang), read = GameItem.Pick(item.translit, lang);
+                names.Add(string.IsNullOrEmpty(word) ? read : string.IsNullOrEmpty(read) ? word : $"{word.ToLower()} ({read})");
+            }
+            return string.Join(", ", names) + (keys.Count > names.Count ? "…" : "");
+        }
+
         private void Price(string id, float x, float y, Tr name, string price, string note, bool best)
         {
             var card = Spawn(priceTemplate, x, y);
@@ -549,6 +630,11 @@ namespace FairyTales.Lessons
                     var sm = FindAnyObjectByType<ScreenManager>();
                     ChildGatePopup.Show(() => PaymentScreen.Open(sm, typeof(OnboardingFlowScreen), source: "onboarding"));
                     return;
+                case OnboardingKind.Gift:
+                    // Already behind the parental gate (it opens from «Для родителей»).
+                    Analytics.Log("gift_offer_tap");
+                    PaymentScreen.Open(FindAnyObjectByType<ScreenManager>(), _returnTo ?? typeof(ParentsScreen), source: "family_gift");
+                    return;
             }
             Next();
         }
@@ -557,7 +643,12 @@ namespace FairyTales.Lessons
         {
             if (_busy) return;
             if (Page.kind == OnboardingKind.Reminders) PlayerPrefs.SetInt(AnswerKey + "reminders_on", 0);
-            if (Page.kind == OnboardingKind.Paywall) Analytics.Log("paywall_close", ("source", "onboarding"));
+            if (Page.kind == OnboardingKind.Paywall)
+            {
+                Analytics.Log("paywall_close", ("source", "onboarding"));
+                FamilyGift.CountRefusal();
+            }
+            if (Page.kind == OnboardingKind.Gift) Analytics.Log("gift_offer_close");
             Next();
         }
 

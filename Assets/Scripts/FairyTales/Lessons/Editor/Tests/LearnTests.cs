@@ -353,5 +353,32 @@ namespace FairyTales.Lessons.EditorTools.Tests
             Assert.IsFalse(DailyLimit.IsStopStep(new RepeatStep()));
             Assert.AreEqual(TimeSpan.FromHours(3), DailyLimit.UntilTomorrow(new DateTime(2026, 12, 2, 21, 0, 0)));
         }
+
+        [Test]
+        public void Family_gift_comes_once_after_two_refusals_or_from_the_third_day()
+        {
+            var first = new DateTime(2026, 12, 1, 9, 0, 0);
+            Assert.IsFalse(FamilyGift.Due(false, first.AddDays(1), first, 1, false));
+            Assert.IsTrue(FamilyGift.Due(false, first.AddDays(1), first, 2, false), "two refusals");
+            Assert.IsTrue(FamilyGift.Due(false, first.AddDays(2), first, 0, false), "the third day");
+            Assert.IsFalse(FamilyGift.Due(false, first.AddDays(5), first, 5, true), "only once");
+            Assert.IsFalse(FamilyGift.Due(true, first.AddDays(5), first, 5, false), "not for subscribers");
+        }
+
+        [Test]
+        public void Weekly_report_counts_the_last_seven_days_and_the_task_changes_weekly()
+        {
+            var today = new DateTime(2026, 12, 10);
+            var p = new LearnProgress();
+            p.items["animals/cow"] = new LearnItem { level = 3, met = "2026-12-05", learned = "2026-12-09", due = "2026-12-16" };
+            p.items["animals/bee"] = new LearnItem { level = 1, met = "2026-12-01", due = "2026-12-10" };
+            p.items["animals/ant"] = new LearnItem { level = 3, met = "2026-11-01", learned = "2026-11-20", due = "2026-12-20" };
+            var r = WeeklyReport.Make(p, today);
+            CollectionAssert.AreEqual(new[] { "animals/cow" }, r.met, "bee was met 9 days ago");
+            CollectionAssert.AreEqual(new[] { "animals/cow" }, r.learned, "ant was learned before the week");
+            CollectionAssert.AreEqual(new[] { "animals/bee" }, r.due);
+            int a = WeeklyReport.TaskIndex(today, 4), b = WeeklyReport.TaskIndex(today.AddDays(7), 4);
+            Assert.AreEqual((a + 1) % 4, b);
+        }
     }
 }

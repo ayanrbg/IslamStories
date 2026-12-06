@@ -25,7 +25,7 @@ namespace FairyTales.Lessons
         }
     }
 
-    public enum OnboardingKind { Choice, Check, Info, Planning, Plan, Hero, Permissions, Reminders, Paywall }
+    public enum OnboardingKind { Choice, Check, Info, Planning, Plan, Hero, Permissions, Reminders, Paywall, Gift, Report }
 
     public class OnboardingOption
     {
@@ -279,7 +279,54 @@ namespace FairyTales.Lessons
             },
         };
 
+        private static readonly Tr ForParents = ("Для родителей", "Ата-аналарға", "For parents");
+
+        /// <summary>
+        /// Pages outside the onboarding, opened one at a time from «Для родителей»: the family gift
+        /// (a discount on the year, plan §2.11) and the weekly report (plan §2.13).
+        /// </summary>
+        public static List<OnboardingPage> Extra() => new()
+        {
+            new()
+            {
+                id = "gift", kind = OnboardingKind.Gift, kicker = ForParents,
+                title = ("Подарок для семьи", "Отбасыға сыйлық", "A gift for the family"),
+                text = ("Год Nooria за полцены — только для вас", "Nooria жылы жарты бағаға — тек сізге", "A year of Nooria at half price, just for you"),
+                primary = ("Взять подарок", "Сыйлықты алу", "Take the gift"),
+                secondary = ("Не сейчас", "Қазір емес", "Not now"),
+            },
+            new()
+            {
+                id = "report", kind = OnboardingKind.Report, kicker = ForParents,
+                title = ("Неделя {childGen}", "{childName} аптасы", "{childName}'s week"),
+                primary = ("Хорошо", "Жақсы", "OK"),
+            },
+        };
+
         // ── texts the screen puts together ──
+
+        public static readonly Tr GiftRow1 = ("Все игры, сказки и Дерево", "Барлық ойындар, ертегілер және Ағаш", "All games, tales and the Tree");
+        public static readonly Tr GiftRow1Text = ("Новые игры приходят каждый месяц", "Жаңа ойындар ай сайын келеді", "New games every month");
+        public static readonly Tr GiftRow2 = ("Подарок действует 24 часа", "Сыйлық 24 сағат жарамды", "The gift lasts 24 hours");
+        public static readonly Tr GiftRow2Text = ("Потом — обычная цена", "Кейін — әдеттегі баға", "Then the usual price");
+        public static readonly Tr GiftBadge = ("Подарок", "Сыйлық", "Gift");
+
+        public static readonly Tr ReportNew = ("Новые слова", "Жаңа сөздер", "New words");
+        public static readonly Tr ReportLearned = ("Выучено", "Үйренді", "Learned");
+        public static readonly Tr ReportLearnedText = ("Вспомнил{m:|f:а} через несколько дней", "Бірнеше күннен кейін есіне түсірді", "Remembered days later");
+        public static readonly Tr ReportDue = ("Повторить вместе", "Бірге қайталаңыз", "Say them together");
+        public static readonly Tr ReportStreak = ("Дней подряд", "Қатарынан күн", "Days in a row");
+        public static readonly Tr ReportStreakText = ("Пять минут в день лучше часа раз в неделю", "Күніне бес минут аптасына бір сағаттан жақсы", "Five minutes a day beats an hour a week");
+        public static readonly Tr ReportNone = ("Пока нет — начните с первой игры", "Әзірге жоқ — алғашқы ойыннан бастаңыз", "None yet: start with the first game");
+        public static readonly Tr ReportTask = ("Задание для семьи", "Отбасыға тапсырма", "A family task");
+        /// <summary>One a week, in turn: what the family does together away from the screen.</summary>
+        public static readonly Tr[] ReportTasks =
+        {
+            ("Скажите вместе «Бисмиллях» перед едой", "Тамақ алдында бірге «Бисмиллә» деңіз", "Say «Bismillah» together before eating"),
+            ("Найдите дома то, что учили, и назовите по-арабски", "Үйден үйренгенді тауып, арабша атаңыз", "Find at home what you learned and name it in Arabic"),
+            ("Помойте руки по сунне: сначала правую", "Қолды сүннет бойынша жуыңыз: алдымен оңын", "Wash hands the sunnah way: the right one first"),
+            ("Поздоровайтесь с бабушкой: «Ас-саляму алейкум»", "Әжеңізбен «Ассаламу ғалейкум» деп амандасыңыз", "Greet grandma with «Assalamu alaikum»"),
+        };
 
         public static readonly Tr Planning1 = ("Возраст", "Жасы", "Age");
         public static readonly Tr Planning2 = ("Что уже знает", "Не біледі", "What they know");

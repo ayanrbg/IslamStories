@@ -39,6 +39,7 @@ namespace FairyTales.Lessons
         public Button subscription;
         public TMP_Text subscriptionValue;
         public Button gift;
+        public Button report;
         public Button again;
         public Button photos;
         public TMP_Text photosValue;
@@ -59,7 +60,12 @@ namespace FairyTales.Lessons
             reminders.onClick.AddListener(() => OnboardingFlowScreen.Begin(false, "reminders", single: true, returnTo: typeof(ParentsScreen)));
             music.onClick.AddListener(ToggleMusic);
             subscription.onClick.AddListener(() => PaymentScreen.Open(Screens, typeof(ParentsScreen), source: "parents"));
-            gift.onClick.AddListener(() => Diagnostics.Analytics.Log("parents_gift_tap"));
+            gift.onClick.AddListener(() =>
+            {
+                Diagnostics.Analytics.Log("parents_gift_tap");
+                OnboardingFlowScreen.Begin(false, "gift", returnTo: typeof(ParentsScreen));
+            });
+            report.onClick.AddListener(() => OnboardingFlowScreen.Begin(false, "report", returnTo: typeof(ParentsScreen)));
             again.onClick.AddListener(() => OnboardingFlowScreen.Begin(false));
             photos.onClick.AddListener(DeletePhotos);
             gameRowTemplate.gameObject.SetActive(false);
@@ -73,6 +79,12 @@ namespace FairyTales.Lessons
             foreach (var label in GetComponentsInChildren<LessonLabel>(true)) label.Apply();
             _confirmPhotos = false;
             Paint();
+        }
+
+        /// <summary>The family gift comes once, here in the parents' zone, after two refusals or from the third day.</summary>
+        protected override void OnShown()
+        {
+            if (FamilyGift.DueNow()) OnboardingFlowScreen.Begin(false, "gift", returnTo: typeof(ParentsScreen));
         }
 
         private void Paint()

@@ -187,6 +187,8 @@ namespace FairyTales.Lessons
             ["parents_sub_on"] = ("Активна", "Белсенді", "Active"),
             ["parents_sub_off"] = ("Открыть всё", "Бәрін ашу", "Unlock all"),
             ["parents_gift"] = ("Подарок для семьи", "Отбасыға сыйлық", "A gift for the family"),
+            ["parents_gift_value"] = ("−50%", "−50%", "−50%"),
+            ["parents_report"] = ("Отчёт за неделю", "Апта есебі", "The week's report"),
             ["parents_again"] = ("Пройти знакомство заново", "Танысуды қайта өту", "Run the setup again"),
             ["parents_photos"] = ("Удалить фото", "Фотоны жою", "Delete photos"),
             ["parents_photos_confirm"] = ("Нажмите ещё раз", "Тағы басыңыз", "Tap again"),

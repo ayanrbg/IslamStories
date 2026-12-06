@@ -97,6 +97,11 @@ namespace FairyTales.Lessons.EditorTools
             s.stars = numbers[0]; s.streak = numbers[1]; s.leaves = numbers[2]; s.words = numbers[3];
 
             L(Txt(left, "", FontXB, 42, Pal.Ink, w / 2, 262, w, 60, TextAlignmentOptions.Left), "parents_games");
+            // «Отчёт за неделю» on the right of the games heading.
+            var report = Sticker(left, "Report", w - 170, 254, 340, 62, 31, Pal.Hex("FFE9A8"), 6);
+            AutoSize(L(Txt(report, "", FontXB, 28, Pal.Ink, 170, 31, 300, 50), "parents_report"), 18);
+            s.report = report.Go.AddComponent<Button>();
+            s.report.targetGraphic = report.Go.GetComponent<Image>();
             var rows = Node(left, "Games", w / 2, 560, w, 520);
             s.gameRows = rows.Rt;
             // A game row: its name, «learned 2 of 6», and a bar (met words pale, learned full).
@@ -136,8 +141,8 @@ namespace FairyTales.Lessons.EditorTools
             y += step;
             s.subscription = Row(card, "Subscription", "parents_sub", y, w, out s.subscriptionValue); y += step;
             s.gift = Row(card, "Gift", "parents_gift", y, w, out var giftValue); y += step;
-            L(giftValue, "home_coming_soon");
-            giftValue.color = Pal.Hex("9A6A00");
+            L(giftValue, "parents_gift_value");
+            giftValue.color = Pal.Hex("D9486E");
             s.again = Row(card, "Again", "parents_again", y, w, out _); y += step;
             s.photos = Row(card, "Photos", "parents_photos", y, w, out s.photosValue, Pal.Rose, last: true);
         }
