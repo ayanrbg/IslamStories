@@ -110,7 +110,7 @@ namespace FairyTales.Lessons
         private bool _loading;
         private static readonly string[] GameIds = { "animals", "letters", "dastarkhan", "tahara", "aswat" };
         private GameDef[] _games;
-        private const string AvatarOfferKey = "lessons_avatar_offered";
+        public const string AvatarOfferKey = "lessons_avatar_offered";
 
         private static bool Subscribed => IAPManager.Instance != null && IAPManager.Instance.IsSubscribed;
 

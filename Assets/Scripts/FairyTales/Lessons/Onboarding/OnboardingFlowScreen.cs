@@ -167,6 +167,8 @@ namespace FairyTales.Lessons
 
             SetButton(primary, primaryLabel, p.primary);
             SetButton(secondary, secondaryLabel, p.secondary);
+            // The hero was offered here: the home does not ask «Сделаем тебя героем!» again right after.
+            if (p.kind == OnboardingKind.Hero) PlayerPrefs.SetInt(LessonHomeScreen.AvatarOfferKey, 1);
             if (p.kind == OnboardingKind.Hero && _heroOpened)
             {
                 SetButton(primary, primaryLabel, OnboardingPages.HeroDone);
