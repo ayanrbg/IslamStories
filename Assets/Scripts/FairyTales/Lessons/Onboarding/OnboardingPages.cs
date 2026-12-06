@@ -48,9 +48,6 @@ namespace FairyTales.Lessons
     public class OnboardingPage
     {
         public string id;
-        /// <summary>Picture in Resources/Onboarding/art; with <see cref="kid"/> the _girl/_boy variant.</summary>
-        public string picture;
-        public bool kid;
         public OnboardingKind kind;
         public Tr kicker, title, text, primary, secondary;
         public List<OnboardingGroup> groups = new();
@@ -65,8 +62,8 @@ namespace FairyTales.Lessons
     /// The new onboarding after the name and gender (plan §2.10): age, what the child already
     /// knows (a two-question check and yes/no questions with a scene each), «5 minutes a day»,
     /// goals, minutes and time of day, «the plan for {name}», the hero, permissions, reminders
-    /// and the paywall with the trial timeline. A placeholder in content: the scenes are put
-    /// together from approved art (Tools/games/onboard.js); the Kazakh needs a native pass.
+    /// and the paywall with the trial timeline. A placeholder in content, without scene pictures
+    /// (Speech Blubs has none there either); the Kazakh needs a native pass.
     /// </summary>
     public static class OnboardingPages
     {
@@ -84,9 +81,9 @@ namespace FairyTales.Lessons
             },
         };
 
-        private static OnboardingPage Question(string id, string picture, Tr title) => new()
+        private static OnboardingPage Question(string id, Tr title) => new()
         {
-            id = id, picture = picture, kind = OnboardingKind.Choice, auto = true, title = title,
+            id = id, kind = OnboardingKind.Choice, auto = true, title = title,
             groups = { YesNo(id) },
         };
 
@@ -94,7 +91,7 @@ namespace FairyTales.Lessons
         {
             new()
             {
-                id = "age", picture = "kid", kid = true, kind = OnboardingKind.Choice, auto = true,
+                id = "age", kind = OnboardingKind.Choice, auto = true,
                 title = ("Возраст {childGen}", "{childName} нешеде?", "How old is {childName}?"),
                 text = ("Подберём игры и задания по возрасту", "Ойындар мен тапсырмаларды жасына қарай таңдаймыз", "We'll match the games to the age"),
                 groups =
@@ -113,7 +110,7 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "knows", picture = "knows", kind = OnboardingKind.Info,
+                id = "knows", kind = OnboardingKind.Info,
                 title = ("Что {childName} уже знает?", "{childName} не біледі?", "What does {childName} already know?"),
                 text = ("Два коротких вопроса — так мы поймём, с чего начать. Дайте телефон ребёнку.",
                     "Екі қысқа сұрақ — қайдан бастайтынымызды түсінеміз. Телефонды балаға беріңіз.",
@@ -122,33 +119,33 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "check_word", picture = "knows", kind = OnboardingKind.Check,
+                id = "check_word", kind = OnboardingKind.Check,
                 title = ("Где корова?", "Сиыр қайда?", "Where is the cow?"),
                 tiles = new[] { "Games/animals/art/bee", "Games/animals/art/cow", "Games/animals/art/elephant" },
                 correct = 1,
             },
             new()
             {
-                id = "check_letter", picture = "letters", kind = OnboardingKind.Check,
+                id = "check_letter", kind = OnboardingKind.Check,
                 title = ("Где буква ب?", "ب әрпі қайда?", "Where is the letter ب?"),
                 tiles = new[] { "Games/letters/art/ta", "Games/letters/art/alif", "Games/letters/art/ba" },
                 correct = 2,
             },
-            Question("bismillah", "bismillah", ("{childName} говорит «Бисмиллях» перед едой?",
+            Question("bismillah", ("{childName} говорит «Бисмиллях» перед едой?",
                 "{childName} тамақ алдында «Бисмиллә» дей ме?", "Does {childName} say «Bismillah» before eating?")),
-            Question("salam", "salam", ("{childName} здоровается «Ассаляму алейкум»?",
+            Question("salam", ("{childName} здоровается «Ассаляму алейкум»?",
                 "{childName} «Ассаләму ағалейкум» деп сәлемдесе ме?", "Does {childName} greet with «Assalamu alaikum»?")),
-            Question("letters", "letters", ("{childName} узнаёт арабские буквы?",
+            Question("letters", ("{childName} узнаёт арабские буквы?",
                 "{childName} араб әріптерін таныды ма?", "Does {childName} recognise Arabic letters?")),
-            Question("fatiha", "fatiha", ("{childName} знает суру «Аль-Фатиха»?",
+            Question("fatiha", ("{childName} знает суру «Аль-Фатиха»?",
                 "{childName} «Әл-Фатиха» сүресін біледі ме?", "Does {childName} know Surah Al-Fatiha?")),
-            Question("wudu", "wudu", ("{childName} делает омовение вместе с вами?",
+            Question("wudu", ("{childName} делает омовение вместе с вами?",
                 "{childName} сізбен бірге дәрет ала ма?", "Does {childName} do wudu with you?")),
-            Question("prophets", "prophets", ("{childName} {m:слышал|f:слышала} истории пророков?",
+            Question("prophets", ("{childName} {m:слышал|f:слышала} истории пророков?",
                 "{childName} пайғамбарлар туралы әңгімелерді естіді ме?", "Has {childName} heard the stories of the prophets?")),
             new()
             {
-                id = "five_min", picture = "five_min", kid = true, kind = OnboardingKind.Info,
+                id = "five_min", kind = OnboardingKind.Info,
                 title = ("5 минут в день достаточно", "Күніне 5 минут жеткілікті", "5 minutes a day is enough"),
                 text = ("Короткие занятия каждый день запоминаются лучше, чем долгие раз в неделю. Слова возвращаются через 1, 3, 7 и 14 дней.",
                     "Күнделікті қысқа сабақ аптасына бір рет ұзақ сабақтан жақсы есте қалады. Сөздер 1, 3, 7 және 14 күннен кейін қайталанады.",
@@ -157,7 +154,7 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "goals", picture = "goals", kind = OnboardingKind.Choice,
+                id = "goals", kind = OnboardingKind.Choice,
                 title = ("Что для вас важнее всего?", "Сіз үшін ең маңыздысы не?", "What matters most to you?"),
                 text = ("Выберите до трёх", "Үшке дейін таңдаңыз", "Pick up to three"),
                 primary = Next,
@@ -180,7 +177,7 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "minutes", picture = "minutes", kind = OnboardingKind.Choice,
+                id = "minutes", kind = OnboardingKind.Choice,
                 title = ("Сколько времени в день?", "Күніне қанша уақыт?", "How much time a day?"),
                 primary = Next,
                 groups =
@@ -211,18 +208,18 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "planning", picture = "plan", kid = true, kind = OnboardingKind.Planning,
+                id = "planning", kind = OnboardingKind.Planning,
                 title = ("Составляем план для {childGen}…", "{childName} үшін жоспар құрып жатырмыз…", "Making a plan for {childName}…"),
             },
             new()
             {
-                id = "plan", picture = "plan", kid = true, kind = OnboardingKind.Plan,
+                id = "plan", kind = OnboardingKind.Plan,
                 title = ("План для {childGen} на 4 недели", "{childName} үшін 4 аптаға жоспар", "{childName}'s plan for 4 weeks"),
                 primary = Next,
             },
             new()
             {
-                id = "hero", picture = "hero", kid = true, kind = OnboardingKind.Hero,
+                id = "hero", kind = OnboardingKind.Hero,
                 title = ("Сделаем героя", "Кейіпкер жасайық", "Let's make the hero"),
                 text = ("Лицо {childGen} на нарисованном герое — по фото или из готовых. Фото остаётся на телефоне.",
                     "Суреттегі кейіпкерде {childName} бет-әлпеті — фотодан немесе дайындардан. Фото телефонда қалады.",
@@ -232,7 +229,7 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "permissions", picture = "permissions", kid = true, kind = OnboardingKind.Permissions,
+                id = "permissions", kind = OnboardingKind.Permissions,
                 title = ("Камера и микрофон", "Камера мен микрофон", "Camera and microphone"),
                 text = ("Камера — для фото героя. Микрофон — чтобы {childName} {m:повторял|f:повторяла} слова вслух. Ничего не отправляем на сервер.",
                     "Камера — кейіпкердің фотосы үшін. Микрофон — {childName} сөздерді дауыстап қайталауы үшін. Серверге ештеңе жібермейміз.",
@@ -242,7 +239,7 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "reminders", picture = "reminders", kid = true, kind = OnboardingKind.Reminders,
+                id = "reminders", kind = OnboardingKind.Reminders,
                 title = ("Когда напомнить о занятии?", "Сабақ туралы қашан еске салайық?", "When shall we remind you?"),
                 primary = ("Напоминать", "Еске салу", "Remind me"),
                 secondary = ("Не надо", "Керек емес", "No thanks"),
@@ -274,7 +271,7 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "paywall", picture = "paywall", kind = OnboardingKind.Paywall,
+                id = "paywall", kind = OnboardingKind.Paywall,
                 kicker = ("Для родителей", "Ата-аналарға", "For parents"),
                 title = ("7 дней бесплатно", "7 күн тегін", "7 days free"),
                 primary = ("Попробовать бесплатно", "Тегін көру", "Try it free"),

@@ -89,7 +89,6 @@ namespace FairyTales.Lessons
         [Header("Daily limit")]
         public GameObject limit;
         public RectTransform limitCard;
-        public Image limitPicture;
         public TMP_Text limitTimer;
         public TMP_Text limitPrice;
         public Button limitGo;
@@ -557,8 +556,8 @@ namespace FairyTales.Lessons
         }
 
         /// <summary>
-        /// «На сегодня бесплатные занятия закончились» over the dimmed scene (plan §2.11): the child
-        /// waves from the picture, the parent continues through the gate or leaves for the home.
+        /// «На сегодня бесплатные занятия закончились» over the dimmed scene (plan §2.11): the parent
+        /// continues through the gate or leaves for the home.
         /// </summary>
         public void ShowDailyLimit()
         {
@@ -570,8 +569,6 @@ namespace FairyTales.Lessons
             Diagnostics.Analytics.Log("limit_hit", ("game", Game != null ? Game.id : ""), ("step", _index),
                 ("session", _sessionToday));
 
-            var kid = Resources.Load<Sprite>("Onboarding/art/kid_" + (TaleText.ChildGender == "female" ? "girl" : "boy"));
-            if (kid != null) limitPicture.sprite = kid;
             var left = DailyLimit.UntilTomorrow(DateTime.Now);
             limitTimer.text = LessonStrings.T("limit_timer", left.Hours, left.Minutes);
             var price = IAP.IAPManager.Instance != null ? IAP.IAPManager.Instance.GetLocalizedPrice(IAP.IAPManager.ProductYearly) : null;

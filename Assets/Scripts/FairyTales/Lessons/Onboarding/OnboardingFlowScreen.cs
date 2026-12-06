@@ -18,8 +18,8 @@ using UnityEngine.Android;
 namespace FairyTales.Lessons
 {
     /// <summary>
-    /// The new horizontal onboarding (plan §2.10) in two columns: the scene on the left, the
-    /// question on the right. One screen runs every page of <see cref="OnboardingPages"/>; chips,
+    /// The new horizontal onboarding (plan §2.10), Speech Blubs style: one centred column — the
+    /// question and big buttons, no scene pictures. One screen runs every page of <see cref="OnboardingPages"/>; chips,
     /// picture tiles, rows and price cards are cloned from templates per page. First run: after
     /// the name and gender, then on to the tale formats intro (which hands the preloaded tales
     /// over). Built by OnboardingFlowBuilder.
@@ -29,10 +29,6 @@ namespace FairyTales.Lessons
         public const string DoneKey = "nooria_onboarding_done";
         private const string AnswerKey = "nooria_onb_";
 
-        [Header("Picture")]
-        public Image picture;
-        public AspectRatioFitter pictureFit;
-        public RectTransform pictureCard;
         public Button back;
 
         [Header("Question")]
@@ -144,6 +140,7 @@ namespace FairyTales.Lessons
             StopAllCoroutines();
             DOTween.Kill(this);
             _busy = false;
+            _shift = 0f;
             foreach (var go in _spawned) if (go != null) Destroy(go);
             _spawned.Clear();
             _chips.Clear();
@@ -151,17 +148,9 @@ namespace FairyTales.Lessons
             var p = Page;
             Analytics.Log("onboarding_step", ("step_index", 2 + _index), ("step_name", p.id));
 
-            string pic = p.picture + (p.kid ? (UserProfile.ChildGender == "female" ? "_girl" : "_boy") : "");
-            var sprite = Resources.Load<Sprite>("Onboarding/art/" + pic);
-            if (sprite != null)
-            {
-                picture.sprite = sprite;
-                pictureFit.aspectRatio = sprite.rect.width / sprite.rect.height;
-            }
-
             progressFill.parent.gameObject.SetActive(!_single);
             progressFill.anchorMax = new Vector2((_index + 1f) / _pages.Count, 1f);
-            back.gameObject.SetActive(_index > 0 || _single);
+            back.transform.parent.gameObject.SetActive(_index > 0 || _single);
 
             kicker.gameObject.SetActive(!p.kicker.Empty);
             kicker.text = p.kicker.ToString();
@@ -176,6 +165,10 @@ namespace FairyTales.Lessons
                 SetButton(primary, primaryLabel, OnboardingPages.HeroDone);
                 secondary.transform.parent.gameObject.SetActive(false);
             }
+            // One button in the middle; two side by side around it.
+            bool two = secondary.transform.parent.gameObject.activeSelf;
+            Shift(primary, two ? -200f : 0f);
+            Shift(secondary, 230f);
 
             // Title, text, then the page's own part, stacked from the top of the column.
             // Below the progress bar (and the kicker, when there is one).
@@ -203,12 +196,19 @@ namespace FairyTales.Lessons
                     BuildPaywall(top);
                     break;
             }
+            Centre(p, y);
 
             content.alpha = 0f;
             content.DOFade(1f, 0.25f).SetId(this);
             var crt = (RectTransform)content.transform;
-            crt.anchoredPosition = new Vector2(60f, crt.anchoredPosition.y);
-            crt.DOAnchorPosX(0f, 0.3f).SetEase(Ease.OutCubic).SetId(this);
+            crt.anchoredPosition = new Vector2(0f, crt.anchoredPosition.y - 30f);
+            crt.DOAnchorPosY(crt.anchoredPosition.y + 30f, 0.3f).SetEase(Ease.OutCubic).SetId(this);
+        }
+
+        private static void Shift(Button b, float x)
+        {
+            var holder = (RectTransform)b.transform.parent;
+            holder.anchoredPosition = new Vector2(x, holder.anchoredPosition.y);
         }
 
         private static void SetButton(Button b, TMP_Text label, Tr t)
@@ -231,11 +231,49 @@ namespace FairyTales.Lessons
         /// <summary>Where the title starts, under the progress bar.</summary>
         private const float Top = 64f;
 
+        /// <summary>How far the page's block was moved down to sit in the middle (later rows follow it).</summary>
+        private float _shift;
+        private float _kickerY = float.NaN;
+
+        /// <summary>
+        /// Moves the page — kicker, title, text and what the page built — down to the middle of the
+        /// space between the progress bar and the buttons, like Speech Blubs' centred questions.
+        /// </summary>
+        private void Centre(OnboardingPage p, float textBottom)
+        {
+            float bottom = textBottom;
+            foreach (var go in _spawned)
+            {
+                var rt = (RectTransform)go.transform;
+                float top = -rt.anchoredPosition.y - rt.sizeDelta.y * (1 - rt.pivot.y);
+                bottom = Mathf.Max(bottom, top + rt.sizeDelta.y);
+            }
+            // The planning rows come in one by one: count them in from the start.
+            if (p.kind == OnboardingKind.Planning) bottom = Mathf.Max(bottom, textBottom + 26f + 70f + 4 * 96f);
+
+            float limit = area.rect.height - 30f;
+            foreach (var b in new[] { primary, secondary })
+            {
+                var holder = (RectTransform)b.transform.parent;
+                if (holder.gameObject.activeSelf)
+                    limit = Mathf.Min(limit, area.rect.height / 2 - holder.anchoredPosition.y - holder.sizeDelta.y / 2);
+            }
+            float start = Top + 6f;
+            _shift = Mathf.Max(0f, (limit - start - (bottom - start)) / 2f);
+
+            if (float.IsNaN(_kickerY)) _kickerY = kicker.rectTransform.anchoredPosition.y;
+            kicker.rectTransform.anchoredPosition = new Vector2(kicker.rectTransform.anchoredPosition.x, _kickerY - _shift);
+            foreach (var t in new[] { title.rectTransform, text.rectTransform })
+                t.anchoredPosition -= new Vector2(0, _shift);
+            foreach (var go in _spawned)
+                ((RectTransform)go.transform).anchoredPosition -= new Vector2(0, _shift);
+        }
+
         private T Spawn<T>(T template, float x, float y) where T : Component
         {
             var c = Instantiate(template, area);
             c.gameObject.SetActive(true);
-            Put((RectTransform)c.transform, x, y);
+            Put((RectTransform)c.transform, x, y + _shift);
             _spawned.Add(c.gameObject);
             return c;
         }
@@ -257,7 +295,7 @@ namespace FairyTales.Lessons
             {
                 if (!g.label.Empty)
                 {
-                    var label = Spawn(groupLabelTemplate, 0, y);
+                    var label = Spawn(groupLabelTemplate, (width - groupLabelTemplate.rectTransform.sizeDelta.x) / 2, y);
                     label.text = g.label.ToString();
                     y += 56f;
                 }
@@ -265,22 +303,32 @@ namespace FairyTales.Lessons
                 var list = new List<(Button, string)>();
                 _chips[g.id] = list;
                 float x = 0, h = ((RectTransform)chipTemplate.transform).sizeDelta.y, gap = 18f;
+                var line = new List<RectTransform>();
+                // Each full line moves to the middle of the column.
+                void Centre()
+                {
+                    float used = x - gap, shift = (width - used) / 2;
+                    foreach (var r in line) r.anchoredPosition += new Vector2(shift, 0);
+                    line.Clear();
+                }
                 foreach (var o in g.options)
                 {
                     var chip = Spawn(chipTemplate, 0, y);
                     var label = chip.GetComponentInChildren<TMP_Text>();
                     label.text = o.text.ToString();
                     float w = Mathf.Max(h * 1.25f, label.GetPreferredValues(label.text).x + 64f);
-                    if (x > 0 && x + w > width) { x = 0; y += h + gap; }
+                    if (x > 0 && x + w > width) { Centre(); x = 0; y += h + gap; }
                     var rt = (RectTransform)chip.transform;
                     rt.sizeDelta = new Vector2(w, h);
                     Put(rt, x, y);
+                    line.Add(rt);
                     x += w + gap;
                     var group = g;
                     var option = o;
                     chip.onClick.AddListener(() => OnChip(group, option.id, chip));
                     list.Add((chip, o.id));
                 }
+                Centre();
                 y += h + 40f;
                 PaintChips(g.id);
             }
@@ -359,7 +407,7 @@ namespace FairyTales.Lessons
         private IEnumerator Planning(float y)
         {
             _busy = true;
-            var bar = Spawn(barTemplate, 0, y);
+            var bar = Spawn(barTemplate, (area.rect.width - barTemplate.sizeDelta.x) / 2, y);
             var fill = (RectTransform)bar.Find("Fill");
             fill.anchorMax = new Vector2(0, 1);
             fill.DOAnchorMax(new Vector2(1, 1), 2.4f).SetEase(Ease.InOutSine).SetId(this);
@@ -378,7 +426,7 @@ namespace FairyTales.Lessons
 
         private RectTransform Row(float y, string mark, string head, string body, Color? markColor = null)
         {
-            var row = Spawn(rowTemplate, 0, y);
+            var row = Spawn(rowTemplate, (area.rect.width - rowTemplate.sizeDelta.x) / 2, y);
             // "check" and "star" are icons (the rounded font has no ✓ or ∞); anything else is text.
             var icon = row.Find("Mark/Icon").GetComponent<Image>();
             icon.sprite = mark == "check" ? checkIcon : mark == "star" ? starIcon : null;
@@ -452,8 +500,9 @@ namespace FairyTales.Lessons
             }
 
             float w = ((RectTransform)priceTemplate.transform).sizeDelta.x, gap = 30f;
-            Price("yearly", 0, y + 296f, OnboardingPages.Yearly, yearly ?? "—", week == "" ? OnboardingPages.PerYear.ToString() : week, true);
-            Price("monthly", w + gap, y + 296f, OnboardingPages.Monthly, monthly ?? "—", OnboardingPages.PerMonth.ToString(), false);
+            float x0 = (area.rect.width - (2 * w + gap)) / 2;
+            Price("yearly", x0, y + 296f, OnboardingPages.Yearly, yearly ?? "—", week == "" ? OnboardingPages.PerYear.ToString() : week, true);
+            Price("monthly", x0 + w + gap, y + 296f, OnboardingPages.Monthly, monthly ?? "—", OnboardingPages.PerMonth.ToString(), false);
             PaintPrices();
         }
 

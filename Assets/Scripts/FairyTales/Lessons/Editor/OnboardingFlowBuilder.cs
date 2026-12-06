@@ -12,9 +12,9 @@ using static FairyTales.Lessons.EditorTools.UI;
 namespace FairyTales.Lessons.EditorTools
 {
     /// <summary>
-    /// Builds the new onboarding screen (plan §2.10) in the lessons look: the scene in a sticker
-    /// card on the left, the question on the right (it shrinks to fit an iPad's narrower column),
-    /// and the templates the pages clone. Then installs it in the main scene.
+    /// Builds the new onboarding screen (plan §2.10) in the lessons look, Speech Blubs style: one
+    /// centred column with the question and big buttons (it shrinks to fit), and the templates the
+    /// pages clone. Then installs it in the main scene.
     ///   OnboardingFlowBuilder.Build() → InstallInScene() → save the scene.
     /// </summary>
     public static class OnboardingFlowBuilder
@@ -23,10 +23,8 @@ namespace FairyTales.Lessons.EditorTools
         private const string ScenePath = "Assets/Scenes/SampleScene.unity";
 
         /// <summary>The question column's design size; it scales down when the column is smaller.</summary>
-        private const float CW = 900, CH = 940;
+        private const float CW = 1100, CH = 940;
 
-        /// <summary>Where the picture column ends, as a part of the width.</summary>
-        private const float Split = 0.43f;
 
         public static string Build()
         {
@@ -53,7 +51,7 @@ namespace FairyTales.Lessons.EditorTools
                 var safe = Fill(root, "Safe");
                 safe.Go.AddComponent<SafeAreaFitter>();
 
-                BuildPicture(safe, s);
+                s.back = LessonPlayerBuilder.Icon(safe, "Back", Shapes.Arrow, Color.white, Pal.Sub, 96, 92, 96, A.TL, 0.42f, holder: true);
                 BuildQuestion(safe, s);
                 // Lessons' labels re-read their key on show; these get their text per page.
                 foreach (var l in root.Go.GetComponentsInChildren<LessonLabel>(true)) Object.DestroyImmediate(l);
@@ -78,28 +76,10 @@ namespace FairyTales.Lessons.EditorTools
             return b;
         }
 
-        private static void BuildPicture(Box safe, OnboardingFlowScreen s)
-        {
-            var col = Column(safe, "PictureColumn", 0, Split, 44, 16, 800, 1000);
-            var face = Sticker(col, "PictureCard", 400, 500, 800, 1000, 56, Color.white, 12, A.Fill, 0f);
-            s.pictureCard = (RectTransform)face.Rt.parent;
-            // The card keeps the picture's shape: on an iPad the column is tall and narrow.
-            var keep = s.pictureCard.gameObject.AddComponent<AspectRatioFitter>();
-            keep.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            keep.aspectRatio = 1000f / 1100f;
-            var pic = Node(face, "Picture", 400, 500, 800, 1000);
-            s.picture = AddImage(pic, null, Color.white);
-            s.pictureFit = pic.Go.AddComponent<AspectRatioFitter>();
-            s.pictureFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            s.pictureFit.aspectRatio = 1000f / 1100f;
-
-            s.back = LessonPlayerBuilder.Icon(safe, "Back", Shapes.Arrow, Color.white, Pal.Sub, 96, 92, 96, A.TL, 0.42f);
-        }
-
         private static void BuildQuestion(Box safe, OnboardingFlowScreen s)
         {
-            var col = Column(safe, "QuestionColumn", Split, 1, 40, 60, 1000, 1000);
-            var c = Node(col, "Content", 500, 500, CW, CH);
+            var col = Column(safe, "QuestionColumn", 0, 1, 170, 170, 1580, 1000);
+            var c = Node(col, "Content", 790, 500, CW, CH);
             c.Go.AddComponent<ScaleToFit>().size = new Vector2(CW + 20, CH + 20);
             s.content = c.Go.AddComponent<CanvasGroup>();
 
@@ -111,9 +91,9 @@ namespace FairyTales.Lessons.EditorTools
             fill.Rt.offsetMin = fill.Rt.offsetMax = Vector2.zero;
             s.progressFill = fill.Rt;
 
-            s.kicker = Txt(c, "Для родителей", FontXB, 30, Pal.Rose, CW / 2, 86, CW, 44, TextAlignmentOptions.Left, A.T);
-            s.title = TopText(Txt(c, "Сколько лет Айше?", FontXB, 62, Pal.Ink, CW / 2, 100, CW, 80, TextAlignmentOptions.TopLeft, A.T));
-            s.text = TopText(Txt(c, "Подберём игры и задания по возрасту", FontM, 36, Pal.Sub, CW / 2, 190, CW, 50, TextAlignmentOptions.TopLeft, A.T));
+            s.kicker = Txt(c, "Для родителей", FontXB, 30, Pal.Rose, CW / 2, 86, CW, 44, TextAlignmentOptions.Center, A.T);
+            s.title = TopText(Txt(c, "Сколько лет Айше?", FontXB, 72, Pal.Ink, CW / 2, 100, CW, 90, TextAlignmentOptions.Top, A.T));
+            s.text = TopText(Txt(c, "Подберём игры и задания по возрасту", FontM, 38, Pal.Sub, CW / 2, 190, CW, 50, TextAlignmentOptions.Top, A.T));
             s.text.lineSpacing = 4;
 
             var area = Fill(c, "Area");
@@ -152,14 +132,14 @@ namespace FairyTales.Lessons.EditorTools
             var t = Node(area, "Templates", CW / 2, 500, CW, 100);
 
             // Chip: an answer; white, rose when picked. The screen sizes it to its text.
-            var chipFace = Sticker(t, "Chip", 80, 48, 160, 96, 48, Color.white, 0, A.TL, 0.08f, null, 0.12f);
+            var chipFace = Sticker(t, "Chip", 80, 52, 160, 104, 52, Color.white, 0, A.TL, 0.08f, null, 0.12f);
             var chip = chipFace.Rt.parent.gameObject;
             var chipButton = chip.AddComponent<Button>();
             var chipImage = chipFace.Go.GetComponent<Image>();
             chipImage.raycastTarget = true;
             chipButton.targetGraphic = chipImage;
             chipButton.transition = Selectable.Transition.None;
-            var label = Txt(chipFace, "10 минут", FontXB, 38, Pal.Ink, 80, 46, 160, 90);
+            var label = Txt(chipFace, "10 минут", FontXB, 42, Pal.Ink, 80, 50, 160, 98);
             Stretch(label.rectTransform, 0, 0);
             s.chipTemplate = chipButton;
 
@@ -176,17 +156,18 @@ namespace FairyTales.Lessons.EditorTools
             s.tileTemplate = tileButton;
 
             // Row: a round mark, a heading and a line under it (planning, the plan, the trial).
-            var row = Node(t, "Row", CW / 2, 46, CW, 92, A.TL);
+            const float RW = 820;
+            var row = Node(t, "Row", RW / 2, 46, RW, 92, A.TL);
             var mark = Circle(row, "Mark", Pal.Hex("79D3B9"), 40, 46, 80);
             OutlineRound(mark);
             Txt(mark, "1", FontXB, 40, Pal.Ink, 40, 38, 80, 80).gameObject.name = "Text";
             Img(mark, "Icon", Shapes.Check, 40, 40, 44, 44, A.C, Pal.Ink);
             s.checkIcon = Shapes.Check;
             s.starIcon = Shapes.Sparkle;
-            var head = Txt(row, "Неделя 1", FontXB, 36, Pal.Ink, 110 + (CW - 110) / 2, 24, CW - 110, 48, TextAlignmentOptions.Left);
+            var head = Txt(row, "Неделя 1", FontXB, 36, Pal.Ink, 110 + (RW - 110) / 2, 24, RW - 110, 48, TextAlignmentOptions.Left);
             head.gameObject.name = "Head";
             AutoSize(head, 26);
-            var body = Txt(row, "«Животные Корана» и буквы ا ب", FontM, 28, Pal.Sub, 110 + (CW - 110) / 2, 66, CW - 110, 40, TextAlignmentOptions.Left);
+            var body = Txt(row, "«Животные Корана», буквы алиф и ба", FontM, 28, Pal.Sub, 110 + (RW - 110) / 2, 66, RW - 110, 40, TextAlignmentOptions.Left);
             body.gameObject.name = "Body";
             AutoSize(body, 20);
             body.enableWordWrapping = false;
@@ -210,13 +191,13 @@ namespace FairyTales.Lessons.EditorTools
             AutoSize(Txt(badge, "Выгоднее", FontXB, 26, Pal.Hex("7A5200"), 95, 24, 170, 44), 16);
             s.priceTemplate = priceButton;
 
-            var g = Txt(t, "Когда удобнее?", FontXB, 32, Pal.Sub, CW / 2, 24, CW, 48, TextAlignmentOptions.Left, A.TL);
+            var g = Txt(t, "Когда удобнее?", FontXB, 32, Pal.Sub, CW / 2, 24, CW, 48, TextAlignmentOptions.Center, A.TL);
             g.gameObject.name = "GroupLabel";
             s.groupLabelTemplate = g;
 
             // Planning bar.
-            var bar = Rect(t, "Bar", new Color(1, 1, 1, 0.9f), CW / 2, 15, CW, 30, 15, A.TL);
-            var barFill = Rect(bar, "Fill", Pal.Green, CW / 4, 15, CW / 2, 30, 15);
+            var bar = Rect(t, "Bar", new Color(1, 1, 1, 0.9f), 410, 15, 820, 30, 15, A.TL);
+            var barFill = Rect(bar, "Fill", Pal.Green, 205, 15, 410, 30, 15);
             Stretch(barFill.Rt, 0, 0);
             barFill.Rt.anchorMax = new Vector2(0.5f, 1);
             s.barTemplate = bar.Rt;
