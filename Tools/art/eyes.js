@@ -104,7 +104,62 @@ function nooriaEyeSvg(e, female, outerLeft, look, size) {
     ${lashes}`;
 }
 
-async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.95, style = 'nooria' } = {}) {
+/**
+ * Smiling eyes: the Nooria eye with the cheek pushing the lower lid up — a skin-coloured
+ * crescent over the bottom of the eye with a thin lid line along its top. `skin` is the face
+ * colour sampled where the dot was erased.
+ */
+function smileEyeSvg(e, female, outerLeft, look, size, skin) {
+  const s = e.s * size, cx = e.cx, cy = e.cy + e.s * 0.04;
+  const rx = s * 0.44, ry = s * 0.54;
+  const base = nooriaEyeSvg({ ...e, cx, s: e.s }, female, outerLeft, look, size);
+  // The lid: an arc rising to ~25 % of the eye height in the middle, the skin below it.
+  const y0 = cy + ry * 0.62, yTop = cy + ry * 0.12, w = rx * 1.25;
+  const lid = `M${cx - w},${y0} Q${cx},${yTop - ry * 0.25} ${cx + w},${y0}`;
+  const cid = `s${Math.round(cx)}_${Math.round(cy)}`;
+  return base + `<defs><clipPath id="${cid}"><ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.08}" ry="${ry * 1.08}"/></clipPath></defs>
+    <path d="${lid} L${cx + w},${cy + ry * 1.3} L${cx - w},${cy + ry * 1.3} Z" fill="${skin}" clip-path="url(#${cid})"/>
+    <path d="${lid}" fill="none" stroke="${LINE}" stroke-width="${s * 0.075}" stroke-linecap="round"/>`;
+}
+
+/** Happy closed eyes: a thick arch (∩) with the lashes, the warmest look. */
+function happyEyeSvg(e, female, outerLeft, look, size, skin) {
+  const s = e.s * size, cx = e.cx, cy = e.cy + e.s * 0.1, w = s * 0.48, o = outerLeft ? -1 : 1;
+  const arc = `M${cx - w},${cy + s * 0.12} Q${cx},${cy - s * 0.42} ${cx + w},${cy + s * 0.12}`;
+  const lashes = female ? `<path d="M${cx + o * w * 0.95},${cy + s * 0.02} l${o * s * 0.2},${-s * 0.1}" stroke="${LINE}" stroke-width="${s * 0.085}" stroke-linecap="round"/>` : '';
+  return `<path d="${arc}" fill="none" stroke="#2a1912" stroke-width="${s * 0.16}" stroke-linecap="round"/>${lashes}`;
+}
+
+/**
+ * Gentle almond eyes: an almond-shaped white, a big warm-brown iris with a pupil and a shine, the
+ * upper lid lowered a little over the iris (relaxed, kind — not the wide stare) as a thick line,
+ * a soft lower lid curve, lashes for girls and women.
+ */
+function almondEyeSvg(e, female, outerLeft, look, size) {
+  const s = e.s * size, cx = e.cx + look * s * 0.15, cy = e.cy + e.s * 0.06, o = outerLeft ? -1 : 1;
+  const w = s * 0.62, top = cy - s * 0.3, bot = cy + s * 0.3;
+  const id = `a${Math.round(cx)}_${Math.round(cy)}`;
+  // Almond: a fuller upper arc and a flatter lower one; the outer corner a little higher.
+  const lx = cx - w, rx = cx + w, ly = cy + (o < 0 ? -s * 0.04 : 0), ry = cy + (o > 0 ? -s * 0.04 : 0);
+  const almond = `M${lx},${ly} Q${cx},${top - s * 0.22} ${rx},${ry} Q${cx},${bot + s * 0.08} ${lx},${ly} Z`;
+  const lid = `M${lx - s * 0.04},${ly + s * 0.02} Q${cx},${top - s * 0.22} ${rx + s * 0.04},${ry + s * 0.02}`;
+  const lashes = female ? `<path d="M${cx + o * w},${(o < 0 ? ly : ry)} l${o * s * 0.2},${-s * 0.1} M${cx + o * w * 0.72},${top - s * 0.02} l${o * s * 0.14},${-s * 0.16}" stroke="${LINE}" stroke-width="${s * 0.08}" stroke-linecap="round" fill="none"/>` : '';
+  return `<defs><clipPath id="${id}"><path d="${almond}"/></clipPath></defs>
+    <path d="${almond}" fill="#fffaf2"/>
+    <g clip-path="url(#${id})">
+      <circle cx="${cx}" cy="${cy + s * 0.04}" r="${s * 0.33}" fill="#6b3f22"/>
+      <circle cx="${cx}" cy="${cy + s * 0.04}" r="${s * 0.33}" fill="none" stroke="#3a2214" stroke-width="${s * 0.05}"/>
+      <circle cx="${cx}" cy="${cy + s * 0.06}" r="${s * 0.17}" fill="#1d120c"/>
+      <circle cx="${cx - s * 0.11}" cy="${cy - s * 0.06}" r="${s * 0.09}" fill="#fff"/>
+      <circle cx="${cx + s * 0.1}" cy="${cy + s * 0.15}" r="${s * 0.04}" fill="#fff"/>
+      <path d="M${lx},${top - s * 0.4} L${rx},${top - s * 0.4} L${rx},${top + s * 0.06} Q${cx},${top - s * 0.06} ${lx},${top + s * 0.06} Z" fill="#000" fill-opacity="0.1"/>
+    </g>
+    <path d="${lid}" fill="none" stroke="${LINE}" stroke-width="${s * 0.11}" stroke-linecap="round"/>
+    <path d="M${lx + w * 0.3},${bot - s * 0.02} Q${cx},${bot + s * 0.1} ${rx - w * 0.3},${bot - s * 0.02}" fill="none" stroke="${LINE}" stroke-width="${s * 0.04}" stroke-linecap="round" stroke-opacity="0.5"/>
+    ${lashes}`;
+}
+
+async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.95, style = 'nooria', closer = 0 } = {}) {
   const img = sharp(src);
   const { data, info } = await img.flatten({ background: '#ffffff' }).raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, rgb = Buffer.from(data);
@@ -120,12 +175,49 @@ async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.95,
       for (let x = Math.max(0, d.x0 - g); x < Math.min(W, d.x0 + d.w + g); x++) mask[y * W + x] = 1;
   }
   await eraseMask(rgb, W, H, mask);
+  // Where LaMa left the dot dark (an eye squeezed against the nose), paint it over with the skin
+  // around it: the brightest-but-not-white samples on a ring just outside the dot.
+  const luma = i => 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2];
+  for (const d of dots) {
+    const c = (Math.round(d.cy) * W + Math.round(d.cx)) * 3;
+    if (luma(c) > 110) continue;
+    const ring = [];
+    for (let k = 0; k < 16; k++) {
+      const t = k / 16 * Math.PI * 2, x = Math.round(d.cx + Math.cos(t) * d.s * 1.05), y = Math.round(d.cy + Math.sin(t) * d.s * 1.05);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const i = (y * W + x) * 3, l = luma(i);
+      if (l > 120 && l < 245) ring.push([rgb[i], rgb[i + 1], rgb[i + 2], l]);
+    }
+    if (!ring.length) continue;
+    ring.sort((p, q) => q[3] - p[3]);
+    const top = ring.slice(0, Math.max(1, ring.length >> 1));
+    const col = [0, 1, 2].map(j => Math.round(top.reduce((acc, p) => acc + p[j], 0) / top.length));
+    const R = d.s * 0.78;
+    for (let y = Math.floor(d.cy - R); y <= d.cy + R; y++)
+      for (let x = Math.floor(d.cx - R); x <= d.cx + R; x++) {
+        const q = Math.hypot(x - d.cx, y - d.cy) / R; if (q > 1) continue;
+        const t = q < 0.8 ? 1 : (1 - q) / 0.2, i = (y * W + x) * 3;
+        for (let j = 0; j < 3; j++) rgb[i + j] = Math.round(rgb[i + j] * (1 - t) + col[j] * t);
+      }
+  }
   let svg = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
   for (const d of dots) {
     const mate = dots.find(o => o !== d && Math.abs(o.cy - d.cy) < d.s && Math.abs(o.cx - d.cx) < d.s * 5);
     const outerLeft = mate ? d.cx < mate.cx : true;
     const fem = female.some(([a, b]) => d.cx >= a && d.cx <= b);
-    svg += big ? eyeSvg(d, fem, outerLeft, look) : style === 'sb' ? sbEyeSvg(d, fem, outerLeft, look, size) : nooriaEyeSvg(d, fem, outerLeft, look, size);
+    // Skin where the dot was (already erased), for the smiling lid.
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = Math.round(d.cy - d.s * 0.2); y <= d.cy + d.s * 0.2; y++)
+      for (let x = Math.round(d.cx - d.s * 0.2); x <= d.cx + d.s * 0.2; x++) { const i = (y * W + x) * 3; r += rgb[i]; g += rgb[i + 1]; b += rgb[i + 2]; n++; }
+    const skin = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+    // Closer: both eyes move towards their pair's middle (wide-set eyes look vacant).
+    const e = mate && closer ? { ...d, cx: d.cx + (mate.cx - d.cx) * closer / 2 } : d;
+    svg += big ? eyeSvg(e, fem, outerLeft, look)
+      : style === 'sb' ? sbEyeSvg(e, fem, outerLeft, look, size)
+      : style === 'smile' ? smileEyeSvg(e, fem, outerLeft, look, size, skin)
+      : style === 'happy' ? happyEyeSvg(e, fem, outerLeft, look, size, skin)
+      : style === 'almond' ? almondEyeSvg(e, fem, outerLeft, look, size)
+      : nooriaEyeSvg(e, fem, outerLeft, look, size);
   }
   svg += '</svg>';
   const meta = await sharp(src).metadata();
@@ -143,10 +235,10 @@ module.exports = { eyes, findDots };
 if (require.main === module) {
   const args = process.argv.slice(2);
   const opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
-  const fem = opt('--female'), look = Number(opt('--look') ?? 0), size = Number(opt('--size') ?? 0.95), style = opt('--style') ?? 'nooria';
+  const fem = opt('--female'), look = Number(opt('--look') ?? 0), size = Number(opt('--size') ?? 0.95), style = opt('--style') ?? 'nooria', closer = Number(opt('--closer') ?? 0);
   const big = args.includes('--big'); if (big) args.splice(args.indexOf('--big'), 1);
   const [src, dst] = args;
   if (!src || !dst) { console.error('usage: node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15]'); process.exit(1); }
   const female = fem ? fem.split(',').map(r => r.split('-').map(Number)) : [];
-  eyes(src, dst, { female, look, big, size, style }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
+  eyes(src, dst, { female, look, big, size, style, closer }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
 }
