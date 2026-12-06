@@ -68,6 +68,8 @@ namespace FairyTales.Lessons
         private bool _bound;
         private bool _busy;
         private bool _heroOpened;
+        private bool _single;
+        private Type _returnTo;
         private string _price = "yearly";
         private readonly List<GameObject> _spawned = new();
         private readonly Dictionary<string, List<string>> _answers = new();
@@ -81,7 +83,8 @@ namespace FairyTales.Lessons
         /// Opens the onboarding at its first page (or at <paramref name="page"/>, for the demo).
         /// On the first run it ends at the tale formats intro, otherwise at the home.
         /// </summary>
-        public static bool Begin(bool firstRun, string page = null)
+        /// <param name="single">Only that page (a setting from «Для родителей»), then back to <paramref name="returnTo"/>.</param>
+        public static bool Begin(bool firstRun, string page = null, bool single = false, Type returnTo = null)
         {
             var sm = FindAnyObjectByType<ScreenManager>();
             var screen = sm != null ? sm.Get<OnboardingFlowScreen>() : null;
@@ -90,6 +93,8 @@ namespace FairyTales.Lessons
             screen._pages = OnboardingPages.All();
             screen._index = Mathf.Max(0, screen._pages.FindIndex(p => p.id == page));
             screen._heroOpened = false;
+            screen._single = single;
+            screen._returnTo = returnTo;
             screen.LoadAnswers();
             // Already on screen (the demo jumping between pages): showing it again does nothing.
             if (sm.Current == screen && screen.IsVisible) screen.Render();
@@ -154,8 +159,9 @@ namespace FairyTales.Lessons
                 pictureFit.aspectRatio = sprite.rect.width / sprite.rect.height;
             }
 
+            progressFill.parent.gameObject.SetActive(!_single);
             progressFill.anchorMax = new Vector2((_index + 1f) / _pages.Count, 1f);
-            back.gameObject.SetActive(_index > 0);
+            back.gameObject.SetActive(_index > 0 || _single);
 
             kicker.gameObject.SetActive(!p.kicker.Empty);
             kicker.text = p.kicker.ToString();
@@ -520,7 +526,7 @@ namespace FairyTales.Lessons
         {
             _busy = false;
             SaveAnswers();
-            if (_index + 1 >= _pages.Count) { Finish(); return; }
+            if (_single || _index + 1 >= _pages.Count) { Finish(); return; }
             _index++;
             _heroOpened = false;
             Render();
@@ -528,6 +534,7 @@ namespace FairyTales.Lessons
 
         private void Back()
         {
+            if (_single) { Finish(); return; }
             if (_busy || _index == 0) return;
             _index--;
             while (_index > 0 && Page.kind == OnboardingKind.Planning) _index--;
@@ -537,11 +544,16 @@ namespace FairyTales.Lessons
         private void Finish()
         {
             SaveAnswers();
+            var sm = FindAnyObjectByType<ScreenManager>();
+            _pages = null;
+            if (_single)
+            {
+                if (sm != null) sm.Show(_returnTo ?? ScreenManager.HomeScreen);
+                return;
+            }
             PlayerPrefs.SetInt(DoneKey, 1);
             PlayerPrefs.Save();
             Analytics.Log("onboarding_new_complete", ("first_run", _firstRun ? 1 : 0));
-            var sm = FindAnyObjectByType<ScreenManager>();
-            _pages = null;
             if (sm == null) return;
             if (_firstRun && sm.Get<OnboardingFormatsScreen>() != null) sm.Show<OnboardingFormatsScreen>();
             else sm.ShowHome();

@@ -138,7 +138,12 @@ namespace FairyTales.Lessons
             childCard.button.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Child));
             momCard.button.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Mom));
             dadCard.button.onClick.AddListener(() => Toast.Show(LessonStrings.T("home_soon")));
-            parents.onClick.AddListener(() => ChildGatePopup.Show(() => _sm.Show<PersonalizationScreen>()));
+            // «Для родителей»: progress and settings (plan §2.2); the old profile screen when it is missing.
+            parents.onClick.AddListener(() => ChildGatePopup.Show(() =>
+            {
+                if (_sm.Get<ParentsScreen>() != null) _sm.Show<ParentsScreen>();
+                else _sm.Show<PersonalizationScreen>();
+            }));
             avatarButton.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Child));
             avatarOfferGo.onClick.AddListener(() => { HideOffer(); AvatarScreen.Open(AvatarPerson.Child); });
             avatarOfferLater.onClick.AddListener(HideOffer);

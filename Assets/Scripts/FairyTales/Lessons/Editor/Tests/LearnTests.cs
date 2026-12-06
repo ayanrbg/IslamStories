@@ -338,5 +338,20 @@ namespace FairyTales.Lessons.EditorTools.Tests
             Assert.AreEqual(0, s.Fresh.Count);
             Assert.AreEqual(3, s.Warmup.Count, "the reward has words to show");
         }
+
+        [Test]
+        public void Daily_limit_stops_from_the_second_day_after_the_free_sessions_never_for_subscribers()
+        {
+            var first = new DateTime(2026, 12, 1, 9, 0, 0);
+            var second = first.AddDays(1);
+            Assert.IsFalse(DailyLimit.Stops(false, first.AddHours(10), first, 9, 3), "the first day is free in full");
+            Assert.IsFalse(DailyLimit.Stops(false, second, first, 3, 3));
+            Assert.IsTrue(DailyLimit.Stops(false, second, first, 4, 3));
+            Assert.IsFalse(DailyLimit.Stops(true, second, first, 9, 3), "a subscriber never meets it");
+            Assert.IsTrue(DailyLimit.IsStopStep(new FindStep()));
+            Assert.IsTrue(DailyLimit.IsStopStep(new HideStep()));
+            Assert.IsFalse(DailyLimit.IsStopStep(new RepeatStep()));
+            Assert.AreEqual(TimeSpan.FromHours(3), DailyLimit.UntilTomorrow(new DateTime(2026, 12, 2, 21, 0, 0)));
+        }
     }
 }

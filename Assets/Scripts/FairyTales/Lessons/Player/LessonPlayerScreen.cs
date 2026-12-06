@@ -85,6 +85,15 @@ namespace FairyTales.Lessons
         public RectTransform softOfferCard;
         public Button softOfferGo;
         public Button softOfferLater;
+
+        [Header("Daily limit")]
+        public GameObject limit;
+        public RectTransform limitCard;
+        public Image limitPicture;
+        public TMP_Text limitTimer;
+        public TMP_Text limitPrice;
+        public Button limitGo;
+        public Button limitNo;
         public TMP_Text resumeNote;
         public Button resumeGo;
         public Button resumeRestart;
@@ -176,6 +185,11 @@ namespace FairyTales.Lessons
             {
                 softOfferGo.onClick.AddListener(OnSoftOfferGo);
                 softOfferLater.onClick.AddListener(HideSoftOffer);
+            }
+            if (limit != null)
+            {
+                limitGo.onClick.AddListener(OnLimitGo);
+                limitNo.onClick.AddListener(OnLimitNo);
             }
             foreach (var v in Views) v.Bind(this);
             segmentTemplate.gameObject.SetActive(false);
@@ -287,6 +301,8 @@ namespace FairyTales.Lessons
             var game = GameDef.Load(_launch.Game);
             if (game == null) { ShowFailure(LessonFailure.NotFound); return; }
             Session = SessionPlanner.Plan(game, LearnStore.Data, DateTime.Now, LearnStore.ChildAge, new System.Random());
+            _sessionToday = DailyLimit.CountSession(DateTime.Now);
+            _limitShown = false;
             var lang = LessonStrings.Lang;
             Package = new LessonPackage
             {
@@ -362,6 +378,13 @@ namespace FairyTales.Lessons
 
         private void ShowStep(int index)
         {
+            // The free limit stops the game on its first search, over the scene that was on.
+            if (Session != null && !_limitShown && index < Lesson.steps.Count
+                && DailyLimit.IsStopStep(Lesson.steps[index]) && LimitReached())
+            {
+                ShowDailyLimit();
+                return;
+            }
             EndStep();
             _index = index;
             if (_index >= Lesson.steps.Count) { Finish(); return; }
@@ -467,6 +490,7 @@ namespace FairyTales.Lessons
             var gate = FindAnyObjectByType<ChildGatePopup>();
             if (gate != null && gate.gameObject.activeInHierarchy) return;
             if (softOffer != null && softOffer.activeSelf) HideSoftOffer();
+            else if (limit != null && limit.activeSelf) OnLimitNo();
             else if (exitPopup.activeSelf) ShowExit(false);
             else if (prepare.activeSelf || resumePopup.activeSelf || _view == reward) Close();
             else AskExit();
@@ -517,6 +541,64 @@ namespace FairyTales.Lessons
             _images.Release();
             if (exitPopup != null) exitPopup.SetActive(false);
             if (softOffer != null) softOffer.SetActive(false);
+            if (limit != null) limit.SetActive(false);
+        }
+
+        // ─────────────────────────── daily limit ───────────────────────────
+
+        private int _sessionToday;
+        private bool _limitShown;
+
+        private bool LimitReached()
+        {
+            bool subscribed = IAP.IAPManager.Instance != null ? IAP.IAPManager.Instance.IsSubscribed : _launch != null && _launch.Subscribed;
+            var now = DateTime.Now;
+            return DailyLimit.Stops(subscribed, now, DailyLimit.FirstDay(now), _sessionToday, DailyLimit.FreeSessions);
+        }
+
+        /// <summary>
+        /// «На сегодня бесплатные занятия закончились» over the dimmed scene (plan §2.11): the child
+        /// waves from the picture, the parent continues through the gate or leaves for the home.
+        /// </summary>
+        public void ShowDailyLimit()
+        {
+            if (limit == null) return;
+            _limitShown = true;
+            Paused = true;
+            Voice?.Pause(true);
+            _view?.Pause(true);
+            Diagnostics.Analytics.Log("limit_hit", ("game", Game != null ? Game.id : ""), ("step", _index),
+                ("session", _sessionToday));
+
+            var kid = Resources.Load<Sprite>("Onboarding/art/kid_" + (TaleText.ChildGender == "female" ? "girl" : "boy"));
+            if (kid != null) limitPicture.sprite = kid;
+            var left = DailyLimit.UntilTomorrow(DateTime.Now);
+            limitTimer.text = LessonStrings.T("limit_timer", left.Hours, left.Minutes);
+            var price = IAP.IAPManager.Instance != null ? IAP.IAPManager.Instance.GetLocalizedPrice(IAP.IAPManager.ProductYearly) : null;
+            limitPrice.gameObject.SetActive(!string.IsNullOrEmpty(price));
+            if (!string.IsNullOrEmpty(price)) limitPrice.text = LessonStrings.T("limit_price", price);
+
+            limit.SetActive(true);
+            var group = limit.GetComponent<CanvasGroup>();
+            if (group != null)
+            {
+                group.alpha = 0f;
+                group.DOFade(1f, 0.35f).SetId(TweenId);
+            }
+            limitCard.localScale = Vector3.one * 0.7f;
+            limitCard.DOScale(1f, 0.45f).SetEase(Ease.OutBack).SetId(TweenId);
+        }
+
+        private void OnLimitGo()
+        {
+            Diagnostics.Analytics.Log("limit_continue");
+            ChildGatePopup.Show(() => OpenPaywall("limit"));
+        }
+
+        private void OnLimitNo()
+        {
+            Diagnostics.Analytics.Log("limit_no");
+            Close();
         }
 
         // ─────────────────────────── soft offer ───────────────────────────

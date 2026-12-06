@@ -73,6 +73,7 @@ namespace FairyTales.Lessons.EditorTools
                 BuildResume(root, screen);
                 BuildExit(root, screen);
                 BuildSoftOffer(root, screen);
+                BuildLimit(root, screen);
 
                 foreach (var v in new LessonStepView[] { screen.story, screen.repeat, screen.quiz, screen.deed, screen.reward,
                              screen.pick, screen.find, screen.fact, screen.listenPick, screen.recall })
@@ -81,6 +82,7 @@ namespace FairyTales.Lessons.EditorTools
                 screen.exitPopup.SetActive(false);
                 screen.resumePopup.SetActive(false);
                 screen.softOffer.SetActive(false);
+                screen.limit.SetActive(false);
 
                 PrefabUtility.SaveAsPrefabAsset(root.Go, PrefabPath);
             }
@@ -329,6 +331,37 @@ namespace FairyTales.Lessons.EditorTools
             Label(AutoSize(Txt(card, "", FontM, 34, Pal.Sub, w / 2, 440, w - 140, 92), 24), "offer_text");
             s.softOfferGo = Raised(card, "Go", "offer_go", Pal.Rose, 320, 572, 420, 104, A.C, null, 42);
             s.softOfferLater = Raised(card, "Later", "offer_later", Pal.LavSoft, 710, 572, 280, 104, A.C, Pal.Ink, 40);
+        }
+
+        /// <summary>The daily limit (plan §2.11): the child waving on the left, the parent's offer on the right.</summary>
+        private static void BuildLimit(Box root, LessonPlayerScreen s)
+        {
+            var r = Fill(root, "Limit");
+            r.Go.AddComponent<CanvasGroup>();
+            Dim(r, "Dim");
+            s.limit = r.Go;
+            const float w = 1360, h = 660;
+            var card = Sticker(r, "Card", 960, 560, w, h, 60, Color.white, 14, A.C, 0.16f, null, 0.3f);
+            s.limitCard = card.Rt.parent as RectTransform;
+            const float pw = 470, ph = 560;
+            var mask = Rect(card, "PictureMask", Color.white, 50 + pw / 2, h / 2, pw, ph, 40);
+            mask.Go.AddComponent<Mask>().showMaskGraphic = false;
+            var pic = Node(mask, "Picture", pw / 2, ph / 2, pw, ph);
+            s.limitPicture = AddImage(pic, Art("char_girl"), Color.white);
+            var fit = pic.Go.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = 1000f / 1100f;
+            SketchFrame(card, 50 + pw / 2, h / 2, pw, ph, 40);
+
+            float tx = 50 + pw + 50, tw = w - tx - 60, cx = tx + tw / 2;
+            Label(Txt(card, "", FontXB, 28, Pal.Rose, cx, 76, tw, 40, TextAlignmentOptions.Left), "offer_for_parents");
+            Label(AutoSize(Txt(card, "", FontXB, 52, Pal.Ink, cx, 160, tw, 130, TextAlignmentOptions.TopLeft), 34), "limit_title");
+            var text = Label(Txt(card, "", FontM, 32, Pal.Sub, cx, 290, tw, 100, TextAlignmentOptions.TopLeft), "limit_text");
+            text.lineSpacing = 4;
+            s.limitTimer = Txt(card, "", FontXB, 30, Pal.GreenDark, cx, 380, tw, 44, TextAlignmentOptions.Left);
+            s.limitPrice = AutoSize(Txt(card, "", FontM, 30, Pal.Sub, cx, 428, tw, 44, TextAlignmentOptions.Left), 20);
+            s.limitGo = Raised(card, "LimitGo", "limit_go", Pal.Rose, tx + 190, 548, 380, 108, A.C, null, 42);
+            s.limitNo = Raised(card, "LimitNo", "limit_no", Pal.LavSoft, tx + 380 + 34 + 160, 548, 320, 108, A.C, Pal.Ink, 36);
         }
 
         // ─────────────────────────── 1. История ───────────────────────────

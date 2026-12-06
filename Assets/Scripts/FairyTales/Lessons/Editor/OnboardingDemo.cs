@@ -39,5 +39,22 @@ namespace FairyTales.Lessons.EditorTools
         public static string Primary() { S.primary.onClick.Invoke(); return S.PageId; }
         public static string Secondary() { S.secondary.onClick.Invoke(); return S.PageId; }
         public static string Page() => S.PageId;
+
+        /// <summary>«Для родителей» without the gate.</summary>
+        public static string Parents()
+        {
+            Object.FindAnyObjectByType<FairyTales.UI.Core.ScreenManager>().Show<ParentsScreen>();
+            return "parents";
+        }
+
+        /// <summary>The daily limit over the game that is on.</summary>
+        public static string Limit()
+        {
+            var p = Object.FindAnyObjectByType<LessonPlayerScreen>();
+            if (p == null) return "no player";
+            p.limit.SetActive(false);
+            p.ShowDailyLimit();
+            return "limit";
+        }
     }
 }
