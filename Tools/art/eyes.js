@@ -4,7 +4,8 @@
 //
 //   node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15] [--size 0.78] [--big]
 //
-// Default: Speech Blubs eyes (small black oval + shine, lashes for girls). --big: the old eye
+// Default: Nooria eyes (dark-brown two-tone oval, two shines, lashes for girls); --style sb: the
+// Speech Blubs eye (small black oval + one shine). --big: the old eye
 // with a white and a brown iris (rejected 2026-12-06 as bulging; kept for comparison).
 //
 // Finds dot eyes (round dark blobs), erases them with LaMa, draws: white of the eye with a
@@ -80,11 +81,36 @@ function sbEyeSvg(e, female, outerLeft, look, size) {
     ${lashes}`;
 }
 
-async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.84 } = {}) {
+/**
+ * Nooria eyes (2026-12-06, «своя стилистика … красивые»): a warm dark-brown oval with a lighter
+ * crescent at the bottom (flat two-tone, no gradient), a big shine and a small sparkle — both
+ * eyes lit from the same side — and two short outer lashes for girls and women. Mid-sized: not
+ * the bulging whites of --big, not the empty dots of the generator.
+ */
+function nooriaEyeSvg(e, female, outerLeft, look, size) {
+  const s = e.s * size, cx = e.cx + look * s * 0.2, cy = e.cy + e.s * 0.04;
+  const rx = s * 0.44, ry = s * 0.54, o = outerLeft ? -1 : 1;
+  const id = `n${Math.round(cx)}_${Math.round(cy)}`;
+  const l1x = cx + o * rx * 0.94, l1y = cy - ry * 0.32, l2x = cx + o * rx * 0.66, l2y = cy - ry * 0.8;
+  const lashes = female
+    ? `<path d="M${l1x},${l1y} l${o * s * 0.2},${-s * 0.07} M${l2x},${l2y} l${o * s * 0.15},${-s * 0.14}" stroke="${LINE}" stroke-width="${s * 0.085}" stroke-linecap="round" fill="none"/>`
+    : '';
+  return `<defs><clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2a1912"/>
+    <ellipse cx="${cx}" cy="${cy + ry * 0.62}" rx="${rx * 0.78}" ry="${ry * 0.5}" fill="#7a4a2c" clip-path="url(#${id})"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.46}" ry="${ry * 0.5}" fill="#2a1912"/>
+    <circle cx="${cx - rx * 0.34}" cy="${cy - ry * 0.36}" r="${s * 0.15}" fill="#fff"/>
+    <circle cx="${cx + rx * 0.38}" cy="${cy + ry * 0.3}" r="${s * 0.065}" fill="#fff"/>
+    ${lashes}`;
+}
+
+async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.95, style = 'nooria' } = {}) {
   const img = sharp(src);
   const { data, info } = await img.flatten({ background: '#ffffff' }).raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, rgb = Buffer.from(data);
-  const dots = findDots(rgb, W, H);
+  // Eyes come in pairs: a lone round blob (a fence knob, a button) is left alone.
+  const dots = findDots(rgb, W, H).filter((d, _, all) =>
+    all.some(o => o !== d && Math.abs(o.cy - d.cy) < d.s && Math.abs(o.cx - d.cx) < d.s * 6 && Math.abs(o.s - d.s) < d.s * 0.5));
   // Pair eyes: neighbours at the same height; the left one of a pair looks out to the left.
   dots.sort((a, b) => a.cx - b.cx);
   const mask = new Uint8Array(W * H);
@@ -99,7 +125,7 @@ async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.84 
     const mate = dots.find(o => o !== d && Math.abs(o.cy - d.cy) < d.s && Math.abs(o.cx - d.cx) < d.s * 5);
     const outerLeft = mate ? d.cx < mate.cx : true;
     const fem = female.some(([a, b]) => d.cx >= a && d.cx <= b);
-    svg += big ? eyeSvg(d, fem, outerLeft, look) : sbEyeSvg(d, fem, outerLeft, look, size);
+    svg += big ? eyeSvg(d, fem, outerLeft, look) : style === 'sb' ? sbEyeSvg(d, fem, outerLeft, look, size) : nooriaEyeSvg(d, fem, outerLeft, look, size);
   }
   svg += '</svg>';
   const meta = await sharp(src).metadata();
@@ -108,7 +134,7 @@ async function eyes(src, dst, { female = [], look = 0, big = false, size = 0.84 
     const a = await sharp(src).extractChannel(3).raw().toBuffer();
     out = sharp(await out.removeAlpha().raw().toBuffer(), { raw: { width: W, height: H, channels: 3 } }).joinChannel(a, { raw: { width: W, height: H, channels: 1 } });
   }
-  await out.png().toFile(dst);
+  await (/\.jpe?g$/i.test(dst) ? out.jpeg({ quality: 92 }) : out.png()).toFile(dst);
   return dots;
 }
 
@@ -117,10 +143,10 @@ module.exports = { eyes, findDots };
 if (require.main === module) {
   const args = process.argv.slice(2);
   const opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
-  const fem = opt('--female'), look = Number(opt('--look') ?? 0), size = Number(opt('--size') ?? 0.84);
+  const fem = opt('--female'), look = Number(opt('--look') ?? 0), size = Number(opt('--size') ?? 0.95), style = opt('--style') ?? 'nooria';
   const big = args.includes('--big'); if (big) args.splice(args.indexOf('--big'), 1);
   const [src, dst] = args;
   if (!src || !dst) { console.error('usage: node eyes.js <in.png> <out.png> [--female x0-x1,x0-x1] [--look -0.15]'); process.exit(1); }
   const female = fem ? fem.split(',').map(r => r.split('-').map(Number)) : [];
-  eyes(src, dst, { female, look, big, size }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
+  eyes(src, dst, { female, look, big, size, style }).then(d => console.log(dst, d.length, 'eyes')).catch(e => { console.error(e.stack); process.exit(1); });
 }
