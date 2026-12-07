@@ -90,15 +90,30 @@ namespace FairyTales.Lessons.EditorTools
             art.mom = Body("body_mom", MomHead, MomFace);
             art.friendBoy = Body("body_friend_boy", KidHead, KidFace);
             art.friendGirl = Body("body_friend_girl", KidHead, KidFace);
+            // Whole figures (Nano Banana, 2026-12-07; Tools/avatar-art/figures.js): fig_* is the
+            // figure, bust_* its head and shoulders for the picker. Girls in hijabs, girls without,
+            // then boys.
+            AvatarArt.Head Fig(string id, bool hijab, bool boy)
+            {
+                var f = parts["fig_" + id];
+                var b = parts["bust_" + id];
+                return new AvatarArt.Head
+                {
+                    sprite = Part("bust_" + id), chin = new Vector2((float)b["chin"][0], (float)b["chin"][1]),
+                    hijab = hijab, boy = boy,
+                    whole = Part("fig_" + id), wholeChin = new Vector2((float)f["chin"][0], (float)f["chin"][1]),
+                    wholeFace = (float)f["faceWidth"],
+                };
+            }
             art.kidHeads = new[]
             {
-                Head("head_g1", true), Head("head_g2", true), Head("head_g3", true),
-                Head("head_g4", true), Head("head_g5", true), Head("head_g6", true),
-                Head("head_b1", false), Head("head_b2", false), Head("head_b3", false),
-                Head("head_b4", false), Head("head_b5", false), Head("head_b6", false),
+                Fig("k01", true, false), Fig("k02", true, false), Fig("k03", true, false),
+                Fig("k04", true, false), Fig("k05", true, false), Fig("k06", true, false),
+                Fig("k07", false, false), Fig("k08", false, false), Fig("k09", false, false),
+                Fig("k10", false, true), Fig("k11", false, true), Fig("k12", false, true),
+                Fig("k13", false, true), Fig("k14", false, true), Fig("k15", false, true),
             };
-            // One mum in the pencil style for now; a second one comes with the next Nano Banana sheet.
-            art.momHeads = new[] { Head("head_m1", true) };
+            art.momHeads = new[] { Fig("m1", true, false), Fig("m2", true, false), Fig("m3", true, false) };
             art.circle = Shapes.Circle;
 
             if (created) AssetDatabase.CreateAsset(art, ArtAssetPath);
@@ -256,17 +271,18 @@ namespace FairyTales.Lessons.EditorTools
             var buttons = new List<Button>();
             var images = new List<Image>();
             var selected = new List<GameObject>();
-            for (int i = 0; i < 12; i++)
+            // 16 places in two rows of 8: 15 children's figures, 3 mums.
+            for (int i = 0; i < 16; i++)
             {
-                int col = i % 6, r = i / 6;
-                float x = 115 + col * 130, y = 440 + r * 124;
-                var ring = Circle(panel, $"Selected{i + 1}", Pal.Rose, x, y, 116);
+                int col = i % 8, r = i / 8;
+                float x = 86 + col * 101, y = 436 + r * 106;
+                var ring = Circle(panel, $"Selected{i + 1}", Pal.Rose, x, y, 100);
                 ring.Go.SetActive(false);
                 selected.Add(ring.Go);
-                var f = Circle(panel, $"Head{i + 1}", Pal.LavSoft, x, y, 104);
+                var f = Circle(panel, $"Head{i + 1}", Pal.LavSoft, x, y, 90);
                 buttons.Add(LessonPlayerBuilder.Clickable(f));
                 var sprite = i < art.kidHeads.Length ? art.kidHeads[i].sprite : null;
-                images.Add(Img(f, "Head", sprite, 52, 54, 92, 92).Go.GetComponent<Image>());
+                images.Add(Img(f, "Head", sprite, 45, 46, 82, 82).Go.GetComponent<Image>());
             }
             s.heads = buttons.ToArray();
             s.headImages = images.ToArray();

@@ -130,6 +130,13 @@ namespace FairyTales.Lessons
             var box = ((RectTransform)transform).rect.size;
             if (box.x <= 0 || box.y <= 0 || body?.sprite == null) return;
 
+            // A drawn choice with a whole figure: shown as it is, no head on a body.
+            if (!figure && !bust && record.kind != AvatarStore.KindPhoto)
+            {
+                var drawn = art.HeadFor(person, record.kind == AvatarStore.KindFace ? record.face : art.DefaultHead(person));
+                if (drawn?.whole != null) { LayoutWhole(box, drawn); return; }
+            }
+
             bool hasHead;
             Sprite headSprite;
             Vector2 chin;
@@ -188,6 +195,33 @@ namespace FairyTales.Lessons
             }
             if (body.front != null) Place(_front, body.front, ToLocal(0.5f, bodyH / 2f), new Vector2(k, bodyH * k));
             else _front.enabled = false;
+            LaidOut?.Invoke();
+        }
+
+        /// <summary>
+        /// The whole figure fitted into the box. It goes into the head layer (the body and front are
+        /// hidden), so the talking jaw (<see cref="AvatarJaw"/>) and everything that reads
+        /// <see cref="Chin"/>, <see cref="FaceWidth"/> and <see cref="HeadRect"/> work as with a head.
+        /// </summary>
+        private void LayoutWhole(Vector2 box, AvatarArt.Head drawn)
+        {
+            var sprite = drawn.whole;
+            float aspect = sprite.rect.height / sprite.rect.width;           // height in figure widths
+            float k = Mathf.Min(box.x, box.y / aspect);                      // figure width → local
+            // y DOWN from the figure's top in figure widths → local (y UP from the centre).
+            Vector2 ToLocal(float x, float y) => new((x - 0.5f) * k, (aspect / 2f - y) * k);
+
+            _body.enabled = false;
+            _front.enabled = false;
+            Place(_head, sprite, Vector2.zero, new Vector2(k, aspect * k));
+            BodyWidth = k;
+            float chinY = drawn.wholeChin.y * aspect;
+            Chin = ToLocal(drawn.wholeChin.x, chinY);
+            FaceWidth = drawn.wholeFace * k;
+            // The head's box: from the top of the figure down to the chin, about two faces wide.
+            float hw = drawn.wholeFace * 1.9f;
+            var c = ToLocal(drawn.wholeChin.x, chinY / 2f);
+            HeadRect = new Rect(c - new Vector2(hw * k, chinY * k) / 2f, new Vector2(hw * k, chinY * k));
             LaidOut?.Invoke();
         }
 

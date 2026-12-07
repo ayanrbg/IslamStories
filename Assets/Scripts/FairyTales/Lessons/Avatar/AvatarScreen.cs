@@ -187,7 +187,9 @@ namespace FairyTales.Lessons
 
             fitBlock.SetActive(photo);
             removePhoto.gameObject.SetActive(photo);
-            bool girl = child && UserProfile.ChildGender == "female";
+            // The hijab / no-hijab body is for a photo only: a drawn option is a whole figure
+            // that already has its hijab (or not).
+            bool girl = child && UserProfile.ChildGender == "female" && photo;
             bodyBlock.SetActive(girl);
             if (girl && art != null)
             {

@@ -100,7 +100,7 @@ namespace FairyTales.Lessons
             ["avatar_title_mom"] = ("Аватар мамы", "Ананың аватары", "Mum's avatar"),
             ["avatar_take"] = ("Сделать фото", "Суретке түсіру", "Take a photo"),
             ["avatar_gallery"] = ("Из галереи", "Галереядан", "From gallery"),
-            ["avatar_or_face"] = ("или выбери нарисованную голову", "немесе суреттегі басты таңда", "or pick a drawn head"),
+            ["avatar_or_face"] = ("или выбери нарисованного героя", "немесе суреттегі кейіпкерді таңда", "or pick a drawn hero"),
             ["avatar_mom_hint"] = ("Без фото мама остаётся нарисованной", "Суретсіз ана суретте салынғандай қалады",
                 "Without a photo, mum stays drawn"),
             ["avatar_privacy"] = ("Фото остаётся только на этом телефоне", "Сурет тек осы телефонда қалады",

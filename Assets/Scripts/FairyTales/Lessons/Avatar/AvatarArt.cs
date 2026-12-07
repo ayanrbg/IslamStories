@@ -38,6 +38,19 @@ namespace FairyTales.Lessons
             public Vector2 chin = new(0.5f, 0.95f);
             /// <summary>Wears a hijab: goes on the body with the drawn scarf drape.</summary>
             public bool hijab;
+            /// <summary>A boy's option (the default for a boy child).</summary>
+            public bool boy;
+            /// <summary>
+            /// The whole figure — head and body drawn together (2026-12-07). When set, a drawn choice
+            /// shows this sprite as it is instead of putting <see cref="sprite"/> on a body: a cut head
+            /// on a separate body showed the seam (scarf colours and skin tones differed).
+            /// <see cref="sprite"/> stays the bust for the picker and the round avatars.
+            /// </summary>
+            public Sprite whole;
+            /// <summary>Bottom of the chin in <see cref="whole"/> (normalized, y from the top).</summary>
+            public Vector2 wholeChin = new(0.5f, 0.25f);
+            /// <summary>Face width (cheek to cheek) as a share of <see cref="whole"/>'s width.</summary>
+            public float wholeFace = 0.4f;
         }
 
         public const string ResourcePath = "LessonAvatarArt";
@@ -74,7 +87,7 @@ namespace FairyTales.Lessons
             if (person == AvatarPerson.Mom) return 0;
             bool girlChild = UserProfile.ChildGender == "female";
             for (int i = 0; i < kidHeads.Length; i++)
-                if (kidHeads[i].hijab == girlChild && (girlChild || i >= kidHeads.Length / 2)) return i;
+                if (girlChild ? kidHeads[i].hijab && !kidHeads[i].boy : kidHeads[i].boy) return i;
             return 0;
         }
 
