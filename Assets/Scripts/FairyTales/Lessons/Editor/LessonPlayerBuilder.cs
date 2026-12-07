@@ -731,8 +731,8 @@ namespace FairyTales.Lessons.EditorTools
             Circle(dot, "Core", Color.white, 29, 29, 22);
             OutlineRound(dot);
             v.tracer.dot = dot.Rt;
-            var hand = Img(pic, "Hand", Art("icon_hand"), pw / 2, ph / 2, 150, 150);
-            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
+            var hand = Img(pic, "Hand", Art("icon_tap"), pw / 2, ph / 2, 100, 100);
+            hand.Rt.pivot = new Vector2(0.5f, 0.5f); // a white tap dot (the drawn finger looked bad), centred on the spot
             v.tracer.hand = hand.Rt;
             hand.Go.SetActive(false);
 

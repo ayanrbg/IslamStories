@@ -48,7 +48,7 @@ namespace FairyTales.Lessons.EditorTools
         /// <summary>Line art as plain textures with mipmaps (shown big on the page and small in the gallery).</summary>
         public static void ImportPages()
         {
-            foreach (var n in new[] { "icon_bucket", "icon_crayon", "icon_undo", "icon_magic", "icon_hand", "coloring_tile" })
+            foreach (var n in new[] { "icon_bucket", "icon_crayon", "icon_undo", "icon_magic", "icon_hand", "icon_tap", "coloring_tile" })
             {
                 var path = $"{ArtDir}/{n}.png";
                 if (AssetImporter.GetAtPath(path) is TextureImporter ti
@@ -213,8 +213,8 @@ namespace FairyTales.Lessons.EditorTools
             Circle(dot, "Core", Color.white, 29, 29, 22);
             OutlineRound(dot);
             s.tracer.dot = dot.Rt;
-            var hand = Img(paintBox, "TraceHand", Art("icon_hand"), pw / 2, ph / 2, 150, 150);
-            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
+            var hand = Img(paintBox, "TraceHand", Art("icon_tap"), pw / 2, ph / 2, 100, 100);
+            hand.Rt.pivot = new Vector2(0.5f, 0.5f); // a white tap dot (the drawn finger looked bad), centred on the spot
             s.tracer.hand = hand.Rt;
             s.tracer.guideColor = new Color(Pal.LavDeep.r, Pal.LavDeep.g, Pal.LavDeep.b, 0.75f);
             s.tracer.inkColor = Pal.Rose;

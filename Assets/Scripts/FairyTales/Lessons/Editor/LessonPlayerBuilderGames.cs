@@ -40,8 +40,8 @@ namespace FairyTales.Lessons.EditorTools
             s.fxLayer = fx.Rt;
             s.fxStar = Img(fx, "Star", Art("reward_star"), 960, 540, 110, 110).Go.GetComponent<Image>();
             s.fxStar.gameObject.SetActive(false);
-            var hand = Img(root, "Hand", Art("icon_hand"), 960, 540, 170, 170);
-            hand.Rt.pivot = new Vector2(0.19f, 0.89f); // the fingertip
+            var hand = Img(root, "Hand", Art("icon_tap"), 960, 540, 100, 100);
+            hand.Rt.pivot = new Vector2(0.5f, 0.5f); // a white tap dot (the drawn finger looked bad), centred on the spot
             s.hand = hand.Rt;
             hand.Go.SetActive(false);
         }
@@ -306,8 +306,8 @@ namespace FairyTales.Lessons.EditorTools
             AddImage(pad, null, new Color(1, 1, 1, 0)).raycastTarget = true;
             v.pad = pad.Go.AddComponent<TracePad>();
 
-            var hand = Img(safe, "Hand", Art("icon_hand"), 960, 590, 170, 170);
-            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
+            var hand = Img(safe, "Hand", Art("icon_tap"), 960, 590, 100, 100);
+            hand.Rt.pivot = new Vector2(0.5f, 0.5f); // a white tap dot (the drawn finger looked bad), centred on the spot
             v.hand = hand.Rt;
             hand.Go.SetActive(false);
             v.listen = Icon(safe, "Listen", Shapes.Speaker, Color.white, Pal.LavDeep, 1640, 200, 110, A.T, 0.5f);
@@ -588,8 +588,8 @@ namespace FairyTales.Lessons.EditorTools
             Circle(dot, "Core", Color.white, 31, 31, 24);
             OutlineRound(dot);
             v.dot = dot.Rt;
-            var hand = Img(letterBox, "Hand", Art("icon_hand"), box / 2, box / 2, 160, 160);
-            hand.Rt.pivot = new Vector2(0.19f, 0.89f);
+            var hand = Img(letterBox, "Hand", Art("icon_tap"), box / 2, box / 2, 100, 100);
+            hand.Rt.pivot = new Vector2(0.5f, 0.5f); // a white tap dot (the drawn finger looked bad), centred on the spot
             v.hand = hand.Rt;
             hand.Go.SetActive(false);
 
