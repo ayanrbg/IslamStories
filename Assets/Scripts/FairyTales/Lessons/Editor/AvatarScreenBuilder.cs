@@ -72,7 +72,10 @@ namespace FairyTales.Lessons.EditorTools
                 {
                     id = id, sprite = Part(id),
                     neck = new Vector2((float)m["neck"][0], (float)m["neck"][1]),
-                    headWidth = head, faceWidth = face,
+                    // The pencil bodies (2026-12-07) carry their own sizes: a waving arm makes the
+                    // sprite wider, so a head as wide as the body would be far too big.
+                    headWidth = m["headWidth"] != null ? (float)m["headWidth"] : head,
+                    faceWidth = m["photoFace"] != null ? (float)m["photoFace"] : face,
                 };
             }
             AvatarArt.Head Head(string id, bool hijab)
@@ -90,11 +93,12 @@ namespace FairyTales.Lessons.EditorTools
             art.kidHeads = new[]
             {
                 Head("head_g1", true), Head("head_g2", true), Head("head_g3", true),
-                Head("head_g4", true), Head("head_g5", true), Head("head_g6", false),
+                Head("head_g4", true), Head("head_g5", true), Head("head_g6", true),
                 Head("head_b1", false), Head("head_b2", false), Head("head_b3", false),
                 Head("head_b4", false), Head("head_b5", false), Head("head_b6", false),
             };
-            art.momHeads = new[] { Head("head_m1", true), Head("head_m2", true) };
+            // One mum in the pencil style for now; a second one comes with the next Nano Banana sheet.
+            art.momHeads = new[] { Head("head_m1", true) };
             art.circle = Shapes.Circle;
 
             if (created) AssetDatabase.CreateAsset(art, ArtAssetPath);
