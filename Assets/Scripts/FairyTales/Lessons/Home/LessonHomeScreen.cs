@@ -62,6 +62,9 @@ namespace FairyTales.Lessons
         public GameObject deedsChip;
         public TMP_Text deedsChipText;
 
+        /// <summary>Cards of «Хорошие привычки»; lessons of topics too small for a row of their own join it.</summary>
+        public RectTransform habitsRow;
+
         [Header("Family")]
         public Button familyEdit;
         public LessonTileView childCard;
@@ -364,7 +367,17 @@ namespace FairyTales.Lessons
             }
         }
 
-        /// <summary>A row per topic in course order; lessons without a topic share a «Уроки» row.</summary>
+        /// <summary>No row on the home holds fewer cards than this (Speech Blubs-like rows of 3–4).</summary>
+        private const int MinRow = 3;
+        /// <summary>Rows of games to come show at most this many.</summary>
+        private const int MaxComing = 4;
+        private readonly List<LessonTileView> _habitLessons = new();
+
+        /// <summary>
+        /// A row per topic in course order; lessons without a topic share a «Уроки» row. Topics with
+        /// fewer than <see cref="MinRow"/> lessons have no row: their lessons share «Уроки» when that
+        /// makes a row, otherwise they join «Хорошие привычки».
+        /// </summary>
         private void RenderTopics()
         {
             var lessons = Ordered(Catalog);
@@ -379,9 +392,30 @@ namespace FairyTales.Lessons
                 if (at < 0) groups.Add((title, new List<LessonSummary> { l }));
                 else groups[at].items.Add(l);
             }
+            var small = groups.Where(g => g.items.Count < MinRow).SelectMany(g => g.items).ToList();
+            groups.RemoveAll(g => g.items.Count < MinRow);
+            if (small.Count >= MinRow) groups.Add((LessonStrings.T("home_lessons"), small));
 
             var today = PickDay(Catalog);
             var progress = LessonProgressStore.Data;
+
+            // The few left over: cards at the end of «Хорошие привычки».
+            var extra = small.Count >= MinRow ? new List<LessonSummary>() : small;
+            if (habitsRow != null)
+            {
+                while (_habitLessons.Count < extra.Count)
+                {
+                    var t = Instantiate(topicTemplate.tileTemplate, habitsRow);
+                    t.gameObject.SetActive(true);
+                    _habitLessons.Add(t);
+                }
+                for (int k = 0; k < _habitLessons.Count; k++)
+                {
+                    bool show = k < extra.Count;
+                    _habitLessons[k].gameObject.SetActive(show);
+                    if (show) FillLesson(_habitLessons[k], extra[k], today, progress);
+                }
+            }
             while (_topics.Count < groups.Count)
             {
                 var sec = Instantiate(topicTemplate, sections);
@@ -406,22 +440,26 @@ namespace FairyTales.Lessons
                     bool show = k < items.Count;
                     tile.gameObject.SetActive(show);
                     if (!show) continue;
-                    var lesson = items[k];
-                    tile.SetLabel(lesson.title);
-                    tile.SetBadge(lesson.IsComingSoon || lesson.IsLocked(Subscribed) ? LessonTileView.Badge.Lock
-                        : progress.IsCompleted(lesson.id) ? LessonTileView.Badge.Done
-                        : lesson == today ? LessonTileView.Badge.Play
-                        : LessonTileView.Badge.None);
-                    var group = tile.GetComponent<CanvasGroup>();
-                    if (group != null) group.alpha = lesson.IsComingSoon ? 0.6f : 1f;
-                    var now = LessonHomeCache.CoverNow(lesson.coverUrl);
-                    tile.SetPicture(now != null ? now : _coverPlaceholder);
-                    if (now == null && !string.IsNullOrEmpty(lesson.coverUrl) && isActiveAndEnabled)
-                        StartCoroutine(LessonHomeCache.Cover(lesson.coverUrl, sp => { if (sp != null && tile != null) tile.SetPicture(sp); }));
-                    tile.button.onClick.RemoveAllListeners();
-                    tile.button.onClick.AddListener(() => OpenLesson(_sm, lesson, Catalog));
+                    FillLesson(tile, items[k], today, progress);
                 }
             }
+        }
+
+        private void FillLesson(LessonTileView tile, LessonSummary lesson, LessonSummary today, LessonProgress progress)
+        {
+            tile.SetLabel(lesson.title);
+            tile.SetBadge(lesson.IsComingSoon || lesson.IsLocked(Subscribed) ? LessonTileView.Badge.Lock
+                : progress.IsCompleted(lesson.id) ? LessonTileView.Badge.Done
+                : lesson == today ? LessonTileView.Badge.Play
+                : LessonTileView.Badge.None);
+            var group = tile.GetComponent<CanvasGroup>();
+            if (group != null) group.alpha = lesson.IsComingSoon ? 0.6f : 1f;
+            var now = LessonHomeCache.CoverNow(lesson.coverUrl);
+            tile.SetPicture(now != null ? now : _coverPlaceholder);
+            if (now == null && !string.IsNullOrEmpty(lesson.coverUrl) && isActiveAndEnabled)
+                StartCoroutine(LessonHomeCache.Cover(lesson.coverUrl, sp => { if (sp != null && tile != null) tile.SetPicture(sp); }));
+            tile.button.onClick.RemoveAllListeners();
+            tile.button.onClick.AddListener(() => OpenLesson(_sm, lesson, Catalog));
         }
 
         // ─────────────────────────── games to come ───────────────────────────
@@ -482,12 +520,13 @@ namespace FairyTales.Lessons
                     var icon = topicIcons.FirstOrDefault(x => x != null && x.name == row.icon);
                     if (icon != null) sec.icon.sprite = icon;
                 }
+                var shown = Math.Min(row.items.Count, MaxComing);
                 var tiles = sec.row.GetComponentsInChildren<LessonTileView>(true).Where(x => x != sec.tileTemplate).ToList();
-                while (tiles.Count < row.items.Count) tiles.Add(Instantiate(sec.tileTemplate, sec.row));
+                while (tiles.Count < shown) tiles.Add(Instantiate(sec.tileTemplate, sec.row));
                 for (int k = 0; k < tiles.Count; k++)
                 {
                     var tile = tiles[k];
-                    bool show = k < row.items.Count;
+                    bool show = k < shown;
                     tile.gameObject.SetActive(show);
                     if (!show) continue;
                     var item = row.items[k];
@@ -601,7 +640,7 @@ namespace FairyTales.Lessons
 
         private IEnumerable<Transform> PopCards()
         {
-            foreach (var row in new[] { day.transform.parent, games.Length > 0 ? games[0].transform.parent : null, childCard.transform.parent })
+            foreach (var row in new[] { day.transform.parent, games.Length > 0 ? games[0].transform.parent : null, habitsRow, childCard.transform.parent })
             {
                 if (row == null) continue;
                 for (int i = 0; i < row.childCount; i++)

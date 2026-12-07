@@ -198,36 +198,28 @@ namespace FairyTales.Lessons.EditorTools
                 Circle(bub, "Shine", new Color(1, 1, 1, 0.8f), d * 0.32f, d * 0.32f, d * 0.3f);
             }
 
-            // ── «Адиль, это для тебя!»: the child in the lesson of the day, then a few daily things ──
+            // Every row holds 3–4 cards (2026-12-07, Speech Blubs): no row of one, none of ten.
+            // ── «Адиль, это для тебя!»: the child in the lesson of the day, then the daily things ──
             var picks = Section(c, "Picks", PicksH, out s.picksTitle, out var picksRow, PicksBelow);
             s.picksTitle.text = "Адиль, это для тебя!";
             s.day = Hero(picksRow, 470, PicksH);
             s.tales = View(Card(picksRow, "Tales", 265, PicksH, Pal.Night2, "cover_night", "Сказки"));
-            var treeTile = Card(picksRow, "Tree", 265, PicksH, Pal.Hex("9FDDB2"), "card_tree", "Дерево");
-            s.tree = View(treeTile);
             s.trace = View(Card(picksRow, "Trace", 265, PicksH, Pal.Hex("B9A3F5"), "card_trace", "Обведи"));
             s.coloring = View(Card(picksRow, "Coloring", 265, PicksH, Pal.Hex("8CCDF2"), "card_coloring", "Раскраски"));
-            // «Ждёт отметки: 1» hanging on the tree card's top edge, for the parent.
-            const float cw = 240, ch = 50;
-            var chip = Node(treeTile.Holder, "DeedsChip", treeTile.Holder.W / 2, TileM, cw + 40, ch + 40);
-            Shadow(chip, (cw + 40) / 2, (ch + 40) / 2, cw, ch, 0.16f, 8);
-            var chipFace = Rect(chip, "Face", Pal.Orange, (cw + 40) / 2, (ch + 40) / 2, cw, ch, ch / 2);
-            Circle(chipFace, "LeafRing", Color.white, 27, ch / 2, 40);
-            Img(chipFace, "Leaf", Art("leaf_gold"), 27, ch / 2, 28, 28);
-            s.deedsChipText = AutoFit(Txt(chipFace, "Ждёт отметки: 1", FontXB, 22, Color.white, 56 + (cw - 66) / 2, ch / 2 - 1, cw - 72, ch), 16);
-            s.deedsChip = chip.Go;
 
-            // ── «Игры»: the bundled games (plan §2.3). Art: Tools/games/card.js. ──
-            Section(c, "Games", PicksH, out var gamesTitle, out var gamesRow);
-            Label(gamesTitle, "home_games");
-            s.games = new[]
-            {
-                View(Card(gamesRow, "GameAnimals", 300, PicksH, Pal.Hex("A6DB8C"), "card_game_animals", "Животные Корана")),
-                View(Card(gamesRow, "GameLetters", 300, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба")),
-                View(Card(gamesRow, "GameDastarkhan", 300, PicksH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Дастархан")),
-                View(Card(gamesRow, "GameTahara", 300, PicksH, Pal.Hex("8FD3F0"), "card_game_tahara", "Чистота")),
-                View(Card(gamesRow, "GameAswat", 300, PicksH, Pal.Hex("B5E08F"), "card_game_aswat", "Звуки животных")),
-            };
+            // ── the bundled games (plan §2.3) in two rows by what they teach. Art: Tools/games/card.js. ──
+            // The array keeps LessonHomeScreen.GameIds' order: animals, letters, dastarkhan, tahara, aswat.
+            Section(c, "Words", PicksH, out var wordsTitle, out var wordsRow);
+            Label(wordsTitle, "home_words");
+            var animals = View(Card(wordsRow, "GameAnimals", 300, PicksH, Pal.Hex("A6DB8C"), "card_game_animals", "Животные Корана"));
+            var aswat = View(Card(wordsRow, "GameAswat", 300, PicksH, Pal.Hex("B5E08F"), "card_game_aswat", "Звуки животных"));
+            var letters = View(Card(wordsRow, "GameLetters", 300, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба"));
+            Section(c, "Habits", TopicH, out var habitsTitle, out var habitsRow);
+            Label(habitsTitle, "home_habits");
+            var dastarkhan = View(Card(habitsRow, "GameDastarkhan", 310, TopicH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Дастархан"));
+            var tahara = View(Card(habitsRow, "GameTahara", 310, TopicH, Pal.Hex("8FD3F0"), "card_game_tahara", "Чистота"));
+            s.habitsRow = habitsRow.Rt;
+            s.games = new[] { animals, letters, dastarkhan, tahara, aswat };
 
             // ── «Моя семья»: the family as their avatars, on the sea ──
             var family = Section(c, "Family", FamilyH, out var familyTitle, out var familyRow);
@@ -240,6 +232,18 @@ namespace FairyTales.Lessons.EditorTools
             s.childCard = Person(familyRow, "Child", Pal.Peach, AvatarPerson.Child, null, "Адиль");
             s.momCard = Person(familyRow, "Mom", Pal.RoseSoft, AvatarPerson.Mom, null, "Мама");
             s.dadCard = Person(familyRow, "Dad", Pal.Hex("D8ECFF"), AvatarPerson.Child, Art("char_dad"), "Папа");
+            // The tree of good deeds grows with the family's deeds.
+            var treeTile = Card(familyRow, "Tree", 200, FamilyH, Pal.Hex("9FDDB2"), "card_tree", "Дерево");
+            s.tree = View(treeTile);
+            // «Ждёт отметки: 1» hanging on the tree card's top edge, for the parent.
+            const float cw = 200, ch = 46;
+            var chip = Node(treeTile.Holder, "DeedsChip", treeTile.Holder.W / 2, TileM, cw + 40, ch + 40);
+            Shadow(chip, (cw + 40) / 2, (ch + 40) / 2, cw, ch, 0.16f, 8);
+            var chipFace = Rect(chip, "Face", Pal.Orange, (cw + 40) / 2, (ch + 40) / 2, cw, ch, ch / 2);
+            Circle(chipFace, "LeafRing", Color.white, 25, ch / 2, 36);
+            Img(chipFace, "Leaf", Art("leaf_gold"), 25, ch / 2, 26, 26);
+            s.deedsChipText = AutoFit(Txt(chipFace, "Ждёт отметки: 1", FontXB, 20, Color.white, 50 + (cw - 58) / 2, ch / 2 - 1, cw - 64, ch), 14);
+            s.deedsChip = chip.Go;
 
             // ── a row per topic: the template, cloned at runtime ──
             var topic = Section(c, "TopicTemplate", TopicH, out var topicTitle, out var topicRow);
