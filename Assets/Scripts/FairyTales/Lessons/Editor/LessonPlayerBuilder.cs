@@ -969,8 +969,7 @@ namespace FairyTales.Lessons.EditorTools
         {
             var art = AvatarArt.Instance;
             if (art == null || art.kidHeads.Length == 0) return;
-            var head = art.kidHeads[art.kidHeads.Length - 1];
-            view.ShowFigure(art.friendBoy, head.sprite, head.chin, 0f);
+            view.ShowWhole(art.kidHeads[art.kidHeads.Length - 1]);
         }
 
         private static void PrevRepeat(LessonPlayerScreen s)

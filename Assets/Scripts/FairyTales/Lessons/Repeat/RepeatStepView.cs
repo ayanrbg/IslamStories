@@ -697,18 +697,16 @@ namespace FairyTales.Lessons
             var head = P.Picture(_step.friendHead);
             if (head != null)
             {
-                view.ShowFigure(body, head, RepeatStep.FriendHeadChin, RepeatStep.FriendHeadFace);
+                view.ShowFigure(body, head, RepeatStep.FriendHeadChin, RepeatStep.FriendHeadFace, _step.FriendIsGirl);
                 return;
             }
-            // Stand-in: a ready drawn head that matches the body — the last one, so it differs
-            // from the child's default head (the first).
+            // Stand-in: a ready whole figure of the friend's gender — the last one, so it differs
+            // from the child's default (the first).
             AvatarArt.Head drawn = null;
-            for (int i = 0; i < art.kidHeads.Length; i++)
-            {
-                bool boyHead = i >= art.kidHeads.Length / 2;
-                if (_step.FriendIsGirl ? art.kidHeads[i].hijab : boyHead) drawn = art.kidHeads[i];
-            }
-            view.ShowFigure(body, drawn?.sprite, drawn?.chin ?? new Vector2(0.5f, 1f), 0f);
+            foreach (var h in art.kidHeads)
+                if (_step.FriendIsGirl ? h.hijab && !h.boy : h.boy) drawn = h;
+            if (drawn?.whole != null) view.ShowWhole(drawn);
+            else view.ShowFigure(body, null, Vector2.zero, 0f);
         }
 
         // ─────────────────────────── video ───────────────────────────

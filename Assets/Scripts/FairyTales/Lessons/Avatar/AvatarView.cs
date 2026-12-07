@@ -41,6 +41,8 @@ namespace FairyTales.Lessons
         private Sprite _figureHead;
         private Vector2 _figureChin;
         private float _figureFace;
+        private AvatarArt.Head _figureWhole;
+        private bool _figureCovered;
 
         private void OnEnable()
         {
@@ -63,13 +65,26 @@ namespace FairyTales.Lessons
         /// <paramref name="head"/> (chin normalized, y from the top). <paramref name="faceWidth"/> —
         /// the face's share of the head width for a photo head (sized like the child's photo),
         /// or 0 for a drawn head (the body's drawn-head width). A null head shows the body alone.
+        /// <paramref name="covered"/>: a photo head in a hijab — it stays on top of the scarf drape
+        /// instead of going down onto the collar.
         /// </summary>
-        public void ShowFigure(AvatarArt.Body body, Sprite head, Vector2 chin, float faceWidth)
+        public void ShowFigure(AvatarArt.Body body, Sprite head, Vector2 chin, float faceWidth, bool covered = false)
         {
+            _figureCovered = covered;
+            _figureWhole = null;
             _figureBody = body;
             _figureHead = head;
             _figureChin = chin;
             _figureFace = faceWidth;
+            Refresh();
+        }
+
+        /// <summary>Shows a ready whole figure instead of the family member (the friend with no head of their own).</summary>
+        public void ShowWhole(AvatarArt.Head drawn)
+        {
+            _figureWhole = drawn?.whole != null ? drawn : null;
+            _figureBody = null;
+            _figureHead = null;
             Refresh();
         }
 
@@ -124,6 +139,12 @@ namespace FairyTales.Lessons
         {
             var art = AvatarArt.Instance;
             if (art == null || _body == null) return;
+            if (_figureWhole != null)
+            {
+                var size = ((RectTransform)transform).rect.size;
+                if (size.x > 0 && size.y > 0) LayoutWhole(size, _figureWhole);
+                return;
+            }
             bool figure = _figureBody?.sprite != null;
             var record = figure ? new AvatarRecord() : AvatarStore.Get(person);
             var body = figure ? _figureBody : art.BodyFor(person, record);
@@ -167,7 +188,8 @@ namespace FairyTales.Lessons
             // A photo head is cut at the chin, with no neck. The drawn body starts with a stub of
             // pale neck under the old drawn chin, so a chin set on its top floats above the collar
             // (more so on a card the colour of that skin). Set it down onto the collar instead.
-            float drop = !figure && record.kind == AvatarStore.KindPhoto && !record.covered ? PhotoNeckDrop : 0f;
+            bool photoHead = figure ? _figureFace > 0 && !_figureCovered : record.kind == AvatarStore.KindPhoto && !record.covered;
+            float drop = photoHead ? PhotoNeckDrop : 0f;
             float hy0 = body.neck.y * bodyH - chin.y * hh + offset.y * hh + drop;
             float minX = Mathf.Min(0, hasHead ? hx0 : 0), maxX = Mathf.Max(1, hasHead ? hx0 + hw : 1);
             float minY = Mathf.Min(0, hasHead ? hy0 : 0), maxY = Mathf.Max(bodyH, hasHead ? hy0 + hh : bodyH);

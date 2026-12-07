@@ -550,6 +550,7 @@ namespace FairyTales.Lessons
 
         private bool LimitReached()
         {
+            if (!DailyLimit.Enabled) return false;
             bool subscribed = IAP.IAPManager.Instance != null ? IAP.IAPManager.Instance.IsSubscribed : _launch != null && _launch.Subscribed;
             var now = DateTime.Now;
             return DailyLimit.Stops(subscribed, now, DailyLimit.FirstDay(now), _sessionToday, DailyLimit.FreeSessions);

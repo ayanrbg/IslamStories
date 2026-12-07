@@ -78,12 +78,6 @@ namespace FairyTales.Lessons.EditorTools
                     faceWidth = m["photoFace"] != null ? (float)m["photoFace"] : face,
                 };
             }
-            AvatarArt.Head Head(string id, bool hijab)
-            {
-                var m = parts[id];
-                return new AvatarArt.Head { sprite = Part(id), chin = new Vector2((float)m["chin"][0], (float)m["chin"][1]), hijab = hijab };
-            }
-
             art.boy = Body("body_boy", KidHead, KidFace);
             art.girl = Body("body_girl", KidHead, KidFace);
             art.girlHijab = Body("body_girl_hijab", KidHead, KidFace);

@@ -15,6 +15,12 @@ namespace FairyTales.Lessons.Learn
         /// <summary>Free sessions a day after the first day.</summary>
         public static int FreeSessions = 3;
 
+        /// <summary>
+        /// Off for the TestFlight build (2026-12-07): testers play without the limit. Turn on
+        /// before the store release.
+        /// </summary>
+        public static bool Enabled = false;
+
         private const string DayKey = "nooria_limit_day";
         private const string CountKey = "nooria_limit_count";
         private const string FirstKey = "nooria_limit_first";
