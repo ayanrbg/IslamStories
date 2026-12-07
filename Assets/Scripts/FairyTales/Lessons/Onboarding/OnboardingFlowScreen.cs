@@ -3,10 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
+using FairyTales.Api;
+using FairyTales.Cache;
 using FairyTales.Diagnostics;
 using FairyTales.Lessons.Learn;
 using FairyTales.UI.Core;
-using FairyTales.UI.Onboarding;
+using FairyTales.UI.Library;
 using FairyTales.UI.Payment;
 using TMPro;
 using UnityEngine;
@@ -20,9 +22,10 @@ namespace FairyTales.Lessons
     /// <summary>
     /// The new horizontal onboarding (plan §2.10), Speech Blubs style: one centred column — the
     /// question and big buttons, no scene pictures. One screen runs every page of <see cref="OnboardingPages"/>; chips,
-    /// picture tiles, rows and price cards are cloned from templates per page. First run: after
-    /// the name and gender, then on to the tale formats intro (which hands the preloaded tales
-    /// over). Built by OnboardingFlowBuilder.
+    /// picture tiles, rows and price cards are cloned from templates per page. The first launch
+    /// opens straight on it (<see cref="ScreenManager.FirstRun"/>): the language, the name and
+    /// gender, … the paywall, then the lessons home; the old tale app's screens are not shown.
+    /// Built by OnboardingFlowBuilder.
     /// </summary>
     public class OnboardingFlowScreen : BaseScreen
     {
@@ -48,6 +51,7 @@ namespace FairyTales.Lessons
         public Button tileTemplate;
         public RectTransform rowTemplate;
         public Button priceTemplate;
+        public TMP_InputField nameTemplate;
         public TMP_Text groupLabelTemplate;
         public RectTransform barTemplate;
         public Sprite checkIcon;
@@ -65,6 +69,12 @@ namespace FairyTales.Lessons
         private bool _busy;
         private bool _heroOpened;
         private bool _single;
+        /// <summary>Only the name and language pages, from «Для родителей».</summary>
+        private bool _partial;
+        private bool _profileChanged;
+        private TMP_InputField _nameField;
+        private string _gender;
+        private readonly List<(Button button, string id)> _genderTiles = new();
         private Type _returnTo;
         private string _price = "yearly";
         private readonly List<GameObject> _spawned = new();
@@ -85,7 +95,48 @@ namespace FairyTales.Lessons
             var sm = FindAnyObjectByType<ScreenManager>();
             var screen = sm != null ? sm.Get<OnboardingFlowScreen>() : null;
             if (screen == null) return false;
+            screen.Setup(firstRun, page, single, returnTo);
+            // Already on screen (the demo jumping between pages): showing it again does nothing.
+            if (sm.Current == screen && screen.IsVisible) screen.Render();
+            else sm.Show<OnboardingFlowScreen>();
+            return true;
+        }
+
+        /// <summary>The name and the language (from «Для родителей»), then back to <paramref name="returnTo"/>.</summary>
+        public static bool BeginProfile(Type returnTo)
+        {
+            if (!Begin(false, OnboardingPages.ProfilePages[0], returnTo: returnTo)) return false;
+            var screen = FindAnyObjectByType<ScreenManager>().Get<OnboardingFlowScreen>();
+            screen._pages = OnboardingPages.All().FindAll(p => Array.IndexOf(OnboardingPages.ProfilePages, p.id) >= 0);
+            screen._index = 0;
+            screen._partial = true;
+            screen.LoadAnswers();
+            screen.Render();
+            return true;
+        }
+
+        private void Awake()
+        {
+            // The first launch opens here, before ScreenManager picks its first screen.
+            ScreenManager.FirstRun = () =>
+            {
+                // The device language when it has lessons, English otherwise; the first page lets the parent change it.
+                if (!PlayerPrefs.HasKey("ft_lang"))
+                {
+                    var device = Loc.DetectSystemLang();
+                    PlayerPrefs.SetString("ft_lang", LessonLang.ContentLang(device) != null ? device : "en-US");
+                }
+                Setup(true, null, false, null);
+                return this;
+            };
+        }
+
+        private void Setup(bool firstRun, string page, bool single, Type returnTo)
+        {
+            var screen = this;
             screen._firstRun = firstRun;
+            screen._partial = false;
+            screen._profileChanged = false;
             screen._pages = OnboardingPages.All();
             // The gift and the report live outside the onboarding: they open on their own.
             var extra = OnboardingPages.Extra().Find(p => p.id == page);
@@ -99,10 +150,6 @@ namespace FairyTales.Lessons
             screen._single = single;
             screen._returnTo = returnTo;
             screen.LoadAnswers();
-            // Already on screen (the demo jumping between pages): showing it again does nothing.
-            if (sm.Current == screen && screen.IsVisible) screen.Render();
-            else sm.Show<OnboardingFlowScreen>();
-            return true;
         }
 
         private void BindOnce()
@@ -112,7 +159,7 @@ namespace FairyTales.Lessons
             back.onClick.AddListener(Back);
             primary.onClick.AddListener(OnPrimary);
             secondary.onClick.AddListener(OnSecondary);
-            foreach (var t in new Component[] { chipTemplate, tileTemplate, rowTemplate, priceTemplate, groupLabelTemplate, barTemplate })
+            foreach (var t in new Component[] { chipTemplate, tileTemplate, rowTemplate, priceTemplate, groupLabelTemplate, barTemplate, nameTemplate })
                 t.gameObject.SetActive(false);
         }
 
@@ -151,13 +198,15 @@ namespace FairyTales.Lessons
             foreach (var go in _spawned) if (go != null) Destroy(go);
             _spawned.Clear();
             _chips.Clear();
+            _genderTiles.Clear();
+            _nameField = null;
 
             var p = Page;
             Analytics.Log("onboarding_step", ("step_index", 2 + _index), ("step_name", p.id));
 
             progressFill.parent.gameObject.SetActive(!_single);
             progressFill.anchorMax = new Vector2((_index + 1f) / _pages.Count, 1f);
-            back.transform.parent.gameObject.SetActive(_index > 0 || _single);
+            back.transform.parent.gameObject.SetActive(_index > 0 || _single || _partial);
 
             kicker.gameObject.SetActive(!p.kicker.Empty);
             kicker.text = p.kicker.ToString();
@@ -209,6 +258,9 @@ namespace FairyTales.Lessons
                     break;
                 case OnboardingKind.Report:
                     BuildReport(top);
+                    break;
+                case OnboardingKind.Child:
+                    BuildChild(top);
                     break;
             }
             Centre(p, y);
@@ -315,6 +367,8 @@ namespace FairyTales.Lessons
                     y += 56f;
                 }
                 if (!_answers.ContainsKey(g.id)) _answers[g.id] = g.defaults.ToList();
+                // The language page shows the language the app is in now.
+                if (g.id == OnboardingPages.LangGroup) _answers[g.id] = new List<string> { LessonStrings.Lang };
                 var list = new List<(Button, string)>();
                 _chips[g.id] = list;
                 float x = 0, h = ((RectTransform)chipTemplate.transform).sizeDelta.y, gap = 18f;
@@ -365,6 +419,7 @@ namespace FairyTales.Lessons
                 picked.Add(id);
             }
             PaintChips(g.id);
+            if (g.id == OnboardingPages.LangGroup) SetLanguage(id);
             chip.transform.DOKill();
             chip.transform.localScale = Vector3.one;
             chip.transform.DOPunchScale(Vector3.one * 0.08f, 0.25f, 6).SetId(this);
@@ -384,6 +439,133 @@ namespace FairyTales.Lessons
                 ((Image)b.targetGraphic).color = on ? chipOn : chipOff;
                 b.GetComponentInChildren<TMP_Text>().color = on ? chipTextOn : chipTextOff;
             }
+        }
+
+        // ─────────────────────────── language, name and gender ───────────────────────────
+
+        /// <summary>Switches the app to a lesson language («en» keeps a British English the app was already in).</summary>
+        private void SetLanguage(string content)
+        {
+            string app = content == "en" ? (Loc.Lang == "en-GB" ? "en-GB" : "en-US") : content;
+            if (app == Loc.Lang) return;
+            Loc.Lang = app;
+            _profileChanged = true;
+            // This page's own words follow at once.
+            title.text = Page.title.ToString();
+        }
+
+        private void BuildChild(float y)
+        {
+            float width = area.rect.width;
+            var fieldSize = ((RectTransform)nameTemplate.transform).sizeDelta;
+            _nameField = Spawn(nameTemplate, (width - fieldSize.x) / 2, y);
+            _nameField.text = UserProfile.ChildName;
+            if (_nameField.placeholder is TMP_Text hint) hint.text = OnboardingPages.NameHint.ToString();
+            _gender = string.IsNullOrEmpty(UserProfile.ChildName) ? null : UserProfile.ChildGender;
+
+            // A boy and a girl: the default drawn heroes' busts (the pictures say it, no words).
+            var art = AvatarArt.Instance;
+            AvatarArt.Head boy = null, girl = null;
+            if (art != null)
+                foreach (var h in art.kidHeads)
+                {
+                    if (boy == null && h.boy) boy = h;
+                    if (girl == null && h.hijab && !h.boy) girl = h;
+                }
+            float size = ((RectTransform)tileTemplate.transform).sizeDelta.x * 0.8f, gap = 60f;
+            float x0 = (width - (2 * size + gap)) / 2;
+            float ty = y + fieldSize.y + 40f;
+            int i = 0;
+            foreach (var (id, head) in new[] { ("male", boy), ("female", girl) })
+            {
+                var tile = Spawn(tileTemplate, x0 + i * (size + gap), ty);
+                var rt = (RectTransform)tile.transform;
+                rt.localScale = Vector3.one * 0.8f;
+                Put(rt, x0 + i * (size + gap) - size * 0.125f, ty - size * 0.125f + _shift);
+                var img = tile.transform.Find("Face/Picture").GetComponent<Image>();
+                img.sprite = head?.sprite;
+                img.preserveAspect = true;
+                string gid = id;
+                tile.onClick.AddListener(() =>
+                {
+                    _gender = gid;
+                    PaintGender();
+                    tile.transform.DOKill();
+                    tile.transform.localScale = Vector3.one * 0.8f;
+                    tile.transform.DOPunchScale(Vector3.one * 0.08f, 0.25f, 6).SetId(this);
+                });
+                _genderTiles.Add((tile, id));
+                i++;
+            }
+            PaintGender();
+        }
+
+        private void PaintGender()
+        {
+            foreach (var (b, id) in _genderTiles)
+                ((Image)b.targetGraphic).color = id == _gender ? new Color(0.98f, 0.8f, 0.86f) : Color.white;
+        }
+
+        /// <summary>Saves the name and gender; false (and a shake) while one is missing.</summary>
+        private bool CommitChild()
+        {
+            var name = _nameField != null ? _nameField.text.Trim() : "";
+            if (name.Length == 0)
+            {
+                if (_nameField != null) _nameField.transform.DOShakePosition(0.35f, new Vector3(14, 0, 0), 20).SetId(this);
+                return false;
+            }
+            if (_gender == null)
+            {
+                foreach (var (b, _) in _genderTiles) b.transform.DOShakePosition(0.35f, new Vector3(12, 0, 0), 20).SetId(this);
+                return false;
+            }
+            if (name != UserProfile.ChildName || _gender != UserProfile.ChildGender) _profileChanged = true;
+            PlayerPrefs.SetString("ft_childName", name);
+            PlayerPrefs.SetString("ft_gender", _gender);
+            PlayerPrefs.Save();
+            Analytics.RefreshUserProps();
+            Analytics.Log("profile_set", ("child_gender", Analytics.Gender()));
+            if (PlayerPrefs.GetInt("ft_onboarded", 0) == 0)
+            {
+                PlayerPrefs.SetInt("ft_onboarded", 1);
+                PlayerPrefs.Save();
+                Analytics.Log("onboarding_complete", ("child_gender", Analytics.Gender()), ("app_language", Loc.Lang));
+                PreloadTales(name);
+                _profileChanged = false;
+            }
+            return true;
+        }
+
+        /// <summary>First launch: registers the child and loads the tales in the background for the library.</summary>
+        private void PreloadTales(string name)
+        {
+            var sm = FindAnyObjectByType<ScreenManager>();
+            if (sm == null) return;
+            var preload = new TalesPreloader(FindAnyObjectByType<ApiClient>());
+            sm.StartCoroutine(preload.Run(AuthService.GetOrCreateUserId(), name, _gender, Loc.Lang));
+            sm.StartCoroutine(HandOver(sm, preload));
+        }
+
+        private static IEnumerator HandOver(ScreenManager sm, TalesPreloader preload)
+        {
+            yield return null;
+            while (preload.IsRunning) yield return null;
+            var library = sm.Get<LibraryScreen>();
+            if (library == null) yield break;
+            if (preload.Tales != null) library.SetCatalog(preload.Tales, preload.FromServer);
+            else library.MarkNeedsRefresh();
+        }
+
+        /// <summary>A changed name, gender or language: the server learns it, the tales come again personalized.</summary>
+        private static void Reregister()
+        {
+            var sm = FindAnyObjectByType<ScreenManager>();
+            if (sm == null) return;
+            var auth = new AuthService(FindAnyObjectByType<ApiClient>());
+            sm.StartCoroutine(auth.Register(AuthService.GetOrCreateUserId(), UserProfile.ChildName, UserProfile.ChildGender, Loc.Lang,
+                onSuccess: _ => { }, onError: _ => { }));
+            sm.Get<LibraryScreen>()?.MarkNeedsRefresh();
         }
 
         // ─────────────────────────── the check ───────────────────────────
@@ -624,6 +806,9 @@ namespace FairyTales.Lessons
                 case OnboardingKind.Permissions:
                     RequestPermissions();
                     break;
+                case OnboardingKind.Child:
+                    if (!CommitChild()) return;
+                    break;
                 case OnboardingKind.Reminders:
                     PlayerPrefs.SetInt(AnswerKey + "reminders_on", 1);
                     break;
@@ -676,7 +861,7 @@ namespace FairyTales.Lessons
 
         private void Back()
         {
-            if (_single) { Finish(); return; }
+            if (_single || (_partial && _index == 0)) { Finish(); return; }
             if (_busy || _index == 0) return;
             _index--;
             while (_index > 0 && Page.kind == OnboardingKind.Planning) _index--;
@@ -688,8 +873,11 @@ namespace FairyTales.Lessons
             SaveAnswers();
             var sm = FindAnyObjectByType<ScreenManager>();
             _pages = null;
-            if (_single)
+            if (_profileChanged && !_firstRun) Reregister();
+            _profileChanged = false;
+            if (_single || _partial)
             {
+                _partial = false;
                 if (sm != null) sm.Show(_returnTo ?? ScreenManager.HomeScreen);
                 return;
             }
@@ -697,8 +885,7 @@ namespace FairyTales.Lessons
             PlayerPrefs.Save();
             Analytics.Log("onboarding_new_complete", ("first_run", _firstRun ? 1 : 0));
             if (sm == null) return;
-            if (_firstRun && sm.Get<OnboardingFormatsScreen>() != null) sm.Show<OnboardingFormatsScreen>();
-            else sm.ShowHome();
+            sm.ShowHome();
         }
 
         // ─────────────────────────── answers ───────────────────────────

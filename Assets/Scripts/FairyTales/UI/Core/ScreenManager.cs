@@ -23,6 +23,12 @@ namespace FairyTales.UI.Core
 
         public static System.Type HomeScreen => Home?.Invoke();
 
+        /// <summary>
+        /// The screen a first launch opens on instead of <see cref="initialScreen"/> (Islam Stories:
+        /// the new onboarding, which asks the language and the name itself). Null in Bala.
+        /// </summary>
+        public static System.Func<BaseScreen> FirstRun;
+
         /// <summary>Goes to the app's home: <see cref="Home"/> when there is one, else the tales library.</summary>
         public void ShowHome()
         {
@@ -70,7 +76,12 @@ namespace FairyTales.UI.Core
         {
             var start = initialScreen;
 
-            if (!string.IsNullOrEmpty(PlayerPrefs.GetString("ft_childName", "")))
+            if (string.IsNullOrEmpty(PlayerPrefs.GetString("ft_childName", "")))
+            {
+                var first = FirstRun?.Invoke();
+                if (first != null) start = first;
+            }
+            else
             {
                 // Skip loading screen — LibraryScreen handles register + tales fetch
                 var home = HomeScreen;

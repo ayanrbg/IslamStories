@@ -55,7 +55,7 @@ namespace FairyTales.Lessons
             if (_bound) return;
             _bound = true;
             back.onClick.AddListener(() => Screens.ShowHome());
-            profile.onClick.AddListener(() => Screens.Show<PersonalizationScreen>());
+            profile.onClick.AddListener(() => OnboardingFlowScreen.BeginProfile(typeof(ParentsScreen)));
             hero.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Child));
             reminders.onClick.AddListener(() => OnboardingFlowScreen.Begin(false, "reminders", single: true, returnTo: typeof(ParentsScreen)));
             music.onClick.AddListener(ToggleMusic);

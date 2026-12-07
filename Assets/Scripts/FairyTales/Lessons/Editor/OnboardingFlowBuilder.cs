@@ -195,6 +195,38 @@ namespace FairyTales.Lessons.EditorTools
             g.gameObject.name = "GroupLabel";
             s.groupLabelTemplate = g;
 
+            // Name field: a white rounded sticker with the text in the middle.
+            const float nw = 640, nh = 116;
+            var nameFace = Sticker(t, "NameField", nw / 2, nh / 2, nw, nh, 58, Color.white, 0, A.TL, 0.08f, null, 0.12f);
+            var nameRoot = nameFace.Rt.parent.gameObject;
+            var textArea = Node(nameFace, "TextArea", nw / 2, nh / 2, nw - 80, nh - 20);
+            textArea.Go.AddComponent<RectMask2D>();
+            var placeholder = Txt(textArea, "Имя", FontXB, 50, new Color(Pal.Sub.r, Pal.Sub.g, Pal.Sub.b, 0.55f), (nw - 80) / 2, (nh - 20) / 2, nw - 80, nh - 20);
+            placeholder.gameObject.name = "Placeholder";
+            Stretch(placeholder.rectTransform, 0, 0);
+            var nameText = Txt(textArea, "", FontXB, 50, Pal.Ink, (nw - 80) / 2, (nh - 20) / 2, nw - 80, nh - 20);
+            nameText.gameObject.name = "Text";
+            Stretch(nameText.rectTransform, 0, 0);
+            nameText.enableWordWrapping = false;
+            var input = nameRoot.AddComponent<TMP_InputField>();
+            var nameImage = nameFace.Go.GetComponent<Image>();
+            nameImage.raycastTarget = true;
+            input.targetGraphic = nameImage;
+            input.transition = Selectable.Transition.None;
+            input.textViewport = textArea.Rt;
+            input.textComponent = nameText;
+            input.placeholder = placeholder;
+            input.characterLimit = 24;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            input.contentType = TMP_InputField.ContentType.Name;
+            input.caretColor = Pal.Rose;
+            input.customCaretColor = true;
+            input.caretWidth = 4;
+            input.selectionColor = new Color(Pal.Rose.r, Pal.Rose.g, Pal.Rose.b, 0.3f);
+            input.fontAsset = nameText.font;
+            input.pointSize = 50;
+            s.nameTemplate = input;
+
             // Planning bar.
             var bar = Rect(t, "Bar", new Color(1, 1, 1, 0.9f), 410, 15, 820, 30, 15, A.TL);
             var barFill = Rect(bar, "Fill", Pal.Green, 205, 15, 410, 30, 15);

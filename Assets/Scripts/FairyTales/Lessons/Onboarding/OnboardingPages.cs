@@ -25,7 +25,7 @@ namespace FairyTales.Lessons
         }
     }
 
-    public enum OnboardingKind { Choice, Check, Info, Planning, Plan, Hero, Permissions, Reminders, Paywall, Gift, Report }
+    public enum OnboardingKind { Choice, Check, Info, Planning, Plan, Hero, Permissions, Reminders, Paywall, Gift, Report, Child }
 
     public class OnboardingOption
     {
@@ -59,7 +59,8 @@ namespace FairyTales.Lessons
     }
 
     /// <summary>
-    /// The new onboarding after the name and gender (plan §2.10): age, what the child already
+    /// The new onboarding (plan §2.10), from the very first launch: the language, the child's name
+    /// and gender (they replaced the old tale app's screens on 2026-12-07), then age, what the child already
     /// knows (a two-question check and yes/no questions with a scene each), «5 minutes a day»,
     /// goals, minutes and time of day, «the plan for {name}», the hero, permissions, reminders
     /// and the paywall with the trial timeline. A placeholder in content, without scene pictures
@@ -87,8 +88,42 @@ namespace FairyTales.Lessons
             groups = { YesNo(id) },
         };
 
+        /// <summary>The language page's group: its answer is the app language.</summary>
+        public const string LangGroup = "app_lang";
+
+        /// <summary>The two pages «Для родителей» opens to change the name or the language.</summary>
+        public static readonly string[] ProfilePages = { "lang", "child" };
+
+        public static readonly Tr NameHint = ("Имя", "Есімі", "Name");
+
         public static List<OnboardingPage> All() => new()
         {
+            new()
+            {
+                // Each language in its own words, whatever the current one is.
+                id = "lang", kind = OnboardingKind.Choice, auto = true,
+                title = ("Язык приложения", "Қолданба тілі", "App language"),
+                groups =
+                {
+                    new()
+                    {
+                        id = LangGroup,
+                        options =
+                        {
+                            new("ru", ("Русский", "Русский", "Русский")),
+                            new("kz", ("Қазақша", "Қазақша", "Қазақша")),
+                            new("en", ("English", "English", "English")),
+                        },
+                    },
+                },
+            },
+            new()
+            {
+                id = "child", kind = OnboardingKind.Child, kicker = ForParents,
+                title = ("Как зовут ребёнка?", "Баланың аты кім?", "What is your child's name?"),
+                text = ("Имя будет в сказках и играх", "Есімі ертегілер мен ойындарда болады", "The name goes into the tales and games"),
+                primary = Next,
+            },
             new()
             {
                 id = "age", kind = OnboardingKind.Choice, auto = true,

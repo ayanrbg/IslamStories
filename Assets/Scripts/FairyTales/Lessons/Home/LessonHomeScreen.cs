@@ -118,6 +118,13 @@ namespace FairyTales.Lessons
         {
             _sm = GetComponentInParent<ScreenManager>();
             // Runs while ScreenManager warms its screens up, before it picks the first one.
+            // The new app speaks only the lesson languages: a profile left in another one (from the
+            // old tales app) moves to English, so it opens on the lessons home, not the old library.
+            if (AppConfig.LessonsEnabled && PlayerPrefs.HasKey("ft_lang") && LessonLang.ContentLang(Loc.Lang) == null)
+            {
+                PlayerPrefs.SetString("ft_lang", "en-US");
+                PlayerPrefs.Save();
+            }
             ScreenManager.Home = () => LessonLang.IsAvailable(Loc.Lang) ? typeof(LessonHomeScreen) : null;
             _dayArt = day.picture.sprite;
 
@@ -142,7 +149,7 @@ namespace FairyTales.Lessons
             parents.onClick.AddListener(() => ChildGatePopup.Show(() =>
             {
                 if (_sm.Get<ParentsScreen>() != null) _sm.Show<ParentsScreen>();
-                else _sm.Show<PersonalizationScreen>();
+                else OnboardingFlowScreen.BeginProfile(typeof(LessonHomeScreen));
             }));
             avatarButton.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Child));
             avatarOfferGo.onClick.AddListener(() => { HideOffer(); AvatarScreen.Open(AvatarPerson.Child); });
