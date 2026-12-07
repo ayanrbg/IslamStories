@@ -133,10 +133,13 @@ namespace FairyTales.Lessons.EditorTools
 
         // The page runs past the safe area to the screen's edges (cards slide out of sight
         // there, not at the notch); rows start at the safe edge plus a margin.
-        private const float Bleed = 160, RowPad = 110, TileM = 80, Gap = 40;
-        private const float PicksH = 320, FamilyH = 280, TopicH = 300, TitleH = 84;
-        /// <summary>Room under the first row: its ▶ hangs below the cards and must clear the family title.</summary>
-        private const float PicksBelow = 110;
+        private const float Bleed = 160, RowPad = 110, TileM = 80, Gap = 30;
+        // Compact rows, Speech Blubs style (2026-12-07): smaller cards, a few per row, more rows on screen.
+        private const float PicksH = 250, FamilyH = 215, TopicH = 230, TitleH = 66;
+        /// <summary>Room under the first row: its ▶ hangs below the cards and must clear the next title.</summary>
+        private const float PicksBelow = 62;
+        /// <summary>Card corner radius, label size and corner badges on the compact cards.</summary>
+        private const float CardR = 42, CardLabel = 24, CardBadge = 0.8f;
 
         private static void BuildHome(Box r, LessonHomeScreen s)
         {
@@ -195,42 +198,45 @@ namespace FairyTales.Lessons.EditorTools
                 Circle(bub, "Shine", new Color(1, 1, 1, 0.8f), d * 0.32f, d * 0.32f, d * 0.3f);
             }
 
-            // ── «Адиль, это для тебя!»: the child in the lesson of the day, then the activities ──
+            // ── «Адиль, это для тебя!»: the child in the lesson of the day, then a few daily things ──
             var picks = Section(c, "Picks", PicksH, out s.picksTitle, out var picksRow, PicksBelow);
             s.picksTitle.text = "Адиль, это для тебя!";
-            s.day = Hero(picksRow, 600, PicksH);
-            // The bundled games, right after the lesson of the day (plan §2.3). Art: Tools/games/card.js.
-            s.games = new[]
-            {
-                View(Tile(picksRow, "GameAnimals", 0, 0, 440, PicksH, Pal.Hex("A6DB8C"), Art("card_game_animals"), true, A.C, 52, "Животные Корана", 30, allBadges: true)),
-                View(Tile(picksRow, "GameLetters", 0, 0, 440, PicksH, Pal.Hex("8C79D6"), Art("card_game_letters"), true, A.C, 52, "Алиф-Ба", 30, allBadges: true)),
-                View(Tile(picksRow, "GameDastarkhan", 0, 0, 440, PicksH, Pal.Hex("F2B27A"), Art("card_game_dastarkhan"), true, A.C, 52, "Дастархан", 30, allBadges: true)),
-                View(Tile(picksRow, "GameTahara", 0, 0, 440, PicksH, Pal.Hex("8FD3F0"), Art("card_game_tahara"), true, A.C, 52, "Чистота", 30, allBadges: true)),
-                View(Tile(picksRow, "GameAswat", 0, 0, 440, PicksH, Pal.Hex("B5E08F"), Art("card_game_aswat"), true, A.C, 52, "Звуки животных", 30, allBadges: true)),
-            };
-            s.trace = View(Tile(picksRow, "Trace", 0, 0, 340, PicksH, Pal.Hex("B9A3F5"), Art("card_trace"), true, A.C, 52, "Обведи", 30, allBadges: true));
-            s.coloring = View(Tile(picksRow, "Coloring", 0, 0, 340, PicksH, Pal.Hex("8CCDF2"), Art("card_coloring"), true, A.C, 52, "Раскраски", 30, allBadges: true));
-            s.tales = View(Tile(picksRow, "Tales", 0, 0, 340, PicksH, Pal.Night2, Art("cover_night"), true, A.C, 52, "Сказки", 30, allBadges: true));
-            var treeTile = Tile(picksRow, "Tree", 0, 0, 340, PicksH, Pal.Hex("9FDDB2"), Art("card_tree"), true, A.C, 52, "Дерево", 30, allBadges: true);
+            s.day = Hero(picksRow, 470, PicksH);
+            s.tales = View(Card(picksRow, "Tales", 265, PicksH, Pal.Night2, "cover_night", "Сказки"));
+            var treeTile = Card(picksRow, "Tree", 265, PicksH, Pal.Hex("9FDDB2"), "card_tree", "Дерево");
             s.tree = View(treeTile);
+            s.trace = View(Card(picksRow, "Trace", 265, PicksH, Pal.Hex("B9A3F5"), "card_trace", "Обведи"));
+            s.coloring = View(Card(picksRow, "Coloring", 265, PicksH, Pal.Hex("8CCDF2"), "card_coloring", "Раскраски"));
             // «Ждёт отметки: 1» hanging on the tree card's top edge, for the parent.
-            const float cw = 300, ch = 60;
+            const float cw = 240, ch = 50;
             var chip = Node(treeTile.Holder, "DeedsChip", treeTile.Holder.W / 2, TileM, cw + 40, ch + 40);
             Shadow(chip, (cw + 40) / 2, (ch + 40) / 2, cw, ch, 0.16f, 8);
             var chipFace = Rect(chip, "Face", Pal.Orange, (cw + 40) / 2, (ch + 40) / 2, cw, ch, ch / 2);
-            Circle(chipFace, "LeafRing", Color.white, 32, ch / 2, 48);
-            Img(chipFace, "Leaf", Art("leaf_gold"), 32, ch / 2, 34, 34);
-            s.deedsChipText = AutoFit(Txt(chipFace, "Ждёт отметки: 1", FontXB, 26, Color.white, 66 + (cw - 80) / 2, ch / 2 - 1, cw - 86, ch), 18);
+            Circle(chipFace, "LeafRing", Color.white, 27, ch / 2, 40);
+            Img(chipFace, "Leaf", Art("leaf_gold"), 27, ch / 2, 28, 28);
+            s.deedsChipText = AutoFit(Txt(chipFace, "Ждёт отметки: 1", FontXB, 22, Color.white, 56 + (cw - 66) / 2, ch / 2 - 1, cw - 72, ch), 16);
             s.deedsChip = chip.Go;
+
+            // ── «Игры»: the bundled games (plan §2.3). Art: Tools/games/card.js. ──
+            Section(c, "Games", PicksH, out var gamesTitle, out var gamesRow);
+            Label(gamesTitle, "home_games");
+            s.games = new[]
+            {
+                View(Card(gamesRow, "GameAnimals", 300, PicksH, Pal.Hex("A6DB8C"), "card_game_animals", "Животные Корана")),
+                View(Card(gamesRow, "GameLetters", 300, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба")),
+                View(Card(gamesRow, "GameDastarkhan", 300, PicksH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Дастархан")),
+                View(Card(gamesRow, "GameTahara", 300, PicksH, Pal.Hex("8FD3F0"), "card_game_tahara", "Чистота")),
+                View(Card(gamesRow, "GameAswat", 300, PicksH, Pal.Hex("B5E08F"), "card_game_aswat", "Звуки животных")),
+            };
 
             // ── «Моя семья»: the family as their avatars, on the sea ──
             var family = Section(c, "Family", FamilyH, out var familyTitle, out var familyRow);
             Label(familyTitle, "home_family");
-            var edit = Rect(family.box, "Edit", new Color(1, 1, 1, 0.85f), Bleed + RowPad + 520, TitleH / 2 + 2, 230, 58, 29, A.TL);
+            var edit = Rect(family.box, "Edit", new Color(1, 1, 1, 0.85f), Bleed + RowPad + 400, TitleH / 2 + 2, 200, 50, 25, A.TL);
             edit.Go.GetComponent<Image>().raycastTarget = true;
             s.familyEdit = edit.Go.AddComponent<Button>();
-            Img(edit, "Icon", Art("topic_family"), 36, 29, 40, 40);
-            Label(AutoFit(Txt(edit, "", FontB, 26, Pal.Sub, 130, 28, 150, 50), 18), "home_family_edit");
+            Img(edit, "Icon", Art("topic_family"), 31, 25, 34, 34);
+            Label(AutoFit(Txt(edit, "", FontB, 22, Pal.Sub, 112, 24, 130, 44), 16), "home_family_edit");
             s.childCard = Person(familyRow, "Child", Pal.Peach, AvatarPerson.Child, null, "Адиль");
             s.momCard = Person(familyRow, "Mom", Pal.RoseSoft, AvatarPerson.Mom, null, "Мама");
             s.dadCard = Person(familyRow, "Dad", Pal.Hex("D8ECFF"), AvatarPerson.Child, Art("char_dad"), "Папа");
@@ -240,14 +246,14 @@ namespace FairyTales.Lessons.EditorTools
             topicTitle.text = "Хорошие манеры";
             var sec = topic.box.Go.AddComponent<LessonHomeSection>();
             sec.title = topicTitle;
-            var icon = Circle(topic.box, "IconRing", Color.white, Bleed + RowPad + 34, TitleH / 2 + 2, 70, A.TL);
+            var icon = Circle(topic.box, "IconRing", Color.white, Bleed + RowPad + 28, TitleH / 2 + 2, 56, A.TL);
             OutlineRound(icon);
-            sec.icon = Img(icon, "Icon", Art("topic_food"), 35, 35, 58, 58).Go.GetComponent<Image>();
-            topicTitle.rectTransform.anchoredPosition += new Vector2(86, 0);
-            topic.box.Rt.Find("TitleShadow").GetComponent<RectTransform>().anchoredPosition += new Vector2(86, 0);
+            sec.icon = Img(icon, "Icon", Art("topic_food"), 28, 28, 46, 46).Go.GetComponent<Image>();
+            topicTitle.rectTransform.anchoredPosition += new Vector2(70, 0);
+            topic.box.Rt.Find("TitleShadow").GetComponent<RectTransform>().anchoredPosition += new Vector2(70, 0);
             sec.scroll = topic.scroll;
             sec.row = topicRow.Rt;
-            var lessonTile = Tile(topicRow, "LessonTemplate", 0, 0, 400, TopicH, Pal.Rose, Art("cover_bismillah"), true, A.C, 52, "Бисмиллях", 30, allBadges: true);
+            var lessonTile = Card(topicRow, "LessonTemplate", 310, TopicH, Pal.Rose, "cover_bismillah", "Бисмиллях");
             lessonTile.Holder.Go.AddComponent<CanvasGroup>();
             sec.tileTemplate = View(lessonTile);
             s.topicTemplate = sec;
@@ -362,18 +368,18 @@ namespace FairyTales.Lessons.EditorTools
         /// <see cref="TileM"/> margin for the corner badges, which the spacing takes back.
         /// </summary>
         private static (Box box, ScrollRect scroll) Section(Box content, string name, float cardH, out TMP_Text title, out Box row,
-            float below = 75)
+            float below = 55)
         {
             float rowH = cardH + below, h = TitleH + rowH;
             var sec = Node(content, name, content.W / 2, h / 2, content.W, h, A.T);
-            var shadow = Txt(sec, "", FontXB, 50, Pal.Ink, Bleed + RowPad + 600 + 4, TitleH / 2 + 2 + 5, 1200, 74, TA.Left, A.TL);
+            var shadow = Txt(sec, "", FontXB, 40, Pal.Ink, Bleed + RowPad + 600 + 3, TitleH / 2 + 2 + 4, 1200, 60, TA.Left, A.TL);
             shadow.enableWordWrapping = false;
             shadow.gameObject.name = "TitleShadow";
-            title = AutoFit(Txt(sec, "", FontXB, 50, Color.white, Bleed + RowPad + 600, TitleH / 2 + 2, 1200, 74, TA.Left, A.TL), 30);
+            title = AutoFit(Txt(sec, "", FontXB, 40, Color.white, Bleed + RowPad + 600, TitleH / 2 + 2, 1200, 60, TA.Left, A.TL), 26);
             title.fontSharedMaterial = TitleMaterial();
             shadow.fontSharedMaterial = title.fontSharedMaterial;
             shadow.gameObject.AddComponent<TextDropShadow>().source = title;
-            Sparkle(sec, Bleed + RowPad - 10, 16, 30, A.TL, Color.white);
+            Sparkle(sec, Bleed + RowPad - 10, 14, 24, A.TL, Color.white);
 
             var rowView = Node(sec, "Row", content.W / 2, TitleH + rowH / 2, content.W, rowH, A.T);
             AddImage(rowView, null, new Color(1, 1, 1, 0)).raycastTarget = true;
@@ -390,8 +396,8 @@ namespace FairyTales.Lessons.EditorTools
             cards.sizeDelta = new Vector2(content.W, 0);
             var hl = cards.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.spacing = Gap - 2 * TileM;
-            // Cards hang from the top of the row (25 px under the title); extra room stays below.
-            hl.padding = new RectOffset((int)(Bleed + RowPad - TileM), (int)(Bleed + RowPad - TileM), (int)(25 - TileM), 0);
+            // Cards hang from the top of the row (18 px under the title); extra room stays below.
+            hl.padding = new RectOffset((int)(Bleed + RowPad - TileM), (int)(Bleed + RowPad - TileM), (int)(18 - TileM), 0);
             hl.childAlignment = TextAnchor.UpperLeft;
             hl.childControlWidth = hl.childControlHeight = false;
             hl.childForceExpandWidth = hl.childForceExpandHeight = false;
@@ -408,8 +414,8 @@ namespace FairyTales.Lessons.EditorTools
         /// </summary>
         private static LessonTileView Hero(Box row, float w, float h)
         {
-            var t = Tile(row, "LessonOfDay", 0, 0, w, h, Pal.Hex("7CC4F4"), Art("cover_bismillah"), false, A.C, 52,
-                "Бисмиллях", 32, play: true, allBadges: true);
+            var t = Tile(row, "LessonOfDay", 0, 0, w, h, Pal.Hex("7CC4F4"), Art("cover_bismillah"), false, A.C, CardR,
+                "Бисмиллях", CardLabel + 2, play: true, allBadges: true, badge: CardBadge);
             Object.DestroyImmediate(t.Picture.gameObject);
             var face = t.Face;
             foreach (var n in new[] { "Paper", "Glow" })
@@ -422,7 +428,7 @@ namespace FairyTales.Lessons.EditorTools
             AddImage(rimGrad, Shapes.Gradient("hero_rim", Pal.Hex("FF7AA8"), Pal.Hex("FFB547")), Color.white);
             rimGrad.Rt.SetAsFirstSibling();
             const float rimW = 12f;
-            var scene = Cover(face, "Scene", Art("hero_bg"), w / 2, h / 2, w - 2 * rimW, h - 2 * rimW, 52 - rimW);
+            var scene = Cover(face, "Scene", Art("hero_bg"), w / 2, h / 2, w - 2 * rimW, h - 2 * rimW, CardR - rimW);
             scene.Rt.SetSiblingIndex(1);
             int under = t.LabelPill.GetSiblingIndex();
             var rim = Rect(face, "CoverRim", Color.white, w * 0.66f, h * 0.45f, w * 0.56f + 18, h * 0.72f + 18, 34);
@@ -433,29 +439,34 @@ namespace FairyTales.Lessons.EditorTools
             t.Fit = t.Picture.GetComponent<AspectRatioFitter>();
             // The child stands at the left, feet cut by the card's edge like a sticker peeking in.
             var child = AvatarScreenBuilder.Avatar(face, "Child", AvatarPerson.Child, w * 0.19f, h * 0.6f, w * 0.38f, h * 1.1f);
-            var hi = Img(face, "Hi", Art("hi_lines"), w * 0.3f, h * 0.2f, 70, 70);
+            var hi = Img(face, "Hi", Art("hi_lines"), w * 0.3f, h * 0.2f, 56, 56);
             foreach (var b in new[] { rim.Rt, frame.Rt, child.transform, hi.Rt }) b.SetSiblingIndex(under++);
             // The title sits under the cover, clear of the child and of ▶.
             t.LabelPill.anchoredPosition += new Vector2(w * 0.31f, 0);
-            Sparkle(face, w * 0.4f, h * 0.12f, 30, A.C, Color.white);
-            Sparkle(face, w * 0.96f, h * 0.1f, 24, A.C, Pal.Hex("FFE08A"));
-            Sparkle(face, w * 0.36f, h * 0.82f, 20, A.C, Color.white);
+            Sparkle(face, w * 0.4f, h * 0.12f, 24, A.C, Color.white);
+            Sparkle(face, w * 0.96f, h * 0.1f, 20, A.C, Pal.Hex("FFE08A"));
+            Sparkle(face, w * 0.36f, h * 0.82f, 16, A.C, Color.white);
 
-            var badge = Img(t.Holder, "DayBadge", Art("badge_burst"), TileM + 120, TileM + 10, 250, 250 * 0.7f, A.C, null, false);
+            var badge = Img(t.Holder, "DayBadge", Art("badge_burst"), TileM + 96, TileM + 8, 200, 200 * 0.7f, A.C, null, false);
             badge.Rt.localRotation = Quaternion.Euler(0, 0, 7);
-            Label(AutoFit(Txt(badge, "", FontXB, 32, Color.white, 125, 80, 190, 60), 20), "home_lesson_day");
+            Label(AutoFit(Txt(badge, "", FontXB, 26, Color.white, 100, 64, 152, 50), 16), "home_lesson_day");
             var view = View(t);
             view.maxLabelWidth = w * 0.42f; // ends before ▶
             view.minLabelScale = 0.55f;
             return view;
         }
 
+        /// <summary>A compact cover card for the home rows: picture, label, corner badges.</summary>
+        private static TileParts Card(Box row, string name, float w, float h, Color fill, string art, string label) =>
+            Tile(row, name, 0, 0, w, h, fill, Art(art), true, A.C, CardR, label, CardLabel, allBadges: true, badge: CardBadge);
+
         /// <summary>A family member as their avatar on a card (or a drawn stand-in for someone not in the app yet).</summary>
         private static LessonTileView Person(Box row, string name, Color fill, AvatarPerson person, Sprite drawn, string label)
         {
-            var t = Tile(row, name, 0, 0, 250, FamilyH, fill, drawn ?? Art("char_girl"), false, A.C, 46, label, 28, allBadges: true);
+            const float pw = 200;
+            var t = Tile(row, name, 0, 0, pw, FamilyH, fill, drawn ?? Art("char_girl"), false, A.C, CardR - 4, label, CardLabel, allBadges: true, badge: CardBadge);
             // A scatter of sparkles on the card, like the patterned backs in Speech Blubs.
-            var pattern = Img(t.Face, "Pattern", Art("pattern_sparkles"), 125, FamilyH / 2, 250, FamilyH, A.C, new Color(1, 1, 1, 0.55f), false);
+            var pattern = Img(t.Face, "Pattern", Art("pattern_sparkles"), pw / 2, FamilyH / 2, pw, FamilyH, A.C, new Color(1, 1, 1, 0.55f), false);
             pattern.Go.GetComponent<Image>().type = Image.Type.Tiled;
             var glow = t.Face.Rt.Find("Glow");
             pattern.Rt.SetSiblingIndex(glow != null ? glow.GetSiblingIndex() + 1 : 1);
@@ -463,13 +474,13 @@ namespace FairyTales.Lessons.EditorTools
             if (drawn == null)
             {
                 Object.DestroyImmediate(t.Picture.gameObject);
-                var av = AvatarScreenBuilder.Avatar(t.Face, "Avatar", person, 125, FamilyH * 0.47f, 210, FamilyH * 0.86f);
+                var av = AvatarScreenBuilder.Avatar(t.Face, "Avatar", person, pw / 2, FamilyH * 0.47f, pw - 34, FamilyH * 0.86f);
                 av.transform.SetSiblingIndex(under - 1);
             }
             else
             {
                 var pic = t.Picture.rectTransform;
-                pic.sizeDelta = new Vector2(210, FamilyH * 0.86f);
+                pic.sizeDelta = new Vector2(pw - 34, FamilyH * 0.86f);
                 pic.anchoredPosition = new Vector2(0, FamilyH * 0.03f);
                 t.Picture.preserveAspect = true;
             }

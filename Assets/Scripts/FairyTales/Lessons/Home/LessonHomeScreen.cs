@@ -601,7 +601,7 @@ namespace FairyTales.Lessons
 
         private IEnumerable<Transform> PopCards()
         {
-            foreach (var row in new[] { day.transform.parent, childCard.transform.parent })
+            foreach (var row in new[] { day.transform.parent, games.Length > 0 ? games[0].transform.parent : null, childCard.transform.parent })
             {
                 if (row == null) continue;
                 for (int i = 0; i < row.childCount; i++)

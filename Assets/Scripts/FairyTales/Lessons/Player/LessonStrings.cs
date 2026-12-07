@@ -126,6 +126,7 @@ namespace FairyTales.Lessons
             ["home_picks_you"] = ("Это для тебя!", "Бұл саған!", "Top picks for you"),
             ["home_trace"] = ("Обведи", "Сызып шық", "Trace"),
             ["home_family"] = ("Моя семья", "Менің отбасым", "My family"),
+            ["home_games"] = ("Игры", "Ойындар", "Games"),
             ["home_family_edit"] = ("Изменить", "Өзгерту", "Edit"),
             ["home_me"] = ("Я", "Мен", "Me"),
             ["home_mom"] = ("Мама", "Анам", "Mum"),

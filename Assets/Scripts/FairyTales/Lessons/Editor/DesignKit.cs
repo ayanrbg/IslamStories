@@ -712,7 +712,7 @@ namespace FairyTales.Lessons.EditorTools
         public static TileParts Tile(Box p, string name, float cx, float cy, float w, float h, Color fill, Sprite pic,
             bool cover, A a = A.C, float r = 52, string label = null, float labelSize = 32,
             bool locked = false, bool play = false, float picScale = 0.74f, Color? rim = null,
-            bool done = false, bool allBadges = false)
+            bool done = false, bool allBadges = false, float badge = 1f)
         {
             const float m = 80f;
             var holder = Node(p, name, cx, cy, w + 2 * m, h + 2 * m, a);
@@ -760,11 +760,11 @@ namespace FairyTales.Lessons.EditorTools
                 t.LabelPill = pill.Rt;
             }
             if (locked || allBadges)
-                t.Lock = CornerBadge(holder, "Lock", x + w / 2 - 26, y + h / 2 - 22, 96, Color.white, Shapes.Lock, Pal.MintDark, A.C, 0.52f).Go;
+                t.Lock = CornerBadge(holder, "Lock", x + w / 2 - 26 * badge, y + h / 2 - 22 * badge, 96 * badge, Color.white, Shapes.Lock, Pal.MintDark, A.C, 0.52f).Go;
             if (play || allBadges)
-                t.Play = CornerBadge(holder, "Play", x + w / 2 - 34, y + h / 2 - 30, 130, Pal.Rose, Shapes.Triangle, Color.white, A.C, 0.46f).Go;
+                t.Play = CornerBadge(holder, "Play", x + w / 2 - 34 * badge, y + h / 2 - 30 * badge, 130 * badge, Pal.Rose, Shapes.Triangle, Color.white, A.C, 0.46f).Go;
             if (done || allBadges)
-                t.Done = CornerBadge(holder, "Done", x + w / 2 - 26, y + h / 2 - 22, 96, Pal.Green, Shapes.Check, Color.white, A.C, 0.56f).Go;
+                t.Done = CornerBadge(holder, "Done", x + w / 2 - 26 * badge, y + h / 2 - 22 * badge, 96 * badge, Pal.Green, Shapes.Check, Color.white, A.C, 0.56f).Go;
             if (allBadges)
             {
                 t.Lock.SetActive(locked);
