@@ -34,7 +34,7 @@ namespace FairyTales.Lessons.Play
         public event Action Completed;
 
         private RectTransform _view, _back, _main, _front, _overlay, _hand, _guide;
-        private Image _backdrop, _handImg, _guideFill, _ripple;
+        private Image _backdrop, _handImg, _guideFill, _ripple, _dip;
         private readonly Dictionary<string, FxLayer> _fx = new();
         private FxLayer _under;
         private readonly Dictionary<string, PropView> _props = new();
@@ -159,6 +159,12 @@ namespace FairyTales.Lessons.Play
             _guideFill.rectTransform.pivot = new Vector2(0f, 0.5f);
             _guideFill.color = new Color(1f, 1f, 1f, 0.95f);
             _guide.gameObject.SetActive(false);
+
+            _dip = NewImage("Dip", _view, stretch: true);
+            _dip.raycastTarget = false;
+            var wallColor = _backdrop.color;
+            _dip.color = new Color(wallColor.r, wallColor.g, wallColor.b, 0f);
+            _dip.gameObject.SetActive(false);
 
             _overlay = NewRect("Overlay", _view, stretch: true);
             var pad = new GameObject("Pad", typeof(RectTransform), typeof(CanvasRenderer), typeof(PlayPad)).GetComponent<PlayPad>();
@@ -374,6 +380,21 @@ namespace FairyTales.Lessons.Play
         {
             if (id == null || !Level.shots.TryGetValue(id, out var s)) yield break;
             _shot = id;
+            if (s.cut == "fade")
+            {
+                // A quick dip to the wall colour and back: a new angle, no camera travel.
+                Sfx.Play("whoosh", 0.5f);
+                _dip.gameObject.SetActive(true);
+                _dip.transform.SetSiblingIndex(_overlay.GetSiblingIndex());
+                yield return DipTo(1f, 0.2f);
+                _cam = new Vector2(s.x, s.y);
+                _camH = s.h;
+                _camW = s.minW;
+                yield return null;
+                yield return DipTo(0f, 0.3f);
+                _dip.gameObject.SetActive(false);
+                yield break;
+            }
             Vector2 c0 = _cam;
             float h0 = _camH, w0 = _camW;
             var c1 = new Vector2(s.x, s.y);
@@ -394,6 +415,19 @@ namespace FairyTales.Lessons.Play
             _camH = s.h;
             _camW = s.minW;
             Punch(0.012f);
+        }
+
+        private IEnumerator DipTo(float alpha, float time)
+        {
+            float a0 = _dip.color.a, t = 0f;
+            while (t < time)
+            {
+                t += Time.deltaTime;
+                var c = _dip.color;
+                c.a = Mathf.Lerp(a0, alpha, Mathf.SmoothStep(0f, 1f, t / time));
+                _dip.color = c;
+                yield return null;
+            }
         }
 
         /// <summary>A little zoom bump that rings out (a landing, a success).</summary>

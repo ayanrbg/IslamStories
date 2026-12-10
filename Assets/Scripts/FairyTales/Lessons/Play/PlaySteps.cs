@@ -299,7 +299,8 @@ namespace FairyTales.Lessons.Play
             {
                 _milestone = m;
                 // Progress shows in the thing itself: kneaded dough spreads and settles lower.
-                if (Target.Soft != null) Target.Morph(new Vector2(1f + 0.06f * m, 1f - 0.06f * m));
+                // Grows a little, evenly: never squashed (a squashed picture looks stretched).
+                if (Target.Soft != null) Target.Morph(Vector2.one * (1f + 0.03f * m));
                 Target.Kick(0.12f, Random.Range(-4f, 4f));
                 S.Fx("sparkle", Target.Center, 5);
                 S.Sfx.Play("pop", 0.6f, 0.04f, 0.04f, 1f + m * 0.12f);

@@ -57,6 +57,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
                         foreach (var s in p.states.Values)
                             if (!Loads(lvl, s)) Bad($"prop {p.id}: no picture {s} for a state");
                     if (p.w <= 0f) Bad($"prop {p.id}: width {p.w}");
+                    if (Mathf.Abs(p.flat - 1f) > 0.001f) Bad($"prop {p.id}: squashed ×{p.flat} — draw the picture at that angle instead");
                 }
 
                 bool Shot(string id) => id == null || (lvl.shots != null && lvl.shots.ContainsKey(id));

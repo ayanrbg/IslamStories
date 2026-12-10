@@ -315,7 +315,7 @@ namespace FairyTales.Lessons.Play
         public override void Dispose()
         {
             if (_next != null) DOTween.Kill(_next);
-            foreach (var (m, _, _) in _dots) if (m != null) DOTween.Kill(m);
+            foreach (var (m, _, _) in _dots) if (m != null) { DOTween.Kill(m); m.gameObject.SetActive(false); }
             if (_guideTex != null) Object.Destroy(_guideTex);
             if (_inkTex != null) Object.Destroy(_inkTex);
         }

@@ -1,12 +1,13 @@
 {
   "id": "lab_tools",
   "art": [
+    "Play/art",
     "Games/dastarkhan/art",
     "Games/tahara/art"
   ],
   "backdrop": "#E6F1F6",
   "startShot": "cut",
-  "endShot": "wide",
+  "endShot": "letter",
   "shots": {
     "cut": {
       "x": 0,
@@ -18,7 +19,8 @@
       "x": 2400,
       "y": -120,
       "h": 1050,
-      "minW": 1500
+      "minW": 1500,
+      "cut": "fade"
     },
     "soap": {
       "x": 4600,
@@ -59,20 +61,19 @@
       "shadow": false
     },
     {
-      "id": "board",
-      "sprite": "board",
+      "id": "table_top_view",
+      "sprite": "table_overhead",
       "x": 0,
-      "y": -500,
-      "w": 860,
-      "flat": 0.55
+      "y": -880,
+      "w": 2400,
+      "shadow": false
     },
     {
       "id": "sheet",
       "sprite": "dough_sheet",
       "x": 0,
-      "y": -450,
-      "w": 620,
-      "flat": 0.5
+      "y": -430,
+      "w": 640
     },
     {
       "id": "basin",

@@ -39,6 +39,9 @@ namespace FairyTales.Lessons.Play
         public float h = 1600f;
         /// <summary>World units that must stay visible across (narrow screens zoom out to keep them).</summary>
         public float minW;
+        /// <summary>How the camera gets here: move (a dolly, default) | fade (a quick dip, for a new angle: from
+        /// the side view to an overhead close-up, where a camera move would show the seam between the two).</summary>
+        public string cut;
     }
 
     public class PlayPropData
@@ -49,7 +52,8 @@ namespace FairyTales.Lessons.Play
         public float x, y;
         /// <summary>Width in world units; the height follows the picture.</summary>
         public float w = 300f;
-        /// <summary>Height ÷ width override, e.g. a plate seen from the side is flatter than its picture.</summary>
+        /// <summary>Never anything but 1: squashing a picture makes it look stretched (user, 2026-12-10) — a plate
+        /// on a table is drawn at that angle, not squashed. Kept only so PlayLevelTests can refuse it.</summary>
         public float flat = 1f;
         /// <summary>back (moves slower: parallax) | main | front (moves faster, over everything).</summary>
         public string layer = "main";

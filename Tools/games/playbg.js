@@ -37,5 +37,22 @@ async function fadeEdges(img, file, fade = 0.12) {
   await fadeEdges(wall(), 'kitchen_wall.png');
   await fadeEdges(wall().blur(9).modulate({ brightness: 1.04, saturation: 0.82 }), 'kitchen_wall_soft.png');
   await fadeEdges(sharp(SRC).extract({ left: 120, top: 845, width: 1860, height: 307 }), 'kitchen_table.png', 0.08);
-  console.log('wrote kitchen_wall, kitchen_wall_soft, kitchen_table (png, soft side edges)');
+  // The table's front face alone (below its top surface), to put in front of a thing standing at the edge.
+  await fadeEdges(sharp(SRC).extract({ left: 120, top: 845 + 126, width: 1860, height: 307 - 126 }), 'kitchen_table_front.png', 0.08);
+  // The table seen from above, for overhead close-ups (the board, the dough): planks cut from the table's
+  // top surface, stacked, every other one mirrored, a soft seam between them.
+  // Only the middle of the surface: its sides narrow in perspective. Two copies side by side (mirrored) make it wide.
+  const PW = 1020, plank = await sharp(SRC).extract({ left: 520, top: 852, width: PW, height: 112 }).raw().toBuffer();
+  const W = PW * 2, H = 112, N = 9, out = Buffer.alloc(W * H * N * 3);
+  for (let k = 0; k < N; k++)
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let sx = x < PW ? x : 2 * PW - 1 - x;
+        if (k % 2) sx = PW - 1 - sx;
+        const si = (y * PW + sx) * 3, di = ((k * H + y) * W + x) * 3;
+        const e = Math.min(y, H - 1 - y), shade = e < 3 ? 0.8 + e * 0.05 : 1;
+        for (let c = 0; c < 3; c++) out[di + c] = Math.round(plank[si + c] * shade);
+      }
+  await sharp(out, { raw: { width: W, height: H * N, channels: 3 } }).png().toFile(path.join(OUT, 'table_overhead.png'));
+  console.log('wrote kitchen_wall, kitchen_wall_soft, kitchen_table, kitchen_table_front, table_overhead');
 })();
