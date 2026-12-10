@@ -3,8 +3,8 @@ using UnityEditor;
 namespace FairyTales.Lessons.EditorTools
 {
     /// <summary>
-    /// Import settings of the bundled games' art (Assets/Resources/Games/&lt;id&gt;/art/): single
-    /// sprites, no mipmaps, compressed. A decoded PNG would take ~10× the memory of a compressed
+    /// Import settings of the bundled games' art (Assets/Resources/Games/&lt;id&gt;/art/, Resources/Play/art/): single
+    /// sprites, mipmapped (zoomed by the camera), compressed. A decoded PNG would take ~10× the memory of a compressed
     /// texture, and a find scene holds a dozen stickers (plan stage 2, «хранение арта»).
     /// Also the tiled stripes of the video placeholder plate.
     /// </summary>
@@ -50,12 +50,18 @@ namespace FairyTales.Lessons.EditorTools
                 importer.SetTextureSettings(s);
                 return;
             }
-            // Game art and the cards of the games to come (Tools/games/soon.js).
-            if (!(path.Contains("/Resources/Games/") || path.Contains("/Resources/Coming/"))
+            // Game art, the simple games' art and the cards of the games to come (Tools/games/soon.js).
+            if (!(path.Contains("/Resources/Games/") || path.Contains("/Resources/Coming/") || path.Contains("/Resources/Play/"))
                 || !path.Contains("/art/")) return;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.mipmapEnabled = false;
+            // Mipmaps: the camera of the simple games shows the same picture small in a wide shot and big in
+            // a close-up; shrunk without mipmaps its outline breaks into stair-steps («pixels», 2026-12-10).
+            // Trilinear + a little anisotropy keep the crayon line smooth at any zoom. +33 % memory — worth it.
+            importer.mipmapEnabled = true;
+            importer.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+            importer.filterMode = UnityEngine.FilterMode.Trilinear;
+            importer.anisoLevel = 4;
             importer.alphaIsTransparency = true;
             importer.maxTextureSize = 2048;
             importer.textureCompression = TextureImporterCompression.Compressed;

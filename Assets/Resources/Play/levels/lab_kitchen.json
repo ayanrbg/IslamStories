@@ -1,10 +1,11 @@
 {
   "id": "lab_kitchen",
   "art": [
+    "Play/art",
     "Games/dastarkhan/art",
     "Games/tahara/art"
   ],
-  "backdrop": "#F7E8D6",
+  "backdrop": "#F6DCC8",
   "startShot": "wide",
   "endShot": "serve_wide",
   "shots": {
@@ -24,13 +25,13 @@
       "x": 5450,
       "y": -200,
       "h": 1000,
-      "minW": 1500
+      "minW": 1750
     },
     "serve": {
       "x": 8400,
       "y": -210,
       "h": 880,
-      "minW": 1350
+      "minW": 1550
     },
     "serve_wide": {
       "x": 8400,
@@ -41,30 +42,107 @@
   },
   "props": [
     {
-      "id": "table_front",
-      "color": "#E2B888",
-      "x": 4000,
-      "y": -1700,
-      "w": 16000,
-      "h": 1140,
+      "id": "wall_wide",
+      "sprite": "kitchen_wall",
+      "x": -102,
+      "y": -460,
+      "w": 3500,
+      "layer": "back",
       "shadow": false
     },
     {
-      "id": "table_top",
-      "color": "#F2D5AC",
-      "x": 4000,
-      "y": -560,
-      "w": 16000,
-      "h": 330,
+      "id": "wall_board",
+      "sprite": "kitchen_wall_soft",
+      "x": 2380,
+      "y": -460,
+      "w": 2400,
+      "layer": "back",
       "shadow": false
     },
     {
-      "id": "table_edge",
-      "color": "#EAC597",
-      "x": 4000,
-      "y": -572,
-      "w": 16000,
-      "h": 18,
+      "id": "wall_kazan",
+      "sprite": "kitchen_wall_soft",
+      "x": 4633,
+      "y": -460,
+      "w": 2600,
+      "layer": "back",
+      "shadow": false
+    },
+    {
+      "id": "wall_serve",
+      "sprite": "kitchen_wall_soft",
+      "x": 7140,
+      "y": -460,
+      "w": 2700,
+      "layer": "back",
+      "shadow": false
+    },
+    {
+      "id": "tablefront_0",
+      "color": "#BC8459",
+      "x": -120,
+      "y": -1500,
+      "w": 3600,
+      "h": 690,
+      "shadow": false
+    },
+    {
+      "id": "tablefront_1",
+      "color": "#BC8459",
+      "x": 2800,
+      "y": -1500,
+      "w": 3600,
+      "h": 690,
+      "shadow": false
+    },
+    {
+      "id": "tablefront_2",
+      "color": "#BC8459",
+      "x": 5450,
+      "y": -1500,
+      "w": 3600,
+      "h": 690,
+      "shadow": false
+    },
+    {
+      "id": "tablefront_3",
+      "color": "#BC8459",
+      "x": 8400,
+      "y": -1500,
+      "w": 3600,
+      "h": 690,
+      "shadow": false
+    },
+    {
+      "id": "table_0",
+      "sprite": "kitchen_table",
+      "x": -120,
+      "y": -826,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "table_1",
+      "sprite": "kitchen_table",
+      "x": 2800,
+      "y": -826,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "table_2",
+      "sprite": "kitchen_table",
+      "x": 5450,
+      "y": -826,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "table_3",
+      "sprite": "kitchen_table",
+      "x": 8400,
+      "y": -826,
+      "w": 3600,
       "shadow": false
     },
     {

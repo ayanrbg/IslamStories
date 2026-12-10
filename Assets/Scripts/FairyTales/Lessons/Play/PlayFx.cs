@@ -165,6 +165,7 @@ namespace FairyTales.Lessons.Play
         {
             int w = 64, h = 64;
             if (kind == "shadow") { w = 128; h = 48; }
+            if (kind == "light") return Light();
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
@@ -182,6 +183,35 @@ namespace FairyTales.Lessons.Play
                 px[y * w + x] = kind == "shadow" ? new Color32(60, 40, 30, b) : new Color32(255, 255, 255, b);
             }
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "fx_" + kind };
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        /// <summary>
+        /// The light over a scene: a warm glow from the upper left (where windows are) and gently darker
+        /// corners, so a flat background gets depth and the eye goes to the middle.
+        /// </summary>
+        private static Texture2D Light()
+        {
+            const int w = 256, h = 144;
+            var px = new Color32[w * h];
+            var warm = new Color(1f, 0.97f, 0.86f);
+            var dark = new Color(0.36f, 0.24f, 0.16f);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
+                float dx = (u - 0.5f) * 1.6f, dy = v - 0.5f;
+                float vig = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.42f, 1.0f, Mathf.Sqrt(dx * dx + dy * dy) * 1.25f)) * 0.2f;
+                float gx = (u - 0.18f) * 1.6f, gy = v - 0.9f;
+                float g = Mathf.Clamp01(1f - Mathf.Sqrt(gx * gx + gy * gy) / 0.75f);
+                float glow = g * g * 0.16f;
+                float a = vig + glow * (1f - vig);
+                var c = a > 0.0001f ? (dark * vig + warm * glow * (1f - vig)) / a : Color.clear;
+                px[y * w + x] = new Color(c.r, c.g, c.b, a);
+            }
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "fx_light" };
             t.SetPixels32(px);
             t.Apply(false, true);
             return t;

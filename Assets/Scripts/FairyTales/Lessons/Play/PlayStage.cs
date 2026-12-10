@@ -106,6 +106,14 @@ namespace FairyTales.Lessons.Play
             _main = NewLayer("Main");
             _front = NewLayer("Front");
 
+            if (Level.light)
+            {
+                var tex = FxTextures.Get("light");
+                var lightImg = NewImage("Light", _view, stretch: true);
+                lightImg.sprite = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                lightImg.raycastTarget = false;
+            }
+
             var shadowTex = FxTextures.Get("shadow");
             _shadowSprite = UnityEngine.Sprite.Create(shadowTex, new Rect(0, 0, shadowTex.width, shadowTex.height), new Vector2(0.5f, 0.5f));
 

@@ -22,6 +22,8 @@ namespace FairyTales.Lessons.Play
         public string backdrop = "#F3E4D2";
         /// <summary>Optional picture over the backdrop colour, scaled to cover the screen (a soft wall).</summary>
         public string backdropSprite;
+        /// <summary>A soft light over the scene: warm glow from the window side, darker corners (depth, not a flat colour).</summary>
+        public bool light = true;
         public string startShot;
         public Dictionary<string, PlayShot> shots = new();
         public List<PlayPropData> props = new();

@@ -67,7 +67,7 @@ namespace FairyTales.Lessons.EditorTools
         }
 
         /// <summary>Opens the lab and enters Play Mode with the recorder on.</summary>
-        public static string Record(string dir, int w = 1280, int h = 590, int fps = 30, float maxSeconds = 120f, string level = null)
+        public static string Record(string dir, int w = 1920, int h = 886, int fps = 30, float maxSeconds = 120f, string level = null)
         {
             if (EditorApplication.isPlaying) return "already playing";
             var r = Open();
@@ -107,6 +107,53 @@ namespace FairyTales.Lessons.EditorTools
             if (SceneManager.GetActiveScene().path == MainScene) return "already in " + MainScene;
             EditorSceneManager.OpenScene(MainScene, OpenSceneMode.Single);
             return "opened " + MainScene;
+        }
+
+        /// <summary>
+        /// How big each picture of a level gets on the biggest screens (long iPhone 2532×1170, iPad 2048×1536) in
+        /// any shot that shows it, against the picture's own pixels. A picture shown bigger than it is drawn goes
+        /// soft and pixelated — the list says how big to draw each one (the art spec for Higgsfield). Squashed
+        /// pictures (flat ≠ 1) are flagged too: they must be drawn at the right angle, not squashed.
+        /// </summary>
+        public static string ArtBudget(string level = "Play/levels/lab_kitchen")
+        {
+            var json = Resources.Load<TextAsset>(level);
+            if (json == null) return "no level " + level;
+            var lvl = Newtonsoft.Json.JsonConvert.DeserializeObject<PlayLevel>(json.text);
+            var screens = new[] { (name: "phone", w: 2532f, h: 1170f), (name: "iPad", w: 2048f, h: 1536f) };
+            var sb = new System.Text.StringBuilder();
+            foreach (var p in lvl.props)
+            {
+                if (string.IsNullOrEmpty(p.sprite)) continue;
+                Sprite sprite = null;
+                foreach (var folder in lvl.art) if ((sprite = Resources.Load<Sprite>(folder + "/" + p.sprite)) != null) break;
+                if (sprite == null) sprite = Resources.Load<Sprite>(p.sprite);
+                if (sprite == null) { sb.AppendLine($"{p.id}: no picture {p.sprite}"); continue; }
+                float need = 0f;
+                string where = "";
+                foreach (var (name, sw, sh) in screens)
+                {
+                    float viewW = 1080f * sw / sh; // canvas units (height matched to 1080)
+                    foreach (var kv in lvl.shots)
+                    {
+                        var shot = kv.Value;
+                        float z = 1080f / shot.h;
+                        if (shot.minW > 0f) z = Mathf.Min(z, viewW / shot.minW);
+                        float depth = p.layer == "back" ? 0.85f : p.layer == "front" ? 1.12f : 1f;
+                        float halfW = viewW / z / 2f;
+                        // Seen in this shot when any part of it is inside the view.
+                        if (Mathf.Abs(p.x - shot.x * depth) > halfW + p.w / 2f) continue;
+                        float px = p.w * z * sh / 1080f;
+                        if (px > need) { need = px; where = $"{name}, {kv.Key}"; }
+                    }
+                }
+                if (need <= 0f) continue;
+                float have = sprite.rect.width, ratio = need / have;
+                string mark = ratio > 1.15f ? "  ← TOO SMALL" : "";
+                string squash = p.flat != 1f ? $"  ← squashed ×{p.flat}: draw it at the right angle" : "";
+                sb.AppendLine($"{p.id} ({p.sprite}): drawn {have:0} px, shown up to {need:0} px ({where}) ×{ratio:0.00}{mark}{squash}");
+            }
+            return sb.ToString();
         }
 
         private static string Open()
