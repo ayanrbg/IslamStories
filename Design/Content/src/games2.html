@@ -1,0 +1,188 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Nooria — игры MVP</title><style>
+@font-face{font-family:Rounds;src:url('file:///E:/UnityProjects/Fairy%20Tales/IslamStories/Assets/Fonts/TTRoundsNeue-ExtraBold.ttf');font-weight:800}
+@font-face{font-family:Rounds;src:url('file:///E:/UnityProjects/Fairy%20Tales/IslamStories/Assets/Fonts/TTRoundsNeue-Bold.ttf');font-weight:700}
+@font-face{font-family:Body;src:url('file:///E:/UnityProjects/Fairy%20Tales/IslamStories/Assets/Fonts/Gilroy-Medium.ttf');font-weight:400}
+@font-face{font-family:Naskh;src:url('file:///E:/UnityProjects/Fairy%20Tales/IslamStories/Assets/Fonts/NotoNaskhArabic-Bold.ttf')}
+@page{size:A4;margin:13mm 12mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:Body,Naskh,'Segoe UI',sans-serif;font-size:10.6pt;color:#2B2A3A;line-height:1.4}
+h1{font-family:Rounds;font-weight:800;font-size:27pt;margin:0 0 2mm;color:#3A2E7A}
+h2{font-family:Rounds;font-weight:800;font-size:17pt;margin:0 0 2mm;color:#3A2E7A}
+.lead{font-size:11.5pt;color:#555;margin:0 0 5mm}
+.box{background:#F6F3FF;border-radius:4mm;padding:4mm 5mm;margin-bottom:4mm}
+.box.warm{background:#FFF6E5}
+.box b.t{font-family:Rounds;font-weight:700;font-size:12pt;color:#3A2E7A}
+.box ul{margin:1.5mm 0 0;padding-left:5mm}.box li{margin:1.2mm 0}
+.mech{display:flex;flex-wrap:wrap;gap:2mm;margin-top:2mm}
+.list{width:100%;border-collapse:collapse;margin-top:1mm}
+.list td{border-top:1px solid #E5E1F3;padding:1.8mm 1.5mm;vertical-align:top}
+.list td.n{font-family:Rounds;font-weight:800;color:#7A66D6;width:8mm}
+.list td.g{font-family:Rounds;font-weight:700;width:44mm}
+.pb{break-before:page}
+.card{width:calc(100% - 1.2mm);border:1.5px solid #E2DDF2;border-radius:4mm;padding:4mm;margin-bottom:4mm;break-inside:avoid}
+.head{display:flex;gap:4.5mm;align-items:center;margin-bottom:2.5mm}
+.pic{width:40mm;height:30mm;border-radius:3mm;overflow:hidden;flex:none;background:#fff;border:1px solid #EEE;display:flex;align-items:center;justify-content:center}
+.pic img{max-width:100%;max-height:100%;object-fit:contain}
+.pic.emoji{font-size:46pt;background:#F6F3FF;border:none}
+.ttl{flex:1;min-width:0}
+.nm{font-family:Rounds;font-weight:800;font-size:17pt}
+.gid{display:inline-block;background:#3A2E7A;color:#fff;border-radius:2mm;padding:0 2.4mm;margin-right:2.5mm;font-size:13pt}
+.ar{font-family:Naskh;font-size:15pt;color:#6B47C2;direction:rtl;text-align:left;unicode-bidi:plaintext;line-height:1.5}
+.chip{display:inline-block;border-radius:10px;padding:0.4mm 2.6mm;margin:0.6mm 1mm 0.6mm 0;font-size:9pt;font-weight:600}
+.kv{border-collapse:collapse;width:100%}
+.kv td{padding:1mm 0;vertical-align:top}
+.kv td:first-child{width:41mm;padding-right:3mm;color:#888}
+</style></head><body>
+
+<h1>Nooria: игры MVP</h1>
+<p class="lead">Несколько простых игр, сделанных очень качественно. Механика простая — перетащить, потереть, нажать. Красиво за счёт крупных хороших картинок и живого отклика на каждое действие. Ислам — лёгкими штрихами, как часть жизни. Ориентир — простые детские игры вроде Sago Mini, Toca Boca, Bimi Boo.</p>
+
+<div class="box"><b class="t">Общие правила</b><ul>
+<li><b>Крупно, ярко, мало предметов на экране.</b> Всё понятно без слов: учимся играя, как в Speech Blubs.</li>
+<li><b>Каждое действие сразу отвечает:</b> звук, подскок, пена, брызги, искры.</li>
+<li><b>Люди не анимируются.</b> Их либо нет, либо они стоят неподвижно. Двигаются только предметы, животные целиком и эффекты.</li>
+<li><b>Механик мало, уровней много.</b> Один движок на все игры, поэтому можно вложиться в качество.</li>
+<li><b>Ислам — одна-две детали на уровень:</b> большая кнопка «Бисмиллях» в начале (нажал, и голос произносит), «Альхамдулиллях» в конце, финики, кумган, мечеть, азан.</li>
+<li><b>Голос и музыка — ИИ.</b> Азан, Коран и дуа — только живые записи.</li>
+</ul>
+<div class="mech"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#DCEEFF;color:#2D6CB5">🧽 Потереть</span><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#DDF3F7;color:#1F7C8C">💧 Налить / полить</span><span class="chip" style="background:#FFE1EC;color:#B5306A">✂️ Провести пальцем</span><span class="chip" style="background:#E2F6E4;color:#2E8A43">✏️ Обвести</span></div>
+</div>
+
+<h2 class="pb">Список игр</h2>
+<table class="list"><tr><td class="n">1</td><td class="g">Готовим</td><td>Перетаскивает продукты в миску, мешает, режет пальцем, бросает в казан, украшает и подаёт.</td></tr><tr><td class="n">2</td><td class="g">Моем</td><td>Трёт грязь, мылит (поднимается пена), смывает водой и вытирает полотенцем.</td></tr><tr><td class="n">3</td><td class="g">Убираемся</td><td>Раскладывает вещи по местам: игрушки в коробку, книги на полку, одежду в шкаф, обувь парами.</td></tr><tr><td class="n">4</td><td class="g">Огород</td><td>Сажает семечко, поливает из лейки, нажимает на солнышко, растение растёт, урожай собирает в корзину.</td></tr><tr><td class="n">5</td><td class="g">Ферма</td><td>Кормит и поит животных, чешет щёткой, собирает яйца, наливает молоко, достаёт мёд.</td></tr><tr><td class="n">6</td><td class="g">Наряжаемся</td><td>Одевает своего героя (с фото-лицом): перетаскивает одежду на неподвижную фигуру.</td></tr><tr><td class="n">7</td><td class="g">Строим мечеть</td><td>Собирает мечеть из крупных деталей (стены, купол, минарет, двери, фонарики), раскрашивает. Ночью нажимает на фонарики, и они загораются.</td></tr><tr><td class="n">8</td><td class="g">Алиф-Ба</td><td>Обводит букву пальцем справа налево. Обведённая буква превращается в предмет на эту букву: ب — утёнок.</td></tr><tr><td class="n">9</td><td class="g">Раскраски, обводка, сказки</td><td>Всё, что уже есть в приложении.</td></tr></table>
+
+<div class="box warm" style="margin-top:5mm"><b class="t">Рамадан</b><br>Не отдельные игры, а уровни внутри готовых: в «Готовим» — стол для ифтара с финиками и водой, в «Строим мечеть» — фонарики Рамадана. Рамадан 2027 начинается около 8 февраля.</div>
+
+<div style="height:4mm"></div>
+<div class="card">
+  <div class="head"><div class="pic"><img src="img/card_dastarkhan.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">1</span>Готовим</div>
+    <div class="ar">نَطْبُخ</div>
+    <div class="chips"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#FFE1EC;color:#B5306A">✂️ Провести пальцем</span><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#FFF1D6;color:#A0620A">Есть, довести до качества</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Перетаскивает продукты в миску, мешает, режет пальцем, бросает в казан, украшает и подаёт.</td></tr>
+    <tr><td>Уровни</td><td>Баурсаки (уже есть) · Лепёшка в тандыре · Фруктовый салат · Сладкий чай с финиками · Плов</td></tr>
+    <tr><td>Ислам (немного)</td><td>«Бисмиллях» перед началом. В конце угощаем гостей или соседей.</td></tr>
+    <tr><td>Заметка</td><td>Первая игра. Доводим её до уровня образца, остальные делаем по ней.</td></tr>
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/card_tahara.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">2</span>Моем</div>
+    <div class="ar">نَغْسِل</div>
+    <div class="chips"><span class="chip" style="background:#DCEEFF;color:#2D6CB5">🧽 Потереть</span><span class="chip" style="background:#DDF3F7;color:#1F7C8C">💧 Налить / полить</span><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#FFF1D6;color:#A0620A">Есть, довести до качества</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Трёт грязь, мылит (поднимается пена), смывает водой и вытирает полотенцем.</td></tr>
+    <tr><td>Уровни</td><td>Руки перед едой · Посуда после еды · Фрукты · Барашек · Котёнок · Велосипед</td></tr>
+    <tr><td>Ислам (немного)</td><td>Кумган, начинаем с правой руки. Голос: «Чистота — половина веры».</td></tr>
+    <tr><td>Заметка</td><td>Вырастает из нынешней «Чистоты». Части тела по-арабски уходят.</td></tr>
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic emoji">🧸</div><div class="ttl">
+    <div class="nm"><span class="gid">3</span>Убираемся</div>
+    <div class="ar">نُرَتِّب</div>
+    <div class="chips"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#E6EEFF;color:#2B55B8">Новая</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Раскладывает вещи по местам: игрушки в коробку, книги на полку, одежду в шкаф, обувь парами.</td></tr>
+    <tr><td>Уровни</td><td>Детская · Кухня · Двор · Вечер: всё убрали, свет гаснет, за окном ночь и звёзды</td></tr>
+    <tr><td>Ислам (немного)</td><td>Коран кладём на верхнюю полку, молитвенный коврик аккуратно складываем.</td></tr>
+    <tr><td>Заметка</td><td>Вечерний уровень заменяет отдельную игру «Перед сном».</td></tr>
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/apple.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">4</span>Огород</div>
+    <div class="ar">البُسْتَان</div>
+    <div class="chips"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#DDF3F7;color:#1F7C8C">💧 Налить / полить</span><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#E6EEFF;color:#2B55B8">Новая</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Сажает семечко, поливает из лейки, нажимает на солнышко, растение растёт, урожай собирает в корзину.</td></tr>
+    <tr><td>Уровни</td><td>Финиковая пальма · Виноград · Гранат · Инжир · Олива</td></tr>
+    <tr><td>Ислам (немного)</td><td>Плоды, которые упоминаются в Коране. Голос: «Всё растит Аллах». Часть урожая отдаём соседу.</td></tr>
+    
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/card_animals.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">5</span>Ферма</div>
+    <div class="ar">المَزْرَعَة</div>
+    <div class="chips"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#DCEEFF;color:#2D6CB5">🧽 Потереть</span><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#FFF1D6;color:#A0620A">Есть, довести до качества</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Кормит и поит животных, чешет щёткой, собирает яйца, наливает молоко, достаёт мёд.</td></tr>
+    <tr><td>Уровни</td><td>Корова · Верблюдица · Барашек · Курица · Пчёлы</td></tr>
+    <tr><td>Ислам (немного)</td><td>Доброта к животным. Животное «представляется»: «Я ан-Нахль, про меня есть сура». Без «повтори слово».</td></tr>
+    <tr><td>Заметка</td><td>Заменяет «Животных Корана» и «Звуки животных». Арт животных частично уже есть.</td></tr>
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/girl.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">6</span>Наряжаемся</div>
+    <div class="ar">نَلْبَس</div>
+    <div class="chips"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#E6EEFF;color:#2B55B8">Новая</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Одевает своего героя (с фото-лицом): перетаскивает одежду на неподвижную фигуру.</td></tr>
+    <tr><td>Уровни</td><td>На прогулку · В дождь · В гости · На праздник Айт</td></tr>
+    <tr><td>Ислам (немного)</td><td>Одеваемся с правой стороны. Праздничный наряд на Айт.</td></tr>
+    <tr><td>Заметка</td><td>Фигура не двигается, меняется только одежда. Фото-лицо здесь уместно.</td></tr>
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/mosque.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">7</span>Строим мечеть</div>
+    <div class="ar">نَبْنِي المَسْجِد</div>
+    <div class="chips"><span class="chip" style="background:#FFE9D2;color:#B4610F">✋ Перетащить</span><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#E6EEFF;color:#2B55B8">Новая</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Собирает мечеть из крупных деталей (стены, купол, минарет, двери, фонарики), раскрашивает. Ночью нажимает на фонарики, и они загораются.</td></tr>
+    <tr><td>Уровни</td><td>Маленькая мечеть · Мечеть с минаретом · Мечеть в Рамадан с фонариками</td></tr>
+    <tr><td>Ислам (немного)</td><td>В конце звучит настоящий азан (живая запись). Слово «масджид».</td></tr>
+    
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/card_letters.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">8</span>Алиф-Ба</div>
+    <div class="ar">أَلِف بَاء</div>
+    <div class="chips"><span class="chip" style="background:#E2F6E4;color:#2E8A43">✏️ Обвести</span><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#FFF1D6;color:#A0620A">Есть, довести до качества</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Обводит букву пальцем справа налево. Обведённая буква превращается в предмет на эту букву: ب — утёнок.</td></tr>
+    <tr><td>Уровни</td><td>ا ب ت ث (уже есть) · Дальше по одной-две буквы, всего 28</td></tr>
+    <tr><td>Ислам (немного)</td><td>Арабские буквы — первый шаг к чтению Корана.</td></tr>
+    <tr><td>Заметка</td><td>Упростить: убрать лишние шаги, оставить обводку и превращение.</td></tr>
+  </table>
+</div><div class="card">
+  <div class="head"><div class="pic"><img src="img/card_coloring.jpg"></div><div class="ttl">
+    <div class="nm"><span class="gid">9</span>Раскраски, обводка, сказки</div>
+    
+    <div class="chips"><span class="chip" style="background:#ECE3FF;color:#6B47C2">👆 Нажать</span><span class="chip" style="background:#E2F6E4;color:#2E8A43">✏️ Обвести</span><span class="chip" style="background:#E3F3E6;color:#2E7D3E">Есть, оставить</span></div>
+  </div></div>
+  <table class="kv">
+    <tr><td>Что делает ребёнок</td><td>Всё, что уже есть в приложении.</td></tr>
+    <tr><td>Уровни</td><td>Раскраски: добавить страницы с героями и предметами из новых игр</td></tr>
+    <tr><td>Ислам (немного)</td><td>Сказки об исламе. Пророки — только голосом, без рисунков.</td></tr>
+    
+  </table>
+</div>
+
+<div class="box warm" style="break-inside:avoid">
+<b class="t">Почему в играх нет сур</b><br>
+Наглядно показать суру ребёнку 3–5 лет не получится: аль-Ихлас — об Аллахе, а Его не изображают, а смысл других сур без проверки имамом мы не пересказываем. Поэтому:
+<ul>
+<li>в разделе для родителей кнопка <b>«Послушать суры»</b>: живой чтец, родители включают её ребёнку сами;</li>
+<li>позже, для 6–8 лет и после проверки имамом, — сура-история в картинках, например аль-Филь со слонами и птицами.</li>
+</ul></div>
+
+<div class="box" style="break-inside:avoid">
+<b class="t">Не делаем</b>
+<ul>
+<li>Анимацию людей в Unity: чих, ходьба, жесты выглядят криво.</li>
+<li>Сценки с семьёй как режим игры.</li>
+<li>Шаг «повтори слово» и словарь ради словаря: цифры, цвета, части тела.</li>
+<li>Намаз, омовение по шагам и темы, которые нельзя давать без проверки имамом.</li>
+</ul></div>
+
+<div class="box" style="break-inside:avoid">
+<b class="t">Следующий шаг</b><br>
+Довести «Готовим» (баурсаки уже есть) до уровня образца: крупные спрайты, отклик на каждое действие, звук, «Бисмиллях» и угощение в конце. Остальные игры делаем по ней на том же движке.
+</div>
+</body></html>
