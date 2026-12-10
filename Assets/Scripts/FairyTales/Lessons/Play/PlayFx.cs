@@ -34,23 +34,24 @@ namespace FairyTales.Lessons.Play
 
         public int Count => _ps.Count;
 
-        public void Emit(Vector2 at, FxPreset p, int count, Vector2 push = default)
+        /// <summary><paramref name="scale"/>: world units per screen unit, so a burst looks the same size in a wide shot and a close-up.</summary>
+        public void Emit(Vector2 at, FxPreset p, int count, Vector2 push = default, float scale = 1f)
         {
             for (int i = 0; i < count; i++)
             {
                 float ang = Random.Range(p.angle.x, p.angle.y) * Mathf.Deg2Rad;
-                float spd = Random.Range(p.speed.x, p.speed.y);
+                float spd = Random.Range(p.speed.x, p.speed.y) * scale;
                 var q = new P
                 {
-                    pos = at + Random.insideUnitCircle * p.spread,
+                    pos = at + Random.insideUnitCircle * p.spread * scale,
                     vel = new Vector2(Mathf.Cos(ang) * (p.mirror && Random.value < 0.5f ? -1f : 1f), Mathf.Sin(ang)) * spd + push,
                     life = Random.Range(p.life.x, p.life.y),
-                    size0 = Random.Range(p.size0.x, p.size0.y),
+                    size0 = Random.Range(p.size0.x, p.size0.y) * scale,
                     rot = Random.Range(0f, 360f),
                     spin = Random.Range(-p.spin, p.spin),
-                    grav = p.gravity,
+                    grav = p.gravity * scale,
                     drag = p.drag,
-                    sway = p.sway,
+                    sway = p.sway * scale,
                     phase = Random.Range(0f, 6.28f),
                     alongVel = p.alongVelocity,
                     c = p.colors[Random.Range(0, p.colors.Length)],
@@ -106,7 +107,8 @@ namespace FairyTales.Lessons.Play
         }
     }
 
-    /// <summary>How a kind of particle flies. Angles in degrees (0 = right, 90 = up), world units.</summary>
+    /// <summary>How a kind of particle flies. Angles in degrees (0 = right, 90 = up); sizes and speeds in screen
+    /// units (the canvas is 1080 tall), turned into world units by the camera zoom when emitted.</summary>
     public class FxPreset
     {
         public string kind = "dot";
@@ -125,25 +127,29 @@ namespace FairyTales.Lessons.Play
         public static readonly Dictionary<string, FxPreset> All = new()
         {
             // A soft puff of dust where something lands.
-            ["dust"] = new FxPreset { kind = "dot", count = 10, angle = new(2, 28), speed = new(200, 460), life = new(0.4f, 0.65f), size0 = new(28, 46), grow = 2.2f, gravity = 40f, drag = 4.5f, spread = 8f, mirror = true, under = true, colors = new[] { C("#FFFAF2B0"), C("#F6EADAB0") } },
+            ["dust"] = new FxPreset { kind = "dot", count = 12, angle = new(2, 28), speed = new(260, 560), life = new(0.45f, 0.7f), size0 = new(48, 76), grow = 2.2f, gravity = 40f, drag = 4.5f, spread = 8f, mirror = true, under = true, colors = new[] { C("#FFFAF2B0"), C("#F6EADAB0") } },
+            // The flash of a success: one ring that grows fast and fades (under the stars).
+            ["flash"] = new FxPreset { kind = "ring", count = 1, angle = new(90, 90), speed = new(0, 0), life = new(0.4f, 0.45f), size0 = new(140, 140), grow = 5.5f, drag = 0f, spread = 0f, colors = new[] { C("#FFFFFFD8") } },
+            // A few big stars that spin out: the main «well done».
+            ["stars"] = new FxPreset { kind = "star", count = 7, angle = new(0, 360), speed = new(700, 1200), life = new(0.7f, 1f), size0 = new(170, 240), grow = 0.2f, gravity = -900f, drag = 2.2f, spin = 260f, spread = 10f, colors = new[] { C("#FFD54A"), C("#FFC23A"), C("#FFE58A") } },
             // A burst of little stars: «well done».
-            ["sparkle"] = new FxPreset { kind = "star", count = 14, angle = new(0, 360), speed = new(380, 820), life = new(0.55f, 0.9f), size0 = new(42, 70), grow = 0.1f, gravity = -700f, drag = 2.6f, spin = 300f, spread = 20f, colors = new[] { C("#FFD54A"), C("#FFFFFF"), C("#FF9EC4"), C("#9EE3FF") } },
+            ["sparkle"] = new FxPreset { kind = "star", count = 16, angle = new(0, 360), speed = new(520, 1100), life = new(0.6f, 0.95f), size0 = new(80, 135), grow = 0.15f, gravity = -700f, drag = 2.6f, spin = 300f, spread = 20f, colors = new[] { C("#FFD54A"), C("#FFFFFF"), C("#FF9EC4"), C("#9EE3FF") } },
             // Flour from kneading: rises and spreads slowly.
-            ["flour"] = new FxPreset { kind = "dot", count = 4, angle = new(40, 140), speed = new(120, 300), life = new(0.7f, 1.1f), size0 = new(16, 30), grow = 2.4f, gravity = 30f, drag = 2.2f, sway = 20f, spread = 25f, colors = new[] { C("#FFFFFFE8"), C("#FFFDF5E0") } },
+            ["flour"] = new FxPreset { kind = "dot", count = 5, angle = new(40, 140), speed = new(160, 380), life = new(0.7f, 1.1f), size0 = new(34, 56), grow = 2.4f, gravity = 30f, drag = 2.2f, sway = 20f, spread = 25f, colors = new[] { C("#FFFFFFE8"), C("#FFFDF5E0") } },
             // Water drops, pointing where they fly.
-            ["splash"] = new FxPreset { kind = "drop", count = 11, angle = new(45, 135), speed = new(420, 860), life = new(0.5f, 0.75f), size0 = new(30, 46), grow = 0.6f, gravity = -1900f, drag = 0.6f, spread = 20f, alongVelocity = true, colors = new[] { C("#8FD3FF"), C("#BDE7FF"), C("#FFFFFF") } },
+            ["splash"] = new FxPreset { kind = "drop", count = 12, angle = new(45, 135), speed = new(560, 1100), life = new(0.5f, 0.75f), size0 = new(50, 78), grow = 0.6f, gravity = -1900f, drag = 0.6f, spread = 20f, alongVelocity = true, colors = new[] { C("#8FD3FF"), C("#BDE7FF"), C("#FFFFFF") } },
             // A stream from a jug: drops falling in a line.
-            ["stream"] = new FxPreset { kind = "drop", count = 2, angle = new(265, 275), speed = new(60, 140), life = new(0.45f, 0.6f), size0 = new(30, 42), grow = 0.85f, gravity = -1700f, drag = 0.3f, spread = 8f, alongVelocity = true, colors = new[] { C("#7CC8FF"), C("#A8DBFF") } },
+            ["stream"] = new FxPreset { kind = "drop", count = 2, angle = new(265, 275), speed = new(80, 180), life = new(0.45f, 0.6f), size0 = new(48, 64), grow = 0.85f, gravity = -1700f, drag = 0.3f, spread = 8f, alongVelocity = true, colors = new[] { C("#7CC8FF"), C("#A8DBFF") } },
             // Hot oil drops (smaller, golden).
-            ["oil"] = new FxPreset { kind = "drop", count = 8, angle = new(55, 125), speed = new(320, 620), life = new(0.35f, 0.55f), size0 = new(20, 30), grow = 0.6f, gravity = -1800f, drag = 0.5f, spread = 30f, alongVelocity = true, colors = new[] { C("#FFC94A"), C("#FFE08A") } },
+            ["oil"] = new FxPreset { kind = "drop", count = 10, angle = new(55, 125), speed = new(420, 820), life = new(0.4f, 0.6f), size0 = new(36, 54), grow = 0.6f, gravity = -1800f, drag = 0.5f, spread = 30f, alongVelocity = true, colors = new[] { C("#FFC94A"), C("#FFE08A") } },
             // Sugar or snow from a sieve: falls slowly and sways.
-            ["sugar"] = new FxPreset { kind = "dot", count = 3, angle = new(250, 290), speed = new(40, 120), life = new(0.8f, 1.1f), size0 = new(12, 20), grow = 0.9f, gravity = -520f, drag = 1.5f, sway = 40f, spread = 55f, colors = new[] { C("#FFFFFF"), C("#FFFDF6") } },
+            ["sugar"] = new FxPreset { kind = "dot", count = 4, angle = new(250, 290), speed = new(50, 150), life = new(0.8f, 1.1f), size0 = new(22, 34), grow = 0.9f, gravity = -520f, drag = 1.5f, sway = 40f, spread = 55f, colors = new[] { C("#FFFFFF"), C("#FFFDF6") } },
             // Bubbles in a pot or in foam: rise and grow.
-            ["bubbles"] = new FxPreset { kind = "ring", count = 4, angle = new(70, 110), speed = new(60, 160), life = new(0.5f, 0.9f), size0 = new(18, 34), grow = 1.6f, gravity = 80f, drag = 1.5f, sway = 25f, spread = 60f, colors = new[] { C("#FFFFFFD0"), C("#FFF4C8D0") } },
+            ["bubbles"] = new FxPreset { kind = "ring", count = 5, angle = new(70, 110), speed = new(90, 220), life = new(0.5f, 0.9f), size0 = new(36, 62), grow = 1.6f, gravity = 80f, drag = 1.5f, sway = 25f, spread = 60f, colors = new[] { C("#FFFFFFD0"), C("#FFF4C8D0") } },
             // Steam: slow, big, faint.
-            ["steam"] = new FxPreset { kind = "dot", count = 2, angle = new(80, 100), speed = new(50, 110), life = new(1.4f, 2f), size0 = new(60, 90), grow = 3f, gravity = 15f, drag = 0.8f, sway = 30f, spread = 40f, colors = new[] { C("#FFFFFF60") } },
+            ["steam"] = new FxPreset { kind = "dot", count = 2, angle = new(80, 100), speed = new(70, 150), life = new(1.4f, 2f), size0 = new(90, 140), grow = 3f, gravity = 15f, drag = 0.8f, sway = 30f, spread = 40f, colors = new[] { C("#FFFFFF60") } },
             // Soap foam: white-pink bubbles that stay a moment.
-            ["foam"] = new FxPreset { kind = "ring", count = 5, angle = new(0, 360), speed = new(30, 120), life = new(0.7f, 1.2f), size0 = new(30, 60), grow = 1.4f, gravity = 0f, drag = 3f, spread = 40f, colors = new[] { C("#FFFFFFE0"), C("#F8D8FFE0"), C("#D8EEFFE0") } },
+            ["foam"] = new FxPreset { kind = "ring", count = 7, angle = new(0, 360), speed = new(60, 200), life = new(0.7f, 1.2f), size0 = new(60, 110), grow = 1.4f, gravity = 0f, drag = 3f, spread = 40f, colors = new[] { C("#FFFFFFE0"), C("#F8D8FFE0"), C("#D8EEFFE0") } },
         };
     }
 
@@ -166,6 +172,7 @@ namespace FairyTales.Lessons.Play
             int w = 64, h = 64;
             if (kind == "shadow") { w = 128; h = 48; }
             if (kind == "light") return Light();
+            if (kind == "touch") { w = 128; h = 128; }
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
@@ -177,10 +184,12 @@ namespace FairyTales.Lessons.Play
                     "drop" => Drop(u, v),
                     "ring" => Ring(u, v),
                     "shadow" => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)), 1.6f),
+                    "touch" => Touch(u, v),
                     _ => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)), 1.3f),
                 };
                 byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f);
-                px[y * w + x] = kind == "shadow" ? new Color32(60, 40, 30, b) : new Color32(255, 255, 255, b);
+                px[y * w + x] = kind == "shadow" ? new Color32(60, 40, 30, b)
+                    : kind == "touch" ? TouchColor(u, v, b) : new Color32(255, 255, 255, b);
             }
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "fx_" + kind };
             t.SetPixels32(px);
@@ -215,6 +224,23 @@ namespace FairyTales.Lessons.Play
             t.SetPixels32(px);
             t.Apply(false, true);
             return t;
+        }
+
+        // The touch point: a white disc, a thin lilac rim, a soft shadow around.
+        private static float Touch(float u, float v)
+        {
+            float d = Mathf.Sqrt(u * u + v * v);
+            float disc = Mathf.Clamp01((0.62f - d) * 40f);
+            float shadow = Mathf.Clamp01(1f - (d - 0.6f) / 0.38f) * 0.3f;
+            return Mathf.Max(disc * 0.92f, d > 0.6f ? shadow : 0f);
+        }
+
+        private static Color32 TouchColor(float u, float v, byte a)
+        {
+            float d = Mathf.Sqrt(u * u + v * v);
+            if (d > 0.63f) return new Color32(70, 50, 110, a);          // shadow
+            if (d > 0.52f) return new Color32(196, 176, 246, a);        // rim
+            return new Color32(255, 255, 255, a);
         }
 
         // Four rounded points (an astroid) with a soft glow around.

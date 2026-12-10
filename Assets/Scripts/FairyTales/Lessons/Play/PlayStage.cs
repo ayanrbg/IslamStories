@@ -34,7 +34,7 @@ namespace FairyTales.Lessons.Play
         public event Action Completed;
 
         private RectTransform _view, _back, _main, _front, _overlay, _hand, _guide;
-        private Image _backdrop, _handImg, _guideFill;
+        private Image _backdrop, _handImg, _guideFill, _ripple;
         private readonly Dictionary<string, FxLayer> _fx = new();
         private FxLayer _under;
         private readonly Dictionary<string, PropView> _props = new();
@@ -167,13 +167,30 @@ namespace FairyTales.Lessons.Play
             pad.stage = this;
 
             _handImg = NewImage("Hand", _overlay, stretch: false);
-            _handImg.sprite = handSprite;
             _handImg.raycastTarget = false;
             _hand = _handImg.rectTransform;
             _hand.anchorMin = _hand.anchorMax = new Vector2(0.5f, 0.5f);
-            // The fingertip of icon_hand is at the pivot.
-            _hand.pivot = new Vector2(0.2f, 0.92f);
-            _hand.sizeDelta = new Vector2(240f, 240f);
+            if (handSprite != null)
+            {
+                // A drawn hand: its fingertip is at the pivot.
+                _handImg.sprite = handSprite;
+                _hand.pivot = new Vector2(0.2f, 0.92f);
+                _hand.sizeDelta = new Vector2(240f, 240f);
+            }
+            else
+            {
+                // Until the hand is drawn (the old one was rejected): a clean touch point, a soft white disc
+                // with a ring that ripples out at every press.
+                var tex = FxTextures.Get("touch");
+                _handImg.sprite = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                _hand.pivot = new Vector2(0.5f, 0.5f);
+                _hand.sizeDelta = new Vector2(180f, 180f);
+                var ring = FxTextures.Get("ring");
+                _ripple = NewImage("Ripple", _hand, stretch: true);
+                _ripple.sprite = UnityEngine.Sprite.Create(ring, new Rect(0, 0, ring.width, ring.height), new Vector2(0.5f, 0.5f));
+                _ripple.raycastTarget = false;
+                _ripple.color = new Color(1f, 1f, 1f, 0f);
+            }
             _hand.gameObject.SetActive(false);
             _overlay.SetAsLastSibling();
         }
@@ -444,7 +461,9 @@ namespace FairyTales.Lessons.Play
         {
             if (preset == null || !FxPreset.All.TryGetValue(preset, out var p)) return;
             var layer = p.under && _under != null ? _under : _fx.TryGetValue(p.kind, out var l) ? l : null;
-            if (layer != null) layer.Emit(at, p, count < 0 ? p.count : count, push);
+            // Presets are in screen units: divide by the zoom so a burst is as big on screen in every shot.
+            float k = 1f / Mathf.Max(0.05f, Zoom() / (1f + _punch));
+            if (layer != null) layer.Emit(at, p, count < 0 ? p.count : count, push, k);
         }
 
         /// <summary>Puts the prop over the others (what the finger holds is on top), effects stay over all.</summary>
@@ -456,6 +475,8 @@ namespace FairyTales.Lessons.Play
 
         public void Celebrate(Vector2 at, bool big)
         {
+            Fx("flash", at);
+            Fx("stars", at, big ? 10 : 6);
             Fx("sparkle", at, big ? 30 : 14);
             Sfx.Play(big ? "fanfare" : "chime", 0.8f);
             Sfx.Play("sparkle", 0.5f);
@@ -576,6 +597,18 @@ namespace FairyTales.Lessons.Play
             _handImg.DOFade(0f, 0.15f).SetTarget(_hand).OnComplete(() => _hand.gameObject.SetActive(false));
         }
 
+        /// <summary>The touch point presses: a ring ripples out of it.</summary>
+        private void Ripple()
+        {
+            if (_ripple == null) return;
+            var rt = _ripple.rectTransform;
+            DOTween.Kill(rt);
+            rt.localScale = Vector3.one * 0.8f;
+            _ripple.color = new Color(1f, 1f, 1f, 0.9f);
+            rt.DOScale(2.3f, 0.45f).SetEase(Ease.OutCubic).SetTarget(rt);
+            _ripple.DOFade(0f, 0.45f).SetEase(Ease.OutCubic).SetTarget(rt);
+        }
+
         private Vector2 ToOverlay(Vector2 world) => _overlay.InverseTransformPoint(_main.TransformPoint(world));
 
         /// <summary>
@@ -589,7 +622,7 @@ namespace FairyTales.Lessons.Play
             _finger = press;
             DOTween.Kill(_hand);
             _hand.gameObject.SetActive(true);
-            _hand.anchoredPosition = ToOverlay(g.points[0]) + new Vector2(40f, -60f);
+            _hand.anchoredPosition = ToOverlay(g.points[0]) + (_ripple != null ? Vector2.zero : new Vector2(40f, -60f));
             _hand.localScale = Vector3.one * 1.15f;
             var c = _handImg.color;
             _handImg.color = new Color(c.r, c.g, c.b, 0f);
@@ -603,6 +636,7 @@ namespace FairyTales.Lessons.Play
                 {
                     _hand.DOScale(0.86f, 0.08f).SetTarget(_hand);
                     yield return Wait(0.08f);
+                    Ripple();
                     if (press) { Dispatch(0, g.points[0]); Dispatch(2, g.points[0]); }
                     _hand.DOScale(1f, 0.12f).SetTarget(_hand);
                     yield return Wait(0.32f);
@@ -612,6 +646,7 @@ namespace FairyTales.Lessons.Play
             {
                 _hand.DOScale(0.88f, 0.1f).SetTarget(_hand);
                 yield return Wait(0.1f);
+                Ripple();
                 if (press) Dispatch(0, g.points[0]);
                 yield return Wait(g.hold);
                 var at = g.points[0];

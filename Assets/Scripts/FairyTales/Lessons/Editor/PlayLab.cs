@@ -58,12 +58,13 @@ namespace FairyTales.Lessons.EditorTools
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             var stage = stageGo.GetComponent<PlayStage>();
             stage.level = level;
-            stage.handSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Lessons/Art/icon_hand.png");
+            // No hand until it is drawn again (the old icon_hand was rejected): the stage shows a touch point.
+            stage.handSprite = null;
             stage.lang = "ru"; // the editor app language is ar (no lessons)
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            return "built " + ScenePath + " with " + level + (stage.handSprite == null ? " (no hand sprite!)" : "");
+            return "built " + ScenePath + " with " + level;
         }
 
         /// <summary>Opens the lab and enters Play Mode with the recorder on.</summary>
