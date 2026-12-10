@@ -21,6 +21,7 @@ namespace FairyTales.Lessons.EditorTools
     {
         public const string ScenePath = "Assets/Scenes/Dev/PlayLab.unity";
         private const string MainScene = "Assets/Scenes/SampleScene.unity";
+        public const string PhraseKey = "playlab.phrase";
 
         [MenuItem("Nooria/Play Lab/Build scene")]
         public static void BuildMenu() => Debug.Log(Build());
@@ -61,6 +62,8 @@ namespace FairyTales.Lessons.EditorTools
             // No hand until it is drawn again (the old icon_hand was rejected): the stage shows a touch point.
             stage.handSprite = null;
             stage.lang = "ru"; // the editor app language is ar (no lessons)
+            stage.arabicFont = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/NotoNaskhArabic-Bold Dynamic.asset");
+            stage.micSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Lessons/Art/icon_mic.png");
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -68,12 +71,15 @@ namespace FairyTales.Lessons.EditorTools
         }
 
         /// <summary>Opens the lab and enters Play Mode with the recorder on.</summary>
-        public static string Record(string dir, int w = 1920, int h = 886, int fps = 30, float maxSeconds = 120f, string level = null)
+        /// <param name="phrase">The rung the phrases show at (meet | together | alone); empty — the child's real
+        /// progress (and the run then writes to it).</param>
+        public static string Record(string dir, int w = 1920, int h = 886, int fps = 30, float maxSeconds = 120f, string level = null, string phrase = "together")
         {
             if (EditorApplication.isPlaying) return "already playing";
             var r = Open();
             if (r != null) return r;
             if (level != null) SetLevel(level);
+            PlayerPrefs.SetString(PhraseKey, phrase ?? "");
             PlayerPrefs.SetString(PlayRecorder.Key, string.Join("|", dir, w, h, fps, maxSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             PlayerPrefs.Save();
             EditorApplication.isPlaying = true;
@@ -81,12 +87,13 @@ namespace FairyTales.Lessons.EditorTools
         }
 
         /// <summary>Opens the lab and plays it by hand (or with the demo finger).</summary>
-        public static string Play(bool autoplay = false, string level = null)
+        public static string Play(bool autoplay = false, string level = null, string phrase = "together")
         {
             if (EditorApplication.isPlaying) return "already playing";
             var r = Open();
             if (r != null) return r;
             if (level != null) SetLevel(level);
+            PlayerPrefs.SetString(PhraseKey, phrase ?? "");
             PlayerPrefs.SetInt("playlab.autoplay", autoplay ? 1 : 0);
             PlayerPrefs.Save();
             EditorApplication.isPlaying = true;
@@ -98,6 +105,7 @@ namespace FairyTales.Lessons.EditorTools
             EditorApplication.isPlaying = false;
             PlayerPrefs.DeleteKey(PlayRecorder.Key);
             PlayerPrefs.DeleteKey("playlab.autoplay");
+            PlayerPrefs.DeleteKey(PhraseKey);
             return "stopped";
         }
 

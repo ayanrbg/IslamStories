@@ -65,6 +65,28 @@ namespace FairyTales.Lessons.EditorTools.Tests
                 if (!Shot(lvl.endShot)) Bad($"no end shot {lvl.endShot}");
                 if (lvl.steps.Count == 0) Bad("no steps");
 
+                // Islam inside the game (§2.15): every phrase has its Arabic and its three voice lines, the
+                // sticker has a picture and a fact.
+                void Phrase(string id, string where)
+                {
+                    if (string.IsNullOrEmpty(id)) return;
+                    if (PhraseBook.Find(id) is not { ar: { Length: > 0 } }) Bad($"{where}: no phrase {id} in Play/phrases.json");
+                    foreach (var key in new[] { PhraseBook.Voice(id), PhraseBook.Intro(id) })
+                        if (!prompts.Contains(key)) Bad($"{where}: no prompt text «{key}»");
+                }
+                Phrase(lvl.begin, "begin");
+                Phrase(lvl.end, "end");
+                if (lvl.sticker != null)
+                {
+                    if (string.IsNullOrEmpty(lvl.sticker.id)) Bad("sticker without id");
+                    if (!Loads(lvl, lvl.sticker.sprite)) Bad($"sticker: no picture {lvl.sticker.sprite}");
+                    if (lvl.sticker.say == null || !prompts.Contains(lvl.sticker.say)) Bad($"sticker: no fact «{lvl.sticker.say}»");
+                }
+                int phrases = 0;
+                foreach (var st in lvl.steps)
+                    if (!string.IsNullOrEmpty(st.phrase)) { phrases++; Phrase(st.phrase, $"step {st.type}"); }
+                if (phrases > 1) Bad($"{phrases} phrases of the moment — one per level at most (§2.15)");
+
                 for (int i = 0; i < lvl.steps.Count; i++)
                 {
                     var s = lvl.steps[i];

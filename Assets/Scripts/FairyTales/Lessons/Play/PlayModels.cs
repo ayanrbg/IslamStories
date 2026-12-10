@@ -30,6 +30,23 @@ namespace FairyTales.Lessons.Play
         public List<PlayStepData> steps = new();
         /// <summary>The shot for the final celebration (the first shot if empty).</summary>
         public string endShot;
+
+        // Islam inside the game (plan §2.15): the same words open and close every level, every day.
+        /// <summary>The phrase that opens the level (a key of Resources/Play/phrases.json); "" — none.</summary>
+        public string begin = "bismillah";
+        /// <summary>The phrase that closes the level, after the celebration; "" — none.</summary>
+        public string end = "alhamdulillah";
+        /// <summary>The sticker the level gives for the album, with one fact said by the voice.</summary>
+        public PlaySticker sticker;
+    }
+
+    public class PlaySticker
+    {
+        /// <summary>The album's key (one sticker per thing: dates, kumgan, quran…).</summary>
+        public string id;
+        public string sprite;
+        /// <summary>The fact the voice says (a key of Resources/Play/prompts.json), e.g. «Dates are in the Quran».</summary>
+        public string say;
     }
 
     public class PlayShot
@@ -109,6 +126,9 @@ namespace FairyTales.Lessons.Play
         /// <summary>The voice prompt of the step (a key of Resources/Play/prompts.json or Games/common/prompts.json),
         /// said when the step starts and again with every second hint.</summary>
         public string say;
+        /// <summary>The phrase of the moment, after this step (plan §2.15): built something beautiful — mashallah,
+        /// were treated — jazakallah. At most one per level besides the opening and closing ones.</summary>
+        public string phrase;
 
         [JsonIgnore] public Vector2 From => from is { Length: 2 } ? new Vector2(from[0], from[1]) : Vector2.zero;
         [JsonIgnore] public Vector2 To => to is { Length: 2 } ? new Vector2(to[0], to[1]) : Vector2.zero;

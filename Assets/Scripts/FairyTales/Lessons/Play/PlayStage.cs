@@ -17,7 +17,7 @@ namespace FairyTales.Lessons.Play
     ///
     /// Put it on a full-screen RectTransform under a canvas; everything else is made at run time.
     /// </summary>
-    public class PlayStage : MonoBehaviour
+    public partial class PlayStage : MonoBehaviour
     {
         /// <summary>The level JSON in Resources (without .json).</summary>
         public string level = "Play/levels/lab_kitchen";
@@ -67,6 +67,7 @@ namespace FairyTales.Lessons.Play
             // The play-through video (PlayLab.Record): the hand plays, frames are written.
             if (!string.IsNullOrEmpty(PlayerPrefs.GetString(PlayRecorder.Key, ""))) { autoplay = true; PlayRecorder.Begin(this); }
             else if (PlayerPrefs.GetInt("playlab.autoplay", 0) == 1) autoplay = true;
+            if (string.IsNullOrEmpty(phraseStage)) phraseStage = PlayerPrefs.GetString("playlab.phrase", "");
 #endif
             var json = Resources.Load<TextAsset>(level);
             if (json == null) { Debug.LogError($"[Play] no level {level}"); return; }
@@ -171,6 +172,8 @@ namespace FairyTales.Lessons.Play
             pad.rectTransform.SetParent(_view, false);
             Stretch(pad.rectTransform);
             pad.stage = this;
+
+            BuildUi();
 
             _handImg = NewImage("Hand", _overlay, stretch: false);
             _handImg.raycastTarget = false;
@@ -283,6 +286,9 @@ namespace FairyTales.Lessons.Play
             }
             yield return Wait(delay + 0.5f);
 
+            // «Bismillah» before the work (plan §2.15): every level, every day.
+            if (!string.IsNullOrEmpty(Level.begin)) yield return Phrase(Level.begin);
+
             for (int i = 0; i < Level.steps.Count; i++)
             {
                 var d = Level.steps[i];
@@ -300,31 +306,11 @@ namespace FairyTales.Lessons.Play
                     yield return Wait(k + 0.45f);
                 }
 
-                _step = PlayStep.Create(d, this);
-                if (_step == null) continue;
-                _step.Begin();
-                _idle = 0f;
-                _hints = 0;
-                Say(d.say);
+                var step = PlayStep.Create(d, this);
+                if (step == null) continue;
                 // In the video the first step shows the idle hint once, then the finger plays.
-                bool showHint = autoplay && i == 0;
-                while (!_step.Done)
-                {
-                    float dt = Time.deltaTime;
-                    _step.Tick(dt);
-                    if (!_finger && !_step.Busy) _idle += dt;
-                    if (_hint == null)
-                    {
-                        if (!autoplay && _idle >= idleHint) _hint = StartCoroutine(Finger(_step.Hint(), press: false));
-                        else if (showHint && _idle >= idleHint) { showHint = false; _hint = StartCoroutine(Finger(_step.Hint(), press: false)); }
-                        else if (autoplay && !showHint && _idle >= 0.8f) _hint = StartCoroutine(Finger(_step.Hint(), press: true));
-                    }
-                    yield return null;
-                }
-                StopHint();
-                yield return _step.Finish();
-                _step.Dispose();
-                Celebrate(_step.Focus, big: false);
+                yield return Drive(step, d.say, showHint: autoplay && i == 0);
+                Celebrate(step.Focus, big: false);
                 Praise();
                 yield return Wait(0.6f);
 
@@ -340,6 +326,7 @@ namespace FairyTales.Lessons.Play
                     yield return Wait(k + 0.5f);
                 }
                 _step = null;
+                if (!string.IsNullOrEmpty(d.phrase)) { yield return WaitVoice(2.5f); yield return Phrase(d.phrase); }
             }
 
             // The end: back to the wide shot, everything hops in a wave, stars rain.
@@ -355,10 +342,54 @@ namespace FairyTales.Lessons.Play
                 wave += 0.08f;
             }
             Say("all_done");
-            yield return Wait(2.4f);
+            yield return Wait(1.2f);
+            yield return WaitVoice(3f);
+            // «Alhamdulillah» when it is done, then the sticker for the album.
+            if (!string.IsNullOrEmpty(Level.end)) yield return Phrase(Level.end);
+            if (Level.sticker != null && !string.IsNullOrEmpty(Level.sticker.sprite)) yield return StickerMoment(Level.sticker);
+            yield return Wait(0.6f);
             Finished = true;
             Completed?.Invoke();
         }
+
+        /// <summary>
+        /// Plays one step to the end: answers touches, shows the hint after the step's idle time (with the voice
+        /// prompt again every second time), and in autoplay lets the demo finger do it.
+        /// </summary>
+        private IEnumerator Drive(PlayStep step, string say, bool showHint)
+        {
+            _step = step;
+            step.Begin();
+            _idle = 0f;
+            _hints = 0;
+            Say(say);
+            float after = step.HintAfter > 0f ? step.HintAfter : idleHint;
+            while (!step.Done)
+            {
+                float dt = Time.deltaTime;
+                step.Tick(dt);
+                if (!_finger && !step.Busy) _idle += dt;
+                if (_hint == null && !step.Done)
+                {
+                    if (!autoplay && _idle >= after) _hint = StartCoroutine(Finger(step.Hint(), press: false));
+                    else if (showHint && _idle >= after) { showHint = false; _hint = StartCoroutine(Finger(step.Hint(), press: false)); }
+                    else if (autoplay && !showHint && _idle >= step.DemoAfter) _hint = StartCoroutine(Finger(step.Hint(), press: true));
+                }
+                yield return null;
+            }
+            StopHint();
+            yield return step.Finish();
+            step.Dispose();
+        }
+
+        /// <summary>Waits for the voice to finish (at most <paramref name="max"/> seconds).</summary>
+        public IEnumerator WaitVoice(float max)
+        {
+            float t = 0f;
+            while (Speaking && t < max) { t += Time.deltaTime; yield return null; }
+        }
+
+        public bool Speaking => _voice != null && _voice.isPlaying;
 
         private static IEnumerator Wait(float s)
         {
@@ -643,7 +674,8 @@ namespace FairyTales.Lessons.Play
             _ripple.DOFade(0f, 0.45f).SetEase(Ease.OutCubic).SetTarget(rt);
         }
 
-        private Vector2 ToOverlay(Vector2 world) => _overlay.InverseTransformPoint(_main.TransformPoint(world));
+        public Vector2 ToOverlay(Vector2 world) => _overlay.InverseTransformPoint(_main.TransformPoint(world));
+        public Vector2 ToWorld(Vector2 overlay) => _main.InverseTransformPoint(_overlay.TransformPoint(overlay));
 
         /// <summary>
         /// The hand shows <paramref name="g"/>. With <paramref name="press"/> it really presses (the demo finger);
@@ -651,7 +683,7 @@ namespace FairyTales.Lessons.Play
         /// </summary>
         private IEnumerator Finger(Gesture g, bool press)
         {
-            if (g == null || g.points.Count == 0) { _hint = null; yield break; }
+            if (g == null || g.points.Count == 0) { yield return null; _hint = null; yield break; }
             if (!press && ++_hints % 2 == 0) Say(_step?.HintSay);
             _finger = press;
             DOTween.Kill(_hand);
@@ -730,7 +762,7 @@ namespace FairyTales.Lessons.Play
             return rt;
         }
 
-        private static RectTransform NewRect(string name, Transform parent, bool stretch)
+        internal static RectTransform NewRect(string name, Transform parent, bool stretch)
         {
             var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             rt.SetParent(parent, false);
@@ -738,7 +770,7 @@ namespace FairyTales.Lessons.Play
             return rt;
         }
 
-        private static Image NewImage(string name, Transform parent, bool stretch)
+        internal static Image NewImage(string name, Transform parent, bool stretch)
         {
             var img = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).GetComponent<Image>();
             img.rectTransform.SetParent(parent, false);
@@ -746,7 +778,7 @@ namespace FairyTales.Lessons.Play
             return img;
         }
 
-        private static void Stretch(RectTransform rt)
+        internal static void Stretch(RectTransform rt)
         {
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;

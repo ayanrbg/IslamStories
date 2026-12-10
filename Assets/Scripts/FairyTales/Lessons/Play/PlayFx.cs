@@ -173,6 +173,8 @@ namespace FairyTales.Lessons.Play
             if (kind == "shadow") { w = 128; h = 48; }
             if (kind == "light") return Light();
             if (kind == "touch") { w = 128; h = 128; }
+            if (kind == "round" || kind == "band") { w = 128; h = 128; }
+            if (kind == "rays") { w = 256; h = 256; }
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
@@ -185,6 +187,10 @@ namespace FairyTales.Lessons.Play
                     "ring" => Ring(u, v),
                     "shadow" => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)), 1.6f),
                     "touch" => Touch(u, v),
+                    // A crisp disc (9-sliced into pills and rounded cards), a ring band, soft sun rays.
+                    "round" => Mathf.Clamp01((1f - Mathf.Sqrt(u * u + v * v)) * w * 0.5f),
+                    "band" => Band(u, v, w),
+                    "rays" => Rays(u, v),
                     _ => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)), 1.3f),
                 };
                 byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f);
@@ -224,6 +230,21 @@ namespace FairyTales.Lessons.Play
             t.SetPixels32(px);
             t.Apply(false, true);
             return t;
+        }
+
+        private static float Band(float u, float v, int w)
+        {
+            float d = Mathf.Sqrt(u * u + v * v), px = w * 0.5f;
+            return Mathf.Clamp01((1f - d) * px) * Mathf.Clamp01((d - 0.8f) * px);
+        }
+
+        private static float Rays(float u, float v)
+        {
+            float d = Mathf.Sqrt(u * u + v * v);
+            float ang = Mathf.Atan2(v, u);
+            float ray = Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 6f)), 4f);
+            float fall = Mathf.Clamp01(1f - d);
+            return ray * Mathf.Pow(fall, 1.2f) * 0.9f + Mathf.Clamp01(1f - d * 2f) * 0.25f;
         }
 
         // The touch point: a white disc, a thin lilac rim, a soft shadow around.
