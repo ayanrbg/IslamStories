@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace FairyTales.Lessons.Play
+{
+    // ─────────────────────────── a level of a simple game, as JSON (plan §2.16, stage 1) ───────────────────────────
+    //
+    // A level is a little world (props placed in world units: x, y — the point where the prop touches the table,
+    // w — its width) seen through a camera that cuts between shots (wide / medium / close-up), and a list of steps.
+    // Each step is one simple gesture: drag, tap, rub, shake, pour, swipe. A new level = a new JSON + art, no code.
+    //
+    // World units: the y axis points up, (0, 0) is the middle of the world; a shot of height h shows h units
+    // from the bottom of the screen to the top (on a narrow iPad the camera backs off to keep minW in view).
+
+    public class PlayLevel
+    {
+        public string id;
+        /// <summary>Resources folders to look for sprites in, in order (e.g. "Games/dastarkhan/art").</summary>
+        public List<string> art = new();
+        /// <summary>The wall behind everything (fills the screen, does not move with the camera).</summary>
+        public string backdrop = "#F3E4D2";
+        /// <summary>Optional picture over the backdrop colour, scaled to cover the screen (a soft wall).</summary>
+        public string backdropSprite;
+        public string startShot;
+        public Dictionary<string, PlayShot> shots = new();
+        public List<PlayPropData> props = new();
+        public List<PlayStepData> steps = new();
+        /// <summary>The shot for the final celebration (the first shot if empty).</summary>
+        public string endShot;
+    }
+
+    public class PlayShot
+    {
+        public float x, y;
+        /// <summary>World units from the bottom of the screen to the top.</summary>
+        public float h = 1600f;
+        /// <summary>World units that must stay visible across (narrow screens zoom out to keep them).</summary>
+        public float minW;
+    }
+
+    public class PlayPropData
+    {
+        public string id;
+        public string sprite;
+        /// <summary>The contact point: where the prop stands on the table (bottom centre of the picture).</summary>
+        public float x, y;
+        /// <summary>Width in world units; the height follows the picture.</summary>
+        public float w = 300f;
+        /// <summary>Height ÷ width override, e.g. a plate seen from the side is flatter than its picture.</summary>
+        public float flat = 1f;
+        /// <summary>back (moves slower: parallax) | main | front (moves faster, over everything).</summary>
+        public string layer = "main";
+        public bool shadow = true;
+        /// <summary>A soft prop (dough, foam): its mesh dents and smears under the finger and wobbles back.</summary>
+        public bool soft;
+        /// <summary>Not on the stage at the start; a step shows it (pops in).</summary>
+        public bool hidden;
+        /// <summary>null | breathe (slow swell) | alive (a living tool: breathes and wiggles now and then).</summary>
+        public string idle;
+        /// <summary>Other looks of the prop (name → sprite), cross-faded by steps (raw → golden).</summary>
+        public Dictionary<string, string> states;
+        /// <summary>A plain colour box instead of a picture (stand-ins for tables while there is no art).</summary>
+        public string color;
+        /// <summary>Height override for colour boxes (and pictures, if set).</summary>
+        public float h;
+        /// <summary>Particles that rise from the prop all the time while it is on the stage: steam, bubbles.</summary>
+        public string ambient;
+    }
+
+    public class PlayStepData
+    {
+        /// <summary>drag | tap | rub | shake | pour | swipe.</summary>
+        public string type;
+        /// <summary>The camera cuts to this shot before the step.</summary>
+        public string shot;
+        /// <summary>drag: the props to bring to the target. shake: the props that change under the tool.</summary>
+        public List<string> items;
+        public string target;
+        /// <summary>shake / pour: the prop the child moves.</summary>
+        public string tool;
+        /// <summary>drag: on (lands on the target) | into (sinks into it: a pot, a bucket).</summary>
+        public string land = "on";
+        /// <summary>drag: where each item lands, [dx, dy] from the target's contact point (auto if empty).</summary>
+        public List<float[]> slots;
+        /// <summary>tap: taps to finish.</summary>
+        public int count = 3;
+        /// <summary>rub / shake: finger travel to finish (world units); pour: seconds of pouring.</summary>
+        public float amount;
+        /// <summary>The particles of the action: dust, sparkle, flour, splash, sugar, bubbles, steam, oil.</summary>
+        public string fx;
+        /// <summary>The state (a key of the target's / items' states) the action turns them into.</summary>
+        public string state;
+        /// <summary>Props that pop in when the step starts / puff away when it ends.</summary>
+        public List<string> show, hideAfter;
+        /// <summary>Props that pop in after the step (the result: a full plate).</summary>
+        public List<string> showAfter;
+        /// <summary>swipe: the line, [x, y] from the target's contact point.</summary>
+        public float[] from, to;
+
+        [JsonIgnore] public Vector2 From => from is { Length: 2 } ? new Vector2(from[0], from[1]) : Vector2.zero;
+        [JsonIgnore] public Vector2 To => to is { Length: 2 } ? new Vector2(to[0], to[1]) : Vector2.zero;
+    }
+}

@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace FairyTales.Lessons.Play
+{
+    /// <summary>
+    /// Particles inside the UI, one mesh per texture (one draw call): dust, sparkles, flour, splashes, sugar,
+    /// bubbles, steam. Lives in the world layer, so the camera zooms them with the props. The textures are
+    /// drawn in code until the style sheet of effects is drawn (Resources/Play/fx/&lt;kind&gt; replaces them).
+    /// </summary>
+    [RequireComponent(typeof(CanvasRenderer))]
+    public class FxLayer : MaskableGraphic
+    {
+        public Texture2D tex;
+
+        private struct P
+        {
+            public Vector2 pos, vel;
+            public float age, life, size0, size1, rot, spin, grav, drag, sway, phase;
+            public bool alongVel;
+            public Color c;
+        }
+
+        private readonly List<P> _ps = new();
+
+        public override Texture mainTexture => tex != null ? tex : s_WhiteTexture;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            raycastTarget = false;
+        }
+
+        public int Count => _ps.Count;
+
+        public void Emit(Vector2 at, FxPreset p, int count, Vector2 push = default)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float ang = Random.Range(p.angle.x, p.angle.y) * Mathf.Deg2Rad;
+                float spd = Random.Range(p.speed.x, p.speed.y);
+                var q = new P
+                {
+                    pos = at + Random.insideUnitCircle * p.spread,
+                    vel = new Vector2(Mathf.Cos(ang) * (p.mirror && Random.value < 0.5f ? -1f : 1f), Mathf.Sin(ang)) * spd + push,
+                    life = Random.Range(p.life.x, p.life.y),
+                    size0 = Random.Range(p.size0.x, p.size0.y),
+                    rot = Random.Range(0f, 360f),
+                    spin = Random.Range(-p.spin, p.spin),
+                    grav = p.gravity,
+                    drag = p.drag,
+                    sway = p.sway,
+                    phase = Random.Range(0f, 6.28f),
+                    alongVel = p.alongVelocity,
+                    c = p.colors[Random.Range(0, p.colors.Length)],
+                };
+                q.size1 = q.size0 * p.grow;
+                _ps.Add(q);
+            }
+        }
+
+        private void Update()
+        {
+            if (_ps.Count == 0) return;
+            float dt = Mathf.Min(Time.deltaTime, 1f / 20f);
+            for (int i = _ps.Count - 1; i >= 0; i--)
+            {
+                var q = _ps[i];
+                q.age += dt;
+                if (q.age >= q.life) { _ps.RemoveAt(i); continue; }
+                q.vel.y += q.grav * dt;
+                q.vel *= 1f / (1f + q.drag * dt);
+                q.pos += (q.vel + new Vector2(Mathf.Sin(q.age * 5f + q.phase) * q.sway, 0f)) * dt;
+                q.rot += q.spin * dt;
+                _ps[i] = q;
+            }
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            foreach (var q in _ps)
+            {
+                float t = q.age / q.life;
+                // Quick fade in, long fade out; size eases between the two ends.
+                float a = Mathf.Min(1f, t / 0.1f) * (t < 0.55f ? 1f : 1f - (t - 0.55f) / 0.45f);
+                float s = Mathf.Lerp(q.size0, q.size1, 1f - (1f - t) * (1f - t)) * 0.5f;
+                if (s <= 0.2f) continue;
+                var col = q.c;
+                col.a *= a;
+                float rot = q.alongVel && q.vel.sqrMagnitude > 1f ? Mathf.Atan2(q.vel.y, q.vel.x) * Mathf.Rad2Deg - 90f : q.rot;
+                float cs = Mathf.Cos(rot * Mathf.Deg2Rad), sn = Mathf.Sin(rot * Mathf.Deg2Rad);
+                var ax = new Vector2(cs, sn) * s;
+                var ay = new Vector2(-sn, cs) * s;
+                int b = vh.currentVertCount;
+                var c32 = (Color32)col;
+                vh.AddVert(q.pos - ax - ay, c32, new Vector2(0, 0));
+                vh.AddVert(q.pos - ax + ay, c32, new Vector2(0, 1));
+                vh.AddVert(q.pos + ax + ay, c32, new Vector2(1, 1));
+                vh.AddVert(q.pos + ax - ay, c32, new Vector2(1, 0));
+                vh.AddTriangle(b, b + 1, b + 2);
+                vh.AddTriangle(b, b + 2, b + 3);
+            }
+        }
+    }
+
+    /// <summary>How a kind of particle flies. Angles in degrees (0 = right, 90 = up), world units.</summary>
+    public class FxPreset
+    {
+        public string kind = "dot";
+        public int count = 10;
+        public Vector2 angle = new(0, 360), speed = new(100, 300), life = new(0.5f, 0.8f), size0 = new(30, 50);
+        public float grow = 1f, gravity, drag = 2f, spin, sway, spread = 10f;
+        public bool alongVelocity;
+        /// <summary>Half of the particles fly the other way (left and right puffs from one point).</summary>
+        public bool mirror;
+        /// <summary>Drawn behind the props (dust raised around a landing thing, not over it).</summary>
+        public bool under;
+        public Color[] colors = { Color.white };
+
+        private static Color C(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white;
+
+        public static readonly Dictionary<string, FxPreset> All = new()
+        {
+            // A soft puff of dust where something lands.
+            ["dust"] = new FxPreset { kind = "dot", count = 10, angle = new(2, 28), speed = new(200, 460), life = new(0.4f, 0.65f), size0 = new(28, 46), grow = 2.2f, gravity = 40f, drag = 4.5f, spread = 8f, mirror = true, under = true, colors = new[] { C("#FFFAF2B0"), C("#F6EADAB0") } },
+            // A burst of little stars: «well done».
+            ["sparkle"] = new FxPreset { kind = "star", count = 14, angle = new(0, 360), speed = new(380, 820), life = new(0.55f, 0.9f), size0 = new(42, 70), grow = 0.1f, gravity = -700f, drag = 2.6f, spin = 300f, spread = 20f, colors = new[] { C("#FFD54A"), C("#FFFFFF"), C("#FF9EC4"), C("#9EE3FF") } },
+            // Flour from kneading: rises and spreads slowly.
+            ["flour"] = new FxPreset { kind = "dot", count = 4, angle = new(40, 140), speed = new(120, 300), life = new(0.7f, 1.1f), size0 = new(16, 30), grow = 2.4f, gravity = 30f, drag = 2.2f, sway = 20f, spread = 25f, colors = new[] { C("#FFFFFFE8"), C("#FFFDF5E0") } },
+            // Water drops, pointing where they fly.
+            ["splash"] = new FxPreset { kind = "drop", count = 11, angle = new(45, 135), speed = new(420, 860), life = new(0.5f, 0.75f), size0 = new(30, 46), grow = 0.6f, gravity = -1900f, drag = 0.6f, spread = 20f, alongVelocity = true, colors = new[] { C("#8FD3FF"), C("#BDE7FF"), C("#FFFFFF") } },
+            // A stream from a jug: drops falling in a line.
+            ["stream"] = new FxPreset { kind = "drop", count = 2, angle = new(265, 275), speed = new(60, 140), life = new(0.45f, 0.6f), size0 = new(30, 42), grow = 0.85f, gravity = -1700f, drag = 0.3f, spread = 8f, alongVelocity = true, colors = new[] { C("#7CC8FF"), C("#A8DBFF") } },
+            // Hot oil drops (smaller, golden).
+            ["oil"] = new FxPreset { kind = "drop", count = 8, angle = new(55, 125), speed = new(320, 620), life = new(0.35f, 0.55f), size0 = new(20, 30), grow = 0.6f, gravity = -1800f, drag = 0.5f, spread = 30f, alongVelocity = true, colors = new[] { C("#FFC94A"), C("#FFE08A") } },
+            // Sugar or snow from a sieve: falls slowly and sways.
+            ["sugar"] = new FxPreset { kind = "dot", count = 3, angle = new(250, 290), speed = new(40, 120), life = new(0.8f, 1.1f), size0 = new(12, 20), grow = 0.9f, gravity = -520f, drag = 1.5f, sway = 40f, spread = 55f, colors = new[] { C("#FFFFFF"), C("#FFFDF6") } },
+            // Bubbles in a pot or in foam: rise and grow.
+            ["bubbles"] = new FxPreset { kind = "ring", count = 4, angle = new(70, 110), speed = new(60, 160), life = new(0.5f, 0.9f), size0 = new(18, 34), grow = 1.6f, gravity = 80f, drag = 1.5f, sway = 25f, spread = 60f, colors = new[] { C("#FFFFFFD0"), C("#FFF4C8D0") } },
+            // Steam: slow, big, faint.
+            ["steam"] = new FxPreset { kind = "dot", count = 2, angle = new(80, 100), speed = new(50, 110), life = new(1.4f, 2f), size0 = new(60, 90), grow = 3f, gravity = 15f, drag = 0.8f, sway = 30f, spread = 40f, colors = new[] { C("#FFFFFF60") } },
+            // Soap foam: white-pink bubbles that stay a moment.
+            ["foam"] = new FxPreset { kind = "ring", count = 5, angle = new(0, 360), speed = new(30, 120), life = new(0.7f, 1.2f), size0 = new(30, 60), grow = 1.4f, gravity = 0f, drag = 3f, spread = 40f, colors = new[] { C("#FFFFFFE0"), C("#F8D8FFE0"), C("#D8EEFFE0") } },
+        };
+    }
+
+    /// <summary>Particle and shadow textures drawn in code: soft dot, four-point sparkle, drop, ring, soft ellipse.</summary>
+    public static class FxTextures
+    {
+        private static readonly Dictionary<string, Texture2D> Cache = new();
+
+        public static Texture2D Get(string kind)
+        {
+            if (Cache.TryGetValue(kind, out var t) && t != null) return t;
+            t = Resources.Load<Texture2D>("Play/fx/" + kind);
+            if (t == null) t = Draw(kind);
+            Cache[kind] = t;
+            return t;
+        }
+
+        private static Texture2D Draw(string kind)
+        {
+            int w = 64, h = 64;
+            if (kind == "shadow") { w = 128; h = 48; }
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w * 2f - 1f, v = (y + 0.5f) / h * 2f - 1f;
+                float a = kind switch
+                {
+                    "star" => Star(u, v),
+                    "drop" => Drop(u, v),
+                    "ring" => Ring(u, v),
+                    "shadow" => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)), 1.6f),
+                    _ => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)), 1.3f),
+                };
+                byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f);
+                px[y * w + x] = kind == "shadow" ? new Color32(60, 40, 30, b) : new Color32(255, 255, 255, b);
+            }
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "fx_" + kind };
+            t.SetPixels32(px);
+            t.Apply(false, true);
+            return t;
+        }
+
+        // Four rounded points (an astroid) with a soft glow around.
+        private static float Star(float u, float v)
+        {
+            float s = Mathf.Pow(Mathf.Abs(u), 0.5f) + Mathf.Pow(Mathf.Abs(v), 0.5f);
+            float core = Mathf.Clamp01((1f - s) * 6f);
+            float glow = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v)) * 0.35f;
+            return Mathf.Max(core, glow * glow);
+        }
+
+        // A round bottom and a point on top (the texture is turned along the flight).
+        private static float Drop(float u, float v)
+        {
+            float cy = -0.35f, r = 0.55f;
+            float d = Mathf.Sqrt(u * u + (v - cy) * (v - cy));
+            float body = Mathf.Clamp01((r - d) * 12f);
+            float tip = v > cy ? Mathf.Clamp01((r * (1f - (v - cy) / (1f - cy)) - Mathf.Abs(u)) * 12f) : 0f;
+            float a = Mathf.Max(body, tip);
+            // A white highlight inside is left to the colour; the edge is a bit darker via alpha.
+            return a;
+        }
+
+        private static float Ring(float u, float v)
+        {
+            float d = Mathf.Sqrt(u * u + v * v);
+            float edge = Mathf.Clamp01(1f - Mathf.Abs(d - 0.78f) / 0.16f);
+            float fill = d < 0.78f ? 0.18f : 0f;
+            float shine = Mathf.Clamp01(1f - Mathf.Sqrt((u + 0.35f) * (u + 0.35f) + (v - 0.35f) * (v - 0.35f)) / 0.2f);
+            return Mathf.Max(edge, Mathf.Max(fill, shine)) * (d < 0.96f ? 1f : 0f);
+        }
+    }
+}

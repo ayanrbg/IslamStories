@@ -1,0 +1,578 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FairyTales.Lessons.Play
+{
+    /// <summary>A gesture of the hint hand (or of the demo finger, which really presses).</summary>
+    public class Gesture
+    {
+        public List<Vector2> points = new();
+        /// <summary>&gt; 0: taps at the first point instead of a path.</summary>
+        public int taps;
+        /// <summary>World units a second along the path.</summary>
+        public float speed = 900f;
+        /// <summary>Hold the finger still at the start before moving (a grab).</summary>
+        public float hold = 0.15f;
+        /// <summary>Keep the finger down at the end (pouring takes a while).</summary>
+        public float holdEnd;
+
+        public static Gesture Tap(Vector2 at, int taps = 2) => new() { points = { at }, taps = taps };
+        public static Gesture Path(float speed, params Vector2[] pts) => new() { points = new List<Vector2>(pts), speed = speed };
+    }
+
+    /// <summary>
+    /// One simple gesture of a level (plan §2.16). No wrong moves: a miss gently undoes itself, a tap where a
+    /// drag is expected still works (the thing flies by itself). Every touch answers at once.
+    /// </summary>
+    public abstract class PlayStep
+    {
+        protected PlayStage S;
+        protected PlayStepData D;
+        public bool Done { get; protected set; }
+
+        public static PlayStep Create(PlayStepData d, PlayStage s)
+        {
+            PlayStep step = d.type switch
+            {
+                "drag" => new DragStep(),
+                "tap" => new TapStep(),
+                "rub" => new RubStep(),
+                "shake" => new ShakeStep(),
+                "pour" => new PourStep(),
+                "swipe" => new SwipeStep(),
+                _ => null,
+            };
+            if (step == null) { Debug.LogWarning($"[Play] unknown step type {d.type}"); return null; }
+            step.S = s;
+            step.D = d;
+            return step;
+        }
+
+        public virtual void Begin() { }
+        public virtual void OnDown(Vector2 p) { }
+        public virtual void OnMove(Vector2 p) { }
+        public virtual void OnUp(Vector2 p) { }
+        public virtual void Tick(float dt) { }
+        /// <summary>Wrap-up after <see cref="Done"/> (things still flying land first).</summary>
+        public virtual IEnumerator Finish() { yield break; }
+        public abstract Gesture Hint();
+        /// <summary>Where the «well done» sparkles burst.</summary>
+        public virtual Vector2 Focus => Target != null ? Target.Center : Vector2.zero;
+        public virtual bool Busy => false;
+
+        protected PropView Target => S.Prop(D.target);
+        protected PropView Tool => S.Prop(D.tool);
+        protected Sprite StateSprite(PropView p) =>
+            p?.Data?.states != null && D.state != null && p.Data.states.TryGetValue(D.state, out var s) ? S.Sprite(s) : null;
+    }
+
+    // ─────────────────────────── drag: bring things to a target ───────────────────────────
+
+    public class DragStep : PlayStep
+    {
+        private readonly List<PropView> _left = new();
+        private readonly List<Vector2> _slots = new();
+        private int _placed, _flying;
+        private PropView _held;
+        private Vector2 _grabOffset, _downAt;
+        private bool _moved, _over;
+
+        public override bool Busy => _flying > 0 || _held != null;
+
+        public override void Begin()
+        {
+            foreach (var id in D.items ?? new List<string>())
+            {
+                var p = S.Prop(id);
+                if (p != null) { _left.Add(p); p.Home = p.Pos; }
+            }
+            var t = Target;
+            int n = _left.Count;
+            for (int i = 0; i < n; i++)
+            {
+                if (D.slots != null && i < D.slots.Count && D.slots[i].Length >= 2)
+                    _slots.Add(t.Pos + new Vector2(D.slots[i][0], D.slots[i][1]));
+                else
+                {
+                    // Spread along the target's top: a plate holds them side by side.
+                    float span = t.Size.x * 0.42f;
+                    float x = n == 1 ? 0f : Mathf.Lerp(-span, span, i / (float)(n - 1));
+                    _slots.Add(t.Pos + new Vector2(x, D.land == "into" ? t.Size.y * 0.6f : t.Size.y * 0.25f));
+                }
+            }
+        }
+
+        private bool InZone(PropView item)
+        {
+            var t = Target;
+            var c = item.Center;
+            var tc = t.Pos + new Vector2(0f, t.Size.y * 0.5f);
+            var half = new Vector2(t.Size.x * 0.65f + item.Size.x * 0.25f, t.Size.y * 0.75f + item.Size.y * 0.35f);
+            return Mathf.Abs(c.x - tc.x) < half.x && Mathf.Abs(c.y - tc.y) < half.y;
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            if (_held != null) return;
+            for (int i = _left.Count - 1; i >= 0; i--)
+            {
+                if (!_left[i].Contains(p)) continue;
+                _held = _left[i];
+                // The item jumps a little above the finger, so the finger does not hide it.
+                _grabOffset = _held.Pos - p + new Vector2(0f, -_held.Size.y * 0.15f);
+                _downAt = p;
+                _moved = false;
+                _held.Grab();
+                S.BringToFront(_held);
+                S.Sfx.Play("pick");
+                return;
+            }
+            // A touch on the target or on empty table: the target answers anyway.
+            if (Target.Contains(p)) { Target.Kick(0.1f, 3f); S.Sfx.Play("tick", 0.6f); }
+        }
+
+        public override void OnMove(Vector2 p)
+        {
+            if (_held == null) return;
+            if ((p - _downAt).sqrMagnitude > 30f * 30f) _moved = true;
+            _held.MoveTo(p + _grabOffset);
+            bool over = InZone(_held);
+            if (over && !_over) { Target.Kick(0.06f, 2f); S.Sfx.Play("tick", 0.5f); }
+            _over = over;
+        }
+
+        public override void OnUp(Vector2 p)
+        {
+            if (_held == null) return;
+            var item = _held;
+            _held = null;
+            item.Release();
+            _over = false;
+            if (!_moved || InZone(item)) Place(item, _moved ? 70f : 220f, _moved ? 0.3f : 0.55f);
+            else
+            {
+                S.Sfx.Play("back", 0.7f);
+                item.ReturnHome();
+            }
+        }
+
+        private void Place(PropView item, float arc, float time)
+        {
+            _left.Remove(item);
+            var slot = _slots[Mathf.Min(_placed, _slots.Count - 1)];
+            _placed++;
+            _flying++;
+            if (time > 0.4f) S.Sfx.Play("whoosh", 0.5f);
+            if (D.land == "into")
+            {
+                item.FlyTo(slot, arc + 80f, time, () =>
+                {
+                    // Sinks into the pot: a splash, the pot jumps, bubbles.
+                    item.Puff();
+                    S.Fx(D.fx ?? "splash", slot + new Vector2(0f, 10f));
+                    S.Fx("bubbles", slot);
+                    S.Sfx.Play("splash");
+                    Target.Kick(0.16f, Random.Range(-4f, 4f));
+                    _flying--;
+                }, 0.1f);
+            }
+            else
+            {
+                item.FlyTo(slot, arc, time, () =>
+                {
+                    S.Fx(D.fx ?? "dust", slot);
+                    S.Sfx.Play("plop");
+                    Target.Kick(0.1f, Random.Range(-3f, 3f));
+                    item.Home = slot;
+                    _flying--;
+                });
+            }
+            if (_left.Count == 0) Done = true;
+        }
+
+        public override IEnumerator Finish()
+        {
+            while (_flying > 0) yield return null;
+        }
+
+        public override Gesture Hint()
+        {
+            if (_left.Count == 0) return null;
+            var item = _left[0];
+            var from = item.Center;
+            var to = Target.Pos + new Vector2(0f, Target.Size.y * 0.6f);
+            var mid = (from + to) * 0.5f + new Vector2(0f, 160f);
+            return Gesture.Path(1000f, from, mid, to);
+        }
+
+        public override Vector2 Focus => Target.Center;
+    }
+
+    // ─────────────────────────── tap: knock, light, ring ───────────────────────────
+
+    public class TapStep : PlayStep
+    {
+        private int _taps;
+        private Sprite _next;
+
+        public override void Begin()
+        {
+            _next = StateSprite(Target);
+            if (_next != null) Target.Prepare(_next);
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            if (Done || !Target.Contains(p)) return;
+            _taps++;
+            Target.Kick(0.2f, Random.Range(-6f, 6f));
+            S.Fx(D.fx ?? "sparkle", p, 6);
+            S.Sfx.Play("pop", 1f, 0.05f, 0.04f, 1f + _taps * 0.08f);
+            if (_next != null) Target.Blend(_taps / (float)Mathf.Max(1, D.count));
+            if (_taps >= Mathf.Max(1, D.count))
+            {
+                Target.Commit();
+                Done = true;
+            }
+        }
+
+        public override Gesture Hint() => Gesture.Tap(Target.Center, 2);
+    }
+
+    // ─────────────────────────── rub: knead, scrub, polish ───────────────────────────
+
+    public class RubStep : PlayStep
+    {
+        private bool _rubbing;
+        private Vector2 _last;
+        private float _travel, _fxAt, _sndAt;
+        private Sprite _next;
+        private int _milestone;
+        private float Need => D.amount > 0f ? D.amount : 3000f;
+
+        public override void Begin()
+        {
+            _next = StateSprite(Target);
+            if (_next != null) Target.Prepare(_next);
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            if (!Target.Contains(p, 1.15f)) return;
+            _rubbing = true;
+            _last = p;
+            Target.Kick(0.1f);
+            S.Sfx.Play("squish", 0.7f);
+        }
+
+        public override void OnMove(Vector2 p)
+        {
+            if (!_rubbing || Done) return;
+            var delta = p - _last;
+            _last = p;
+            if (!Target.Contains(p, 1.25f)) return;
+            float d = Mathf.Min(delta.magnitude, 120f);
+            _travel += d;
+
+            var soft = Target.Soft;
+            if (soft != null)
+            {
+                var local = (Vector2)soft.rectTransform.InverseTransformPoint(S.Main.TransformPoint(p));
+                var localDelta = (Vector2)soft.rectTransform.InverseTransformVector(S.Main.TransformVector(delta));
+                soft.Poke(local, localDelta);
+            }
+            else Target.Kick(0f, Mathf.Clamp(delta.x * 0.05f, -3f, 3f));
+
+            if (_travel - _fxAt > 90f) { _fxAt = _travel; S.Fx(D.fx ?? "flour", p + new Vector2(0f, 30f), -1, delta * 2f); }
+            if (_travel - _sndAt > 380f) { _sndAt = _travel; S.Sfx.Play("squish", 0.6f); Target.Kick(0.07f); }
+
+            float t = Mathf.Clamp01(_travel / Need);
+            if (_next != null) Target.Blend(t);
+            int m = Mathf.FloorToInt(t * 3f);
+            if (m > _milestone && m < 3)
+            {
+                _milestone = m;
+                // Progress shows in the thing itself: kneaded dough spreads and settles lower.
+                if (Target.Soft != null) Target.Morph(new Vector2(1f + 0.06f * m, 1f - 0.06f * m));
+                Target.Kick(0.12f, Random.Range(-4f, 4f));
+                S.Fx("sparkle", Target.Center, 5);
+                S.Sfx.Play("pop", 0.6f, 0.04f, 0.04f, 1f + m * 0.12f);
+            }
+            if (t >= 1f)
+            {
+                Target.Commit();
+                Done = true;
+            }
+        }
+
+        public override void OnUp(Vector2 p) => _rubbing = false;
+
+        public override Gesture Hint()
+        {
+            var c = Target.Pos + new Vector2(0f, Target.Size.y * 0.5f);
+            float rx = Target.Size.x * 0.3f, ry = Target.Size.y * 0.22f;
+            var g = new Gesture { speed = 1100f, hold = 0.1f };
+            for (int i = 0; i <= 40; i++)
+            {
+                float a = i / 20f * Mathf.PI * 2f;
+                g.points.Add(c + new Vector2(Mathf.Cos(a) * rx, Mathf.Sin(a) * ry));
+            }
+            return g;
+        }
+    }
+
+    // ─────────────────────────── shake: a sieve, a salt shaker, a watering can over things ───────────────────────────
+
+    public class ShakeStep : PlayStep
+    {
+        private PropView _tool;
+        private readonly List<PropView> _items = new();
+        private bool _held;
+        private Vector2 _grabOffset, _last;
+        private float _travel, _fxAt, _sndAt;
+        private float Need => D.amount > 0f ? D.amount : 2400f;
+
+        public override void Begin()
+        {
+            _tool = Tool;
+            _tool.Home = _tool.Pos;
+            foreach (var id in D.items ?? new List<string>())
+            {
+                var p = S.Prop(id);
+                if (p == null) continue;
+                _items.Add(p);
+                var s = StateSprite(p);
+                if (s != null) p.Prepare(s);
+            }
+        }
+
+        private Rect Zone()
+        {
+            var r = new Rect();
+            bool first = true;
+            foreach (var p in _items.Count > 0 ? _items : new List<PropView> { Target })
+            {
+                if (p == null) continue;
+                var pr = new Rect(p.Pos.x - p.Size.x / 2f, p.Pos.y, p.Size.x, p.Size.y);
+                if (first) { r = pr; first = false; }
+                else r = Rect.MinMaxRect(Mathf.Min(r.xMin, pr.xMin), Mathf.Min(r.yMin, pr.yMin), Mathf.Max(r.xMax, pr.xMax), Mathf.Max(r.yMax, pr.yMax));
+            }
+            return r;
+        }
+
+        /// <summary>Where things fall from: the bottom middle of the tool's picture.</summary>
+        private Vector2 Spout => _tool.Pos + new Vector2(0f, _tool.Height + _tool.Size.y * 0.25f);
+
+        public override void OnDown(Vector2 p)
+        {
+            if (!_tool.Contains(p, 1.3f)) return;
+            _held = true;
+            _grabOffset = _tool.Pos - p;
+            _last = p;
+            _tool.Grab();
+            S.BringToFront(_tool);
+            S.Sfx.Play("pick");
+        }
+
+        public override void OnMove(Vector2 p)
+        {
+            if (!_held || Done) return;
+            var delta = p - _last;
+            _last = p;
+            _tool.MoveTo(p + _grabOffset);
+            var z = Zone();
+            var sp = Spout;
+            bool over = sp.x > z.xMin - 40f && sp.x < z.xMax + 40f && sp.y > z.yMin;
+            if (!over) return;
+            _travel += Mathf.Min(delta.magnitude, 120f);
+            if (_travel - _fxAt > 26f) { _fxAt = _travel; S.Fx(D.fx ?? "sugar", sp); }
+            if (_travel - _sndAt > 160f) { _sndAt = _travel; S.Sfx.Play("shake", 0.6f); }
+            float t = Mathf.Clamp01(_travel / Need);
+            foreach (var it in _items) it.Blend(t);
+            if (t >= 1f)
+            {
+                foreach (var it in _items) { it.Commit(); it.Kick(0.12f); }
+                Done = true;
+                Release();
+            }
+        }
+
+        public override void OnUp(Vector2 p) { if (_held) Release(); }
+
+        private void Release()
+        {
+            _held = false;
+            _tool.Release();
+            _tool.ReturnHome();
+        }
+
+        public override Gesture Hint()
+        {
+            var z = Zone();
+            var from = _tool.Center;
+            float y = z.yMax + _tool.Size.y * 0.1f;
+            return Gesture.Path(900f, from,
+                new Vector2(z.xMin + z.width * 0.2f, y), new Vector2(z.xMax - z.width * 0.2f, y),
+                new Vector2(z.xMin + z.width * 0.2f, y), new Vector2(z.xMax - z.width * 0.2f, y));
+        }
+
+        public override Vector2 Focus => Zone().center;
+    }
+
+    // ─────────────────────────── pour: a jug or a kumgan over a glass, a basin, a plant ───────────────────────────
+
+    public class PourStep : PlayStep
+    {
+        private PropView _tool;
+        private bool _held;
+        private Vector2 _grabOffset;
+        private float _poured, _fxAt, _sndAt;
+        private Sprite _next;
+        private float Need => D.amount > 0f ? D.amount : 2.2f;
+
+        public override void Begin()
+        {
+            _tool = Tool;
+            _tool.Home = _tool.Pos;
+            _next = StateSprite(Target);
+            if (_next != null) Target.Prepare(_next);
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            if (!_tool.Contains(p, 1.3f)) return;
+            _held = true;
+            _grabOffset = _tool.Pos - p;
+            _tool.Grab();
+            S.BringToFront(_tool);
+            S.Sfx.Play("pick");
+        }
+
+        public override void OnMove(Vector2 p)
+        {
+            if (_held) _tool.MoveTo(p + _grabOffset);
+        }
+
+        public override void OnUp(Vector2 p)
+        {
+            if (!_held) return;
+            _held = false;
+            _tool.Release();
+            _tool.SetTilt(0f);
+            if (!Done) _tool.ReturnHome();
+        }
+
+        /// <summary>The vessel is above the target: pouring.</summary>
+        private bool Over(out float side)
+        {
+            var t = Target;
+            side = Mathf.Sign(t.Pos.x - _tool.Pos.x);
+            float dx = Mathf.Abs(_tool.Pos.x - t.Pos.x);
+            float above = _tool.Pos.y + _tool.Height - (t.Pos.y + t.Size.y * 0.6f);
+            return dx < t.Size.x * 0.5f + _tool.Size.x * 0.6f && above > 0f && above < 900f;
+        }
+
+        public override void Tick(float dt)
+        {
+            if (!_held || Done) return;
+            if (!Over(out var side)) { _tool.SetTilt(0f); return; }
+            // Tilts towards the target, the stream starts once it is tilted enough.
+            _tool.SetTilt(-side * 62f);
+            if (Mathf.Abs(_tool.Tilt) < 40f) return;
+            _poured += dt;
+            var spout = _tool.Pos + new Vector2(side * _tool.Size.x * 0.45f, _tool.Height + _tool.Size.y * 0.6f);
+            if (_poured - _fxAt > 0.03f)
+            {
+                _fxAt = _poured;
+                S.Fx(D.fx ?? "stream", spout, 2, new Vector2(side * 120f, 0f));
+            }
+            if (_poured - _sndAt > 0.22f)
+            {
+                _sndAt = _poured;
+                S.Sfx.Play("pour", 0.7f);
+                // Where the stream lands: small splashes on the water.
+                S.Fx("splash", Target.Pos + new Vector2(side * -Target.Size.x * 0.1f, Target.Size.y * 0.7f), 3);
+            }
+            float t = Mathf.Clamp01(_poured / Need);
+            if (_next != null) Target.Blend(t);
+            if (Random.value < dt * 4f) Target.Kick(0.04f);
+            if (t >= 1f)
+            {
+                Target.Commit();
+                Done = true;
+                _held = false;
+                _tool.Release();
+                _tool.SetTilt(0f);
+                _tool.ReturnHome();
+            }
+        }
+
+        public override Gesture Hint()
+        {
+            var t = Target;
+            var over = t.Pos + new Vector2(-t.Size.x * 0.6f, t.Size.y + _tool.Size.y * 0.4f);
+            var g = Gesture.Path(800f, _tool.Center, over);
+            g.holdEnd = Need + 0.6f;
+            return g;
+        }
+    }
+
+    // ─────────────────────────── swipe: cut, roll, wipe along a line ───────────────────────────
+
+    public class SwipeStep : PlayStep
+    {
+        private bool _on;
+        private float _best;
+        private Vector2 A => Target.Pos + D.From;
+        private Vector2 B => Target.Pos + D.To;
+
+        public override void Begin() => S.ShowGuide(A, B);
+
+        private float Along(Vector2 p, out float off)
+        {
+            var ab = B - A;
+            float t = Vector2.Dot(p - A, ab) / ab.sqrMagnitude;
+            var near = A + ab * Mathf.Clamp01(t);
+            off = (p - near).magnitude;
+            return t;
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            Along(p, out var off);
+            if (off > 110f) return;
+            _on = true;
+            S.Sfx.Play("tick");
+        }
+
+        public override void OnMove(Vector2 p)
+        {
+            if (!_on || Done) return;
+            float t = Along(p, out var off);
+            if (off > 150f) return;
+            if (t > _best + 0.04f)
+            {
+                _best = Mathf.Min(1f, t);
+                S.SetGuideFill(_best);
+                S.Fx("dust", A + (B - A) * _best, 1);
+                S.Sfx.Play("swish", 0.5f, 0.1f, 0.12f);
+            }
+            if (_best >= 0.97f)
+            {
+                Done = true;
+                S.HideGuide();
+                Target.Kick(0.18f, Random.Range(-4f, 4f));
+                var next = StateSprite(Target);
+                if (next != null) Target.CrossFade(next, 0.2f);
+                S.Fx(D.fx ?? "sparkle", (A + B) * 0.5f, 8);
+            }
+        }
+
+        public override void OnUp(Vector2 p) => _on = false;
+
+        public override Gesture Hint() => Gesture.Path(700f, A, B);
+
+        public override Vector2 Focus => (A + B) * 0.5f;
+    }
+}

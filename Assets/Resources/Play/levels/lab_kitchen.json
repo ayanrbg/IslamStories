@@ -1,0 +1,301 @@
+{
+  "id": "lab_kitchen",
+  "art": [
+    "Games/dastarkhan/art",
+    "Games/tahara/art"
+  ],
+  "backdrop": "#F7E8D6",
+  "startShot": "wide",
+  "endShot": "serve_wide",
+  "shots": {
+    "wide": {
+      "x": -120,
+      "y": -150,
+      "h": 1100,
+      "minW": 1800
+    },
+    "board": {
+      "x": 2800,
+      "y": -230,
+      "h": 800,
+      "minW": 1300
+    },
+    "kazan": {
+      "x": 5450,
+      "y": -200,
+      "h": 1000,
+      "minW": 1500
+    },
+    "serve": {
+      "x": 8400,
+      "y": -210,
+      "h": 880,
+      "minW": 1350
+    },
+    "serve_wide": {
+      "x": 8400,
+      "y": -120,
+      "h": 1150,
+      "minW": 1700
+    }
+  },
+  "props": [
+    {
+      "id": "table_front",
+      "color": "#E2B888",
+      "x": 4000,
+      "y": -1700,
+      "w": 16000,
+      "h": 1140,
+      "shadow": false
+    },
+    {
+      "id": "table_top",
+      "color": "#F2D5AC",
+      "x": 4000,
+      "y": -560,
+      "w": 16000,
+      "h": 330,
+      "shadow": false
+    },
+    {
+      "id": "table_edge",
+      "color": "#EAC597",
+      "x": 4000,
+      "y": -572,
+      "w": 16000,
+      "h": 18,
+      "shadow": false
+    },
+    {
+      "id": "plate",
+      "sprite": "plate",
+      "x": 330,
+      "y": -470,
+      "w": 700,
+      "flat": 0.55
+    },
+    {
+      "id": "dates",
+      "sprite": "dates",
+      "x": -460,
+      "y": -330,
+      "w": 300,
+      "idle": "breathe"
+    },
+    {
+      "id": "apple",
+      "sprite": "apple",
+      "x": -760,
+      "y": -390,
+      "w": 230,
+      "idle": "breathe"
+    },
+    {
+      "id": "bread",
+      "sprite": "bread",
+      "x": -150,
+      "y": -430,
+      "w": 300,
+      "flat": 0.6,
+      "idle": "breathe"
+    },
+    {
+      "id": "board",
+      "sprite": "board",
+      "x": 2800,
+      "y": -480,
+      "w": 820,
+      "flat": 0.55
+    },
+    {
+      "id": "dough",
+      "sprite": "dough",
+      "x": 2800,
+      "y": -420,
+      "w": 430,
+      "soft": true,
+      "idle": "breathe"
+    },
+    {
+      "id": "sheet",
+      "sprite": "dough_sheet",
+      "x": 2800,
+      "y": -440,
+      "w": 600,
+      "flat": 0.5,
+      "hidden": true
+    },
+    {
+      "id": "board2",
+      "sprite": "board",
+      "x": 4950,
+      "y": -500,
+      "w": 560,
+      "flat": 0.55
+    },
+    {
+      "id": "raw1",
+      "sprite": "baursak_raw",
+      "x": 4840,
+      "y": -430,
+      "w": 150
+    },
+    {
+      "id": "raw2",
+      "sprite": "baursak_raw",
+      "x": 4960,
+      "y": -405,
+      "w": 150
+    },
+    {
+      "id": "raw3",
+      "sprite": "baursak_raw",
+      "x": 5080,
+      "y": -430,
+      "w": 150
+    },
+    {
+      "id": "kazan",
+      "sprite": "kazan",
+      "x": 5700,
+      "y": -520,
+      "w": 580,
+      "ambient": "steam"
+    },
+    {
+      "id": "plate2",
+      "sprite": "plate",
+      "x": 8300,
+      "y": -500,
+      "w": 760,
+      "flat": 0.55,
+      "hidden": true
+    },
+    {
+      "id": "b1",
+      "sprite": "baursak",
+      "x": 8160,
+      "y": -440,
+      "w": 210,
+      "hidden": true,
+      "states": {
+        "sugar": "baursak_sugar"
+      }
+    },
+    {
+      "id": "b2",
+      "sprite": "baursak",
+      "x": 8440,
+      "y": -440,
+      "w": 210,
+      "hidden": true,
+      "states": {
+        "sugar": "baursak_sugar"
+      }
+    },
+    {
+      "id": "b3",
+      "sprite": "baursak",
+      "x": 8300,
+      "y": -395,
+      "w": 210,
+      "hidden": true,
+      "states": {
+        "sugar": "baursak_sugar"
+      }
+    },
+    {
+      "id": "sieve",
+      "sprite": "sieve",
+      "x": 8900,
+      "y": -380,
+      "w": 250,
+      "idle": "alive"
+    }
+  ],
+  "steps": [
+    {
+      "type": "drag",
+      "shot": "wide",
+      "items": [
+        "dates",
+        "bread",
+        "apple"
+      ],
+      "target": "plate",
+      "slots": [
+        [
+          -150,
+          70
+        ],
+        [
+          140,
+          50
+        ],
+        [
+          0,
+          110
+        ]
+      ]
+    },
+    {
+      "type": "rub",
+      "shot": "board",
+      "target": "dough",
+      "amount": 1900,
+      "fx": "flour",
+      "hideAfter": [
+        "dough"
+      ],
+      "showAfter": [
+        "sheet"
+      ]
+    },
+    {
+      "type": "drag",
+      "shot": "kazan",
+      "items": [
+        "raw1",
+        "raw2",
+        "raw3"
+      ],
+      "target": "kazan",
+      "land": "into",
+      "fx": "oil",
+      "slots": [
+        [
+          -110,
+          320
+        ],
+        [
+          0,
+          335
+        ],
+        [
+          110,
+          320
+        ]
+      ]
+    },
+    {
+      "type": "shake",
+      "shot": "serve",
+      "show": [
+        "plate2",
+        "b1",
+        "b2",
+        "b3"
+      ],
+      "tool": "sieve",
+      "items": [
+        "b1",
+        "b2",
+        "b3"
+      ],
+      "state": "sugar",
+      "fx": "sugar",
+      "amount": 2600
+    }
+  ]
+}
