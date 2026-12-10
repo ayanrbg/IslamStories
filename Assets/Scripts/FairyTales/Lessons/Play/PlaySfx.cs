@@ -17,6 +17,8 @@ namespace FairyTales.Lessons.Play
         private readonly List<AudioSource> _sources = new();
         private readonly Dictionary<string, float> _last = new();
         public float volume = 0.8f;
+        /// <summary>Lowered while the voice speaks (PlayStage).</summary>
+        [System.NonSerialized] public float duck = 1f;
 
         private void Awake()
         {
@@ -42,7 +44,7 @@ namespace FairyTales.Lessons.Play
             free ??= _sources[Random.Range(0, _sources.Count)];
             free.clip = clip;
             free.pitch = pitch * (1f + Random.Range(-jitter, jitter));
-            free.volume = volume * vol;
+            free.volume = volume * vol * duck;
             free.Play();
         }
 

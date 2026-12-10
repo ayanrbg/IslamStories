@@ -48,6 +48,11 @@ namespace FairyTales.Lessons.Play
         private float _punch, _punchV;
         private string _shot;
 
+        private AudioSource _voice;
+        private int _hints;
+        /// <summary>The voice language (ru | kz | en): the app's lesson language unless set.</summary>
+        public string lang;
+
         private PlayStep _step;
         private float _idle;
         private Coroutine _hint;
@@ -80,6 +85,9 @@ namespace FairyTales.Lessons.Play
             _view = (RectTransform)transform;
             Sfx = gameObject.GetComponent<PlaySfx>();
             if (Sfx == null) Sfx = gameObject.AddComponent<PlaySfx>();
+            _voice = gameObject.AddComponent<AudioSource>();
+            _voice.playOnAwake = false;
+            if (string.IsNullOrEmpty(lang)) lang = LessonStrings.Lang;
 
             _backdrop = NewImage("Backdrop", _view, stretch: true);
             _backdrop.color = ColorUtility.TryParseHtmlString(Level.backdrop, out var bc) ? bc : new Color(0.95f, 0.9f, 0.82f);
@@ -265,6 +273,8 @@ namespace FairyTales.Lessons.Play
                 if (_step == null) continue;
                 _step.Begin();
                 _idle = 0f;
+                _hints = 0;
+                Say(d.say);
                 // In the video the first step shows the idle hint once, then the finger plays.
                 bool showHint = autoplay && i == 0;
                 while (!_step.Done)
@@ -282,7 +292,9 @@ namespace FairyTales.Lessons.Play
                 }
                 StopHint();
                 yield return _step.Finish();
+                _step.Dispose();
                 Celebrate(_step.Focus, big: false);
+                Praise();
                 yield return Wait(0.6f);
 
                 if (d.hideAfter is { Count: > 0 })
@@ -311,7 +323,8 @@ namespace FairyTales.Lessons.Play
                 DOVirtual.DelayedCall(wave, () => pp.Hop(90f, 0.4f)).SetTarget(this);
                 wave += 0.08f;
             }
-            yield return Wait(2f);
+            Say("all_done");
+            yield return Wait(2.4f);
             Finished = true;
             Completed?.Invoke();
         }
@@ -484,6 +497,40 @@ namespace FairyTales.Lessons.Play
         public void SetGuideFill(float t) => _guideFill.rectTransform.sizeDelta = new Vector2(_guide.sizeDelta.x * t, 12f);
         public void HideGuide() => _guide.gameObject.SetActive(false);
 
+        // ─────────────────────────── voice ───────────────────────────
+
+        /// <summary>
+        /// Says a prompt: Resources/Play/voice/&lt;lang&gt;/&lt;key&gt;, else the word games' Games/common/voice/&lt;lang&gt;/&lt;key&gt;.
+        /// Stand-ins are Edge TTS (Tools/games/playvoice.js); the real voice (ElevenLabs, stage 6) keeps the names.
+        /// While the voice speaks, the sounds of actions step back.
+        /// </summary>
+        public void Say(string key)
+        {
+            if (string.IsNullOrEmpty(key) || _voice == null) return;
+            var clip = Resources.Load<AudioClip>($"Play/voice/{lang}/{key}");
+            if (clip == null) clip = Resources.Load<AudioClip>($"Games/common/voice/{lang}/{key}");
+            if (clip == null) { Debug.LogWarning($"[Play] no voice {lang}/{key}"); return; }
+            _voice.Stop();
+            _voice.clip = clip;
+            _voice.Play();
+        }
+
+        private int _lastPraise = -1;
+
+        /// <summary>A different «well done» each time (5 of them, never the same twice in a row).</summary>
+        private void Praise()
+        {
+            int n;
+            do n = UnityEngine.Random.Range(1, 6); while (n == _lastPraise);
+            _lastPraise = n;
+            Say("praise_" + n);
+        }
+
+        private void Update()
+        {
+            if (Sfx != null && _voice != null) Sfx.duck = Mathf.MoveTowards(Sfx.duck, _voice.isPlaying ? 0.55f : 1f, Time.deltaTime * 3f);
+        }
+
         // ─────────────────────────── input ───────────────────────────
 
         internal void Pointer(int phase, int id, Vector2 screen, Camera cam)
@@ -530,6 +577,7 @@ namespace FairyTales.Lessons.Play
         private IEnumerator Finger(Gesture g, bool press)
         {
             if (g == null || g.points.Count == 0) { _hint = null; yield break; }
+            if (!press && ++_hints % 2 == 0) Say(_step?.HintSay);
             _finger = press;
             DOTween.Kill(_hand);
             _hand.gameObject.SetActive(true);

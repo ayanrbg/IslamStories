@@ -27,10 +27,16 @@
       "minW": 1150
     },
     "wide": {
-      "x": 2300,
+      "x": 3400,
       "y": -120,
       "h": 1500,
-      "minW": 4000
+      "minW": 8200
+    },
+    "letter": {
+      "x": 6800,
+      "y": -230,
+      "h": 900,
+      "minW": 1200
     }
   },
   "props": [
@@ -90,6 +96,14 @@
       "y": -440,
       "w": 420,
       "idle": "alive"
+    },
+    {
+      "id": "letter_ba",
+      "sprite": "Letters/ba",
+      "x": 6800,
+      "y": -560,
+      "w": 720,
+      "shadow": false
     }
   ],
   "steps": [
@@ -104,21 +118,31 @@
       "to": [
         280,
         75
-      ]
+      ],
+      "say": "cut"
     },
     {
       "type": "pour",
       "shot": "pour",
       "tool": "kumgan",
       "target": "basin",
-      "amount": 2
+      "amount": 2,
+      "say": "pour"
     },
     {
       "type": "tap",
       "shot": "soap",
       "target": "soap",
       "count": 4,
-      "fx": "foam"
+      "fx": "foam",
+      "say": "soap"
+    },
+    {
+      "type": "trace",
+      "shot": "letter",
+      "target": "letter_ba",
+      "letter": "ب",
+      "say": "trace"
     }
   ]
 }

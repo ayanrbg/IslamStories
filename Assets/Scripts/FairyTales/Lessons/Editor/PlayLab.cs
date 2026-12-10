@@ -59,6 +59,7 @@ namespace FairyTales.Lessons.EditorTools
             var stage = stageGo.GetComponent<PlayStage>();
             stage.level = level;
             stage.handSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Lessons/Art/icon_hand.png");
+            stage.lang = "ru"; // the editor app language is ar (no lessons)
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
             EditorSceneManager.SaveScene(scene, ScenePath);

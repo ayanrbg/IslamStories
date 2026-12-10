@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using System.Linq;
+using FairyTales.Lessons.Learn;
+using FairyTales.Lessons.Play;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace FairyTales.Lessons.EditorTools.Tests
+{
+    /// <summary>
+    /// Every level of the simple games (Resources/Play/levels) is whole: it parses, its steps name props and
+    /// shots that exist, every picture loads, every voice prompt has a text, every letter has strokes.
+    /// A broken level would otherwise show up only as a stuck game on a child's phone.
+    /// </summary>
+    public class PlayLevelTests
+    {
+        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace" };
+
+        private static IEnumerable<TextAsset> Levels() => Resources.LoadAll<TextAsset>("Play/levels");
+
+        private static HashSet<string> PromptKeys()
+        {
+            var keys = new HashSet<string>();
+            foreach (var path in new[] { "Play/prompts", "Games/common/prompts" })
+            {
+                var t = Resources.Load<TextAsset>(path);
+                if (t != null) foreach (var p in JObject.Parse(t.text).Properties()) keys.Add(p.Name);
+            }
+            return keys;
+        }
+
+        [Test]
+        public void There_are_levels() => Assert.That(Levels().Count(), Is.GreaterThan(0));
+
+        [Test]
+        public void Every_level_is_whole()
+        {
+            var prompts = PromptKeys();
+            var problems = new List<string>();
+            foreach (var asset in Levels())
+            {
+                PlayLevel lvl;
+                try { lvl = JsonConvert.DeserializeObject<PlayLevel>(asset.text); }
+                catch (JsonException e) { problems.Add($"{asset.name}: bad JSON — {e.Message}"); continue; }
+                void Bad(string what) => problems.Add($"{asset.name}: {what}");
+
+                var props = new HashSet<string>();
+                foreach (var p in lvl.props)
+                {
+                    if (string.IsNullOrEmpty(p.id)) { Bad("a prop without id"); continue; }
+                    if (!props.Add(p.id)) Bad($"prop {p.id} twice");
+                    if (string.IsNullOrEmpty(p.sprite) && string.IsNullOrEmpty(p.color)) Bad($"prop {p.id}: no sprite and no colour");
+                    if (!string.IsNullOrEmpty(p.sprite) && !Loads(lvl, p.sprite)) Bad($"prop {p.id}: no picture {p.sprite}");
+                    if (p.states != null)
+                        foreach (var s in p.states.Values)
+                            if (!Loads(lvl, s)) Bad($"prop {p.id}: no picture {s} for a state");
+                    if (p.w <= 0f) Bad($"prop {p.id}: width {p.w}");
+                }
+
+                bool Shot(string id) => id == null || (lvl.shots != null && lvl.shots.ContainsKey(id));
+                if (!Shot(lvl.startShot)) Bad($"no start shot {lvl.startShot}");
+                if (!Shot(lvl.endShot)) Bad($"no end shot {lvl.endShot}");
+                if (lvl.steps.Count == 0) Bad("no steps");
+
+                for (int i = 0; i < lvl.steps.Count; i++)
+                {
+                    var s = lvl.steps[i];
+                    string at = $"step {i + 1} ({s.type})";
+                    if (!Types.Contains(s.type)) { Bad($"{at}: unknown type"); continue; }
+                    if (!Shot(s.shot)) Bad($"{at}: no shot {s.shot}");
+                    foreach (var id in Ids(s))
+                        if (!props.Contains(id)) Bad($"{at}: no prop {id}");
+                    if (s.say != null && !prompts.Contains(s.say)) Bad($"{at}: no prompt text «{s.say}»");
+                    if (s.fx != null && !FxPreset.All.ContainsKey(s.fx)) Bad($"{at}: no particles {s.fx}");
+                    switch (s.type)
+                    {
+                        case "drag" when s.items is not { Count: > 0 } || s.target == null:
+                            Bad($"{at}: needs items and a target"); break;
+                        case "shake" or "pour" when s.tool == null:
+                            Bad($"{at}: needs a tool"); break;
+                        case "trace" when LetterBook.Find(s.letter) is not { strokes: { Count: > 0 } }:
+                            Bad($"{at}: no strokes for letter {s.letter}"); break;
+                        case "swipe" when s.from is not { Length: 2 } || s.to is not { Length: 2 }:
+                            Bad($"{at}: needs from and to"); break;
+                    }
+                    if (s.type is "drag" or "tap" or "rub" or "swipe" or "trace" or "pour" && s.target == null) Bad($"{at}: needs a target");
+                }
+            }
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        private static IEnumerable<string> Ids(PlayStepData s)
+        {
+            if (s.target != null) yield return s.target;
+            if (s.tool != null) yield return s.tool;
+            foreach (var l in new[] { s.items, s.show, s.showAfter, s.hideAfter })
+                if (l != null) foreach (var id in l) yield return id;
+        }
+
+        private static bool Loads(PlayLevel lvl, string name) =>
+            lvl.art.Any(f => Resources.Load<Sprite>(f + "/" + name) != null) || Resources.Load<Sprite>(name) != null;
+    }
+}

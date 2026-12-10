@@ -70,7 +70,7 @@ namespace FairyTales.Lessons.Play
 
     public class PlayStepData
     {
-        /// <summary>drag | tap | rub | shake | pour | swipe.</summary>
+        /// <summary>drag | tap | rub | shake | pour | swipe | trace.</summary>
         public string type;
         /// <summary>The camera cuts to this shot before the step.</summary>
         public string shot;
@@ -97,6 +97,12 @@ namespace FairyTales.Lessons.Play
         public List<string> showAfter;
         /// <summary>swipe: the line, [x, y] from the target's contact point.</summary>
         public float[] from, to;
+
+        /// <summary>trace: the letter to trace (its picture is the target prop: sprite "Letters/ba").</summary>
+        public string letter;
+        /// <summary>The voice prompt of the step (a key of Resources/Play/prompts.json or Games/common/prompts.json),
+        /// said when the step starts and again with every second hint.</summary>
+        public string say;
 
         [JsonIgnore] public Vector2 From => from is { Length: 2 } ? new Vector2(from[0], from[1]) : Vector2.zero;
         [JsonIgnore] public Vector2 To => to is { Length: 2 } ? new Vector2(to[0], to[1]) : Vector2.zero;

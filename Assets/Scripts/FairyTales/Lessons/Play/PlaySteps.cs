@@ -41,6 +41,7 @@ namespace FairyTales.Lessons.Play
                 "shake" => new ShakeStep(),
                 "pour" => new PourStep(),
                 "swipe" => new SwipeStep(),
+                "trace" => new TraceStep(),
                 _ => null,
             };
             if (step == null) { Debug.LogWarning($"[Play] unknown step type {d.type}"); return null; }
@@ -60,6 +61,10 @@ namespace FairyTales.Lessons.Play
         /// <summary>Where the «well done» sparkles burst.</summary>
         public virtual Vector2 Focus => Target != null ? Target.Center : Vector2.zero;
         public virtual bool Busy => false;
+        /// <summary>What the voice says again with a hint (the dots of a letter have their own prompt).</summary>
+        public virtual string HintSay => D.say;
+        /// <summary>Frees what the step made (textures, endless tweens).</summary>
+        public virtual void Dispose() { }
 
         protected PropView Target => S.Prop(D.target);
         protected PropView Tool => S.Prop(D.tool);
