@@ -469,8 +469,13 @@ namespace FairyTales.Lessons.Play
             var r = _view.rect;
             float z = r.height / Mathf.Max(100f, _camH);
             if (_camW > 0f) z = Mathf.Min(z, r.width / _camW);
-            return z * (1f + _punch);
+            // Room for a phrase bubble: the camera backs off a little.
+            return z * (1f + _punch) * (1f - 0.14f * _room);
         }
+
+        /// <summary>0..1: how far the camera has made room at the top of the screen for a phrase bubble.</summary>
+        private float _room, _roomV;
+        internal int RoomWanted;
 
         private void LateUpdate()
         {
@@ -478,6 +483,7 @@ namespace FairyTales.Lessons.Play
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             _punchV += (-260f * _punch - 16f * _punchV) * dt;
             _punch += _punchV * dt;
+            _room = Mathf.SmoothDamp(_room, RoomWanted > 0 ? 1f : 0f, ref _roomV, 0.22f, Mathf.Infinity, dt);
             float z = Zoom();
             Ambient();
             Place(_back, z, 0.85f);
@@ -500,7 +506,9 @@ namespace FairyTales.Lessons.Play
         private void Place(RectTransform layer, float z, float depth)
         {
             layer.localScale = new Vector3(z, z, 1f);
-            layer.anchoredPosition = -_cam * z * depth;
+            // Making room: the scene slides down under the bubble.
+            var cam = _cam + new Vector2(0f, _camH * 0.15f * _room);
+            layer.anchoredPosition = -cam * z * depth;
         }
 
         // ─────────────────────────── services for steps ───────────────────────────

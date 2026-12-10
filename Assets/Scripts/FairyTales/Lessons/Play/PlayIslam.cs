@@ -293,8 +293,11 @@ namespace FairyTales.Lessons.Play
             Glow.DOFade(0.95f, 0.15f).SetTarget(Glow);
         }
 
+        public PlayStage Stage;
+
         public IEnumerator Away()
         {
+            Stage.RoomWanted--;
             DOTween.Kill(Root);
             DOTween.Kill(Glow);
             Root.DOAnchorPosY(Root.anchoredPosition.y + 140f, 0.4f).SetEase(Ease.InBack).SetTarget(Root);
@@ -322,7 +325,7 @@ namespace FairyTales.Lessons.Play
         private Sprite _round, _rays, _dotSprite;
 
         /// <summary>The bubble sits in the upper part of the screen (walls), the scene's things stay in view under it.</summary>
-        private const float PhraseY = 335f;
+        private const float PhraseY = 315f;
         private static readonly Color Lav = new(0.95f, 0.93f, 1f);
         private static readonly Color LavDeep = new(0.36f, 0.24f, 0.72f);
         private static readonly Color RingLav = new(0.48f, 0.36f, 0.84f);
@@ -416,7 +419,8 @@ namespace FairyTales.Lessons.Play
         /// <summary>Builds the phrase bubble and brings it in.</summary>
         public PhraseCard ShowPhrase(string arabic, PhraseStage stage)
         {
-            var c = new PhraseCard { Size = new Vector2(900f, 250f) };
+            var c = new PhraseCard { Size = new Vector2(900f, 250f), Stage = this };
+            RoomWanted++;
             c.Veil = Veil(0.36f);
 
             var root = NewRect("Phrase", _ui, stretch: false);
