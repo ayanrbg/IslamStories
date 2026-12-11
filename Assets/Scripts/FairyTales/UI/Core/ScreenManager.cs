@@ -76,12 +76,11 @@ namespace FairyTales.UI.Core
         {
             var start = initialScreen;
 
-            if (string.IsNullOrEmpty(PlayerPrefs.GetString("ft_childName", "")))
-            {
-                var first = FirstRun?.Invoke();
-                if (first != null) start = first;
-            }
-            else
+            // The app's own first-run screen decides itself whom it greets (Islam Stories: everyone who hasn't
+            // been through the new onboarding, the old app's users too); none — the old start below.
+            var first = FirstRun?.Invoke();
+            if (first != null) start = first;
+            else if (!string.IsNullOrEmpty(PlayerPrefs.GetString("ft_childName", "")))
             {
                 // Skip loading screen — LibraryScreen handles register + tales fetch
                 var home = HomeScreen;

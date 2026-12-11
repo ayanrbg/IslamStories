@@ -7,7 +7,6 @@ using FairyTales.Api;
 using FairyTales.Cache;
 using FairyTales.Diagnostics;
 using FairyTales.Lessons.Learn;
-using FairyTales.Lessons.Play;
 using FairyTales.UI.Core;
 using FairyTales.UI.Library;
 using FairyTales.UI.Payment;
@@ -118,9 +117,12 @@ namespace FairyTales.Lessons
 
         private void Awake()
         {
-            // The first launch opens here, before ScreenManager picks its first screen.
+            // The first launch opens here, before ScreenManager picks its first screen. So does the first launch
+            // after the update for those who had the app before (user, 2026-12-11: the old app's users never saw
+            // it): their name, language, tales and subscription stay — the name page shows the name they have.
             ScreenManager.FirstRun = () =>
             {
+                if (PlayerPrefs.GetInt(DoneKey, 0) == 1 && !string.IsNullOrEmpty(PlayerPrefs.GetString("ft_childName", ""))) return null;
                 // The device language when it has lessons, English otherwise; the first page lets the parent change it.
                 if (!PlayerPrefs.HasKey("ft_lang"))
                 {
@@ -184,7 +186,6 @@ namespace FairyTales.Lessons
         protected override void OnHidden()
         {
             DOTween.Kill(this);
-            if (_voice != null) _voice.Stop();
         }
 
         // ─────────────────────────── pages ───────────────────────────
@@ -195,7 +196,6 @@ namespace FairyTales.Lessons
         {
             StopAllCoroutines();
             DOTween.Kill(this);
-            if (_voice != null) _voice.Stop();
             _busy = false;
             _shift = 0f;
             foreach (var go in _spawned) if (go != null) Destroy(go);
@@ -573,58 +573,19 @@ namespace FairyTales.Lessons
 
         // ─────────────────────────── the check ───────────────────────────
 
-        private AudioSource _voice;
-
         private void BuildTiles(OnboardingPage p, float y)
         {
-            int n = p.phrases?.Length ?? p.tiles.Length;
             float size = ((RectTransform)tileTemplate.transform).sizeDelta.x, gap = 36f;
-            float x0 = (area.rect.width - (size * n + gap * (n - 1))) / 2;
-            var tiles = new List<Button>();
-            for (int i = 0; i < n; i++)
+            float x0 = (area.rect.width - (size * p.tiles.Length + gap * (p.tiles.Length - 1))) / 2;
+            for (int i = 0; i < p.tiles.Length; i++)
             {
                 var tile = Spawn(tileTemplate, x0 + i * (size + gap), y + 10f);
                 var img = tile.transform.Find("Face/Picture").GetComponent<Image>();
-                var arabic = tile.transform.Find("Face/Arabic")?.GetComponent<TMP_Text>();
-                if (p.phrases != null)
-                {
-                    img.gameObject.SetActive(false);
-                    if (arabic != null) { arabic.gameObject.SetActive(true); arabic.text = PhraseBook.Find(p.phrases[i])?.ar ?? p.phrases[i]; }
-                }
-                else
-                {
-                    img.sprite = Resources.Load<Sprite>(p.tiles[i]);
-                    if (arabic != null) arabic.gameObject.SetActive(false);
-                }
+                img.sprite = Resources.Load<Sprite>(p.tiles[i]);
                 int index = i;
                 tile.onClick.AddListener(() => OnTile(p, index, tile));
                 tile.transform.localScale = Vector3.zero;
                 tile.transform.DOScale(1f, 0.35f).SetDelay(0.1f + i * 0.08f).SetEase(Ease.OutBack).SetId(this);
-                tiles.Add(tile);
-            }
-            if (p.phrases != null) StartCoroutine(SayPhrases(p, tiles));
-        }
-
-        /// <summary>
-        /// A child can't read the phrases, so the voice says them one by one while each tile bounces;
-        /// the tiles take a tap at any moment. The stand-in voice is the games' own (Play/voice, ph_&lt;id&gt;).
-        /// </summary>
-        private IEnumerator SayPhrases(OnboardingPage p, List<Button> tiles)
-        {
-            if (_voice == null)
-            {
-                _voice = gameObject.AddComponent<AudioSource>();
-                _voice.playOnAwake = false;
-            }
-            yield return new WaitForSeconds(0.9f);
-            for (int i = 0; i < tiles.Count && !_busy; i++)
-            {
-                var clip = Resources.Load<AudioClip>($"Play/voice/{LessonStrings.Lang}/{PhraseBook.Voice(p.phrases[i])}");
-                var t = tiles[i].transform;
-                t.DOKill(true);
-                t.DOPunchScale(Vector3.one * 0.12f, 0.5f, 5).SetId(this);
-                if (clip != null) { _voice.clip = clip; _voice.Play(); }
-                yield return new WaitForSeconds((clip != null ? clip.length : 1.2f) + 0.35f);
             }
         }
 
@@ -634,9 +595,6 @@ namespace FairyTales.Lessons
             _busy = true;
             bool right = index == p.correct;
             _answers[p.id] = new List<string> { right ? "right" : "wrong" };
-            if (_voice != null) _voice.Stop();
-            // A child who already knows the phrase skips its introduction: the games start it at «together».
-            if (right && p.phrases != null) LearnStore.Meet(PhraseBook.Key(p.phrases[index]));
             var t = tile.transform;
             if (right) t.DOPunchScale(Vector3.one * 0.15f, 0.4f, 6).SetId(this);
             else t.DOShakePosition(0.4f, new Vector3(16, 0, 0), 20).SetId(this);
@@ -653,7 +611,7 @@ namespace FairyTales.Lessons
             var fill = (RectTransform)bar.Find("Fill");
             fill.anchorMax = new Vector2(0, 1);
             fill.DOAnchorMax(new Vector2(1, 1), 2.4f).SetEase(Ease.InOutSine).SetId(this);
-            var lines = new[] { OnboardingPages.Planning1, OnboardingPages.Planning2, OnboardingPages.Planning3, OnboardingPages.Planning4 };
+            var lines = new[] { OnboardingPages.Planning1, OnboardingPages.Planning3, OnboardingPages.Planning4 };
             for (int i = 0; i < lines.Length; i++)
             {
                 yield return new WaitForSeconds(0.55f);
@@ -939,7 +897,9 @@ namespace FairyTales.Lessons
             SaveAnswers();
             var sm = FindAnyObjectByType<ScreenManager>();
             _pages = null;
-            if (_profileChanged && !_firstRun) Reregister();
+            // A parent who had the app before (the tales app) and changed the name or language here: the server
+            // learns it too. A new install registered on the name page already.
+            if (_profileChanged) Reregister();
             _profileChanged = false;
             if (_single || _partial)
             {

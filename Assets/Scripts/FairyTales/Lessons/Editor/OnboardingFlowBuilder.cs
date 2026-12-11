@@ -153,11 +153,6 @@ namespace FairyTales.Lessons.EditorTools
             tileButton.targetGraphic = tileImage;
             tileButton.transition = Selectable.Transition.None;
             Img(tileFace, "Picture", Art("char_girl"), ts / 2, ts / 2, ts - 50, ts - 50);
-            // Or an Arabic phrase (the phrase check): the voice says it, the child taps.
-            var arabic = AutoSize(Txt(tileFace, "بِسْمِ اللَّهِ", FontAr, 76, Pal.Ink, ts / 2, ts / 2 + 6, ts - 44, ts - 60), 40);
-            arabic.gameObject.name = "Arabic";
-            arabic.enableWordWrapping = true;
-            arabic.gameObject.SetActive(false);
             s.tileTemplate = tileButton;
 
             // Row: a round mark, a heading and a line under it (planning, the plan, the trial).
