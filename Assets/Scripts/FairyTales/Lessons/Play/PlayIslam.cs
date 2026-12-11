@@ -114,19 +114,25 @@ namespace FairyTales.Lessons.Play
     // ─────────────────────────── the phrase moment ───────────────────────────
 
     /// <summary>
-    /// One phrase moment, played like a step: the bubble with a speaker comes up over the dimmed scene, the voice
-    /// says the phrase, sound waves run from the speaker while it speaks; a tap on the bubble says it again. When
-    /// it has been quiet a moment the bubble flies off by itself — nothing to do, nothing to get wrong.
+    /// One phrase moment, played like a step: a big toy sound button comes up (like the buttons of a children's
+    /// sound book) and says the phrase by itself, sound waves running from it. The first few times the touch dot
+    /// presses it once, so the child sees what a press does: the button goes down and says it again. It wiggles
+    /// while it waits (in the games what wiggles can be touched); every press answers, the third with stars.
+    /// After a moment of quiet it flies off by itself — nothing to do, nothing to get wrong.
     /// </summary>
     public class PhraseStep : PlayStep
     {
         public readonly string Id;
         private PhraseCard _card;
         private float _t, _quiet;
-        private int _again;
+        private int _presses;
+        private bool _demo, _demoed;
 
-        /// <summary>Quiet this long after the voice: the bubble goes.</summary>
-        private const float Linger = 1.4f;
+        /// <summary>How many phrase moments show the dot pressing the button (then the child knows).</summary>
+        private const int Demos = 3;
+        private const string DemoKey = "play_phrase_demos";
+        /// <summary>Quiet this long after the voice: the button goes.</summary>
+        private const float Linger = 1.6f;
 
         public PhraseStep(PlayStage s, string id)
         {
@@ -135,7 +141,11 @@ namespace FairyTales.Lessons.Play
             Id = id;
         }
 
-        public override float HintAfter => float.MaxValue;
+        // The demo: once the voice is quiet, the dot presses the button (really — it says the phrase again).
+        public override float HintAfter => 0.5f;
+        public override float DemoAfter => 0.5f;
+        public override bool HintPresses => true;
+        public override bool Busy => S.Speaking;
         public override string HintSay => null;
         public override Vector2 Focus => S.ToWorld(_card.Center);
 
@@ -144,6 +154,8 @@ namespace FairyTales.Lessons.Play
             _card = S.ShowPhrase(Id);
             S.Say(PhraseBook.Intro(Id));
             S.RecordPhrase(Id);
+            // The lab (videos) always shows it; a child — the first few moments of all.
+            _demo = !string.IsNullOrEmpty(S.phraseStage) || PlayerPrefs.GetInt(DemoKey, 0) < Demos;
         }
 
         public override void Tick(float dt)
@@ -152,19 +164,30 @@ namespace FairyTales.Lessons.Play
             bool speaking = S.Speaking;
             _card.Waves(speaking, dt);
             _quiet = speaking ? 0f : _quiet + dt;
-            if (_t > 1.2f && _quiet >= Linger) Done = true;
+            if (_t > 1.2f && _quiet >= Linger && (!_demo || _demoed)) Done = true;
         }
 
         public override void OnDown(Vector2 p)
         {
             if (Done || !_card.Contains(S.ToOverlay(p))) return;
-            // Again: the voice says the phrase itself, the bubble hops (a few times at most, then it rests).
-            if (++_again > 4) { _card.Nudge(); return; }
+            if (_demo && !_demoed)
+            {
+                _demoed = true;
+                if (string.IsNullOrEmpty(S.phraseStage)) { PlayerPrefs.SetInt(DemoKey, PlayerPrefs.GetInt(DemoKey, 0) + 1); PlayerPrefs.Save(); }
+            }
+            _presses++;
+            _card.Press();
+            S.Sfx.Play("pop", 0.7f, 0.04f, 0.04f, 1f + _presses * 0.08f);
+            S.FxUi("sparkle", _card.Center, 8);
+            if (_presses % 3 == 0)
+            {
+                // A reward for listening again: stars.
+                S.FxUi("stars", _card.Center, 6);
+                S.Sfx.Play("chime", 0.6f);
+            }
+            if (_presses > 6) return;
             S.Say(PhraseBook.Voice(Id));
             _quiet = 0f;
-            _card.Nudge();
-            S.FxUi("sparkle", _card.Center, 8);
-            S.Sfx.Play("pop", 0.6f, 0.04f, 0.04f, 1f + _again * 0.08f);
         }
 
         public override IEnumerator Finish()
@@ -178,34 +201,29 @@ namespace FairyTales.Lessons.Play
             yield return _card.Away();
         }
 
-        public override Gesture Hint() => null;
+        public override Gesture Hint() => _demo && !_demoed ? Gesture.Tap(S.ToWorld(_card.Center), 1) : null;
     }
 
     /// <summary>
-    /// The phrase bubble over the scene: a white pill with a speaker badge (sound waves run from it while the
-    /// voice speaks) and the phrase's picture. Lives in the stage's UI layer.
+    /// The sound button over the scene: a round toy button (a lilac base, a white cap with a speaker) that goes
+    /// down when pressed; sound waves run from it while the voice speaks. Lives in the stage's UI layer.
     /// </summary>
     public class PhraseCard
     {
-        public RectTransform Root;
-        public Image Veil, Glow, Badge, Pill;
-        /// <summary>Rings that grow out of the speaker one after another while the voice speaks.</summary>
+        public RectTransform Root, Cap;
+        public Image Veil, Glow, Icon;
+        /// <summary>Rings that grow out of the button one after another while the voice speaks.</summary>
         public Image[] Wave;
         public CanvasGroup Group;
-        /// <summary>The phrase's picture (or, without one, its Arabic).</summary>
-        public Graphic Face;
         public Vector2 Size;
+        public PlayStage Stage;
         private float _wave, _waveOn;
 
         public Vector2 Center => Root.anchoredPosition;
 
-        public bool Contains(Vector2 overlay)
-        {
-            var d = overlay - Center;
-            return Mathf.Abs(d.x) < Size.x * 0.5f + 60f && Mathf.Abs(d.y) < Size.y * 0.5f + 60f;
-        }
+        public bool Contains(Vector2 overlay) => (overlay - Center).magnitude < Size.x * 0.5f + 70f;
 
-        /// <summary>Sound waves: rings run out of the speaker while <paramref name="on"/>, fade when quiet.</summary>
+        /// <summary>Sound waves: rings run out of the button while <paramref name="on"/>, fade when quiet.</summary>
         public void Waves(bool on, float dt)
         {
             _waveOn = Mathf.MoveTowards(_waveOn, on ? 1f : 0f, dt * 4f);
@@ -213,18 +231,22 @@ namespace FairyTales.Lessons.Play
             for (int i = 0; i < Wave.Length; i++)
             {
                 float k = Mathf.Repeat(_wave + i / (float)Wave.Length, 1f);
-                Wave[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, 1.75f, k);
+                Wave[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, 1.9f, k);
                 var c = Wave[i].color;
-                c.a = (1f - k) * 0.85f * _waveOn;
+                c.a = (1f - k) * 0.8f * _waveOn;
                 Wave[i].color = c;
             }
-            Badge.rectTransform.localScale = Vector3.one * (1f + Mathf.Sin(_wave * 18f) * 0.03f * _waveOn);
+            Icon.rectTransform.localScale = Vector3.one * (1f + Mathf.Sin(_wave * 18f) * 0.05f * _waveOn);
         }
 
-        public void Nudge()
+        /// <summary>Pressed: the cap goes down onto the base and springs back up.</summary>
+        public void Press()
         {
-            DOTween.Complete(Pill.rectTransform);
-            Pill.rectTransform.DOPunchScale(Vector3.one * 0.1f, 0.4f, 6, 0.6f).SetTarget(Pill.rectTransform);
+            DOTween.Complete(Cap);
+            var s = DOTween.Sequence().SetTarget(Cap);
+            s.Append(Cap.DOAnchorPosY(-20f, 0.07f).SetEase(Ease.OutQuad));
+            s.Append(Cap.DOAnchorPosY(0f, 0.32f).SetEase(Ease.OutBack, 3f));
+            Glow.DOFade(0.95f, 0.08f).SetTarget(Glow).OnComplete(() => Glow.DOFade(0.6f, 0.4f).SetTarget(Glow));
         }
 
         public void Done()
@@ -232,13 +254,11 @@ namespace FairyTales.Lessons.Play
             DOTween.Kill(Root);
             DOTween.Kill(Glow);
             Root.DOScale(1f, 0.1f).SetTarget(Root);
-            DOTween.Complete(Pill.rectTransform);
-            Pill.rectTransform.DOPunchScale(Vector3.one * 0.16f, 0.5f, 7, 0.5f).SetTarget(Pill.rectTransform);
+            Root.DORotate(Vector3.zero, 0.1f).SetTarget(Root);
+            Press();
             foreach (var w in Wave) w.DOFade(0f, 0.2f).SetTarget(Root);
             Glow.DOFade(0.95f, 0.15f).SetTarget(Glow);
         }
-
-        public PlayStage Stage;
 
         public IEnumerator Away()
         {
@@ -251,6 +271,7 @@ namespace FairyTales.Lessons.Play
             Veil.DOFade(0f, 0.4f).SetTarget(Root);
             float t = 0f;
             while (t < 0.45f) { t += Time.deltaTime; yield return null; }
+            DOTween.Kill(Cap);
             UnityEngine.Object.Destroy(Veil.gameObject);
             UnityEngine.Object.Destroy(Root.gameObject);
         }
@@ -347,15 +368,14 @@ namespace FairyTales.Lessons.Play
             return img;
         }
 
-        /// <summary>Builds the phrase bubble and brings it in.</summary>
+        /// <summary>Builds the sound button and brings it in. No picture: the button itself says «listen»
+        /// (a picture per phrase fits no game — a bowl for «Bismillah» told of food while washing, user 2026-12-11).</summary>
         public PhraseCard ShowPhrase(string id)
         {
-            var entry = PhraseBook.Find(id);
-            var picture = !string.IsNullOrEmpty(entry?.picture) ? Resources.Load<Sprite>(entry.picture) : null;
-            // With a picture the bubble is compact: the speaker and the picture. The Arabic needs room.
-            var c = new PhraseCard { Size = picture != null ? new Vector2(560f, 250f) : new Vector2(900f, 250f), Stage = this };
+            const float D = 270f;
+            var c = new PhraseCard { Size = new Vector2(D, D), Stage = this };
             RoomWanted++;
-            c.Veil = Veil(0.36f);
+            c.Veil = Veil(0.3f);
 
             var root = NewRect("Phrase", _ui, stretch: false);
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
@@ -367,87 +387,63 @@ namespace FairyTales.Lessons.Play
             c.Glow = NewImage("Glow", root, stretch: false);
             c.Glow.sprite = _dotSprite;
             c.Glow.raycastTarget = false;
-            c.Glow.color = new Color(1f, 0.97f, 0.85f, 0.55f);
-            c.Glow.rectTransform.sizeDelta = new Vector2(c.Size.x + 600f, 760f);
+            c.Glow.color = new Color(1f, 0.97f, 0.85f, 0.6f);
+            c.Glow.rectTransform.sizeDelta = new Vector2(D + 520f, D + 520f);
 
-            var shadow = NewImage("Shadow", root, stretch: false);
-            shadow.sprite = _shadowSprite;
-            shadow.raycastTarget = false;
-            shadow.color = new Color(1f, 1f, 1f, 0.55f);
-            shadow.rectTransform.sizeDelta = new Vector2(c.Size.x - 40f, 90f);
-            shadow.rectTransform.anchoredPosition = new Vector2(0f, -140f);
-
-            c.Pill = Rounded("Pill", root, c.Size, 125f, Color.white);
-            var pill = c.Pill.rectTransform;
-
-            // The badge: a soft lilac disc with a speaker; sound waves run out of it while the voice speaks.
-            float bx = -c.Size.x / 2f + 128f;
             var ringTex = FxTextures.Get("ring");
             var ringSprite = UnityEngine.Sprite.Create(ringTex, new Rect(0, 0, ringTex.width, ringTex.height), new Vector2(0.5f, 0.5f));
             c.Wave = new Image[3];
             for (int i = 0; i < c.Wave.Length; i++)
             {
-                var w = NewImage("Wave", pill, stretch: false);
+                var w = NewImage("Wave", root, stretch: false);
                 w.sprite = ringSprite;
                 w.raycastTarget = false;
                 w.color = new Color(RingLav.r, RingLav.g, RingLav.b, 0f);
-                w.rectTransform.sizeDelta = new Vector2(190f, 190f);
-                w.rectTransform.anchoredPosition = new Vector2(bx, 0f);
+                w.rectTransform.sizeDelta = new Vector2(D + 20f, D + 20f);
                 c.Wave[i] = w;
             }
 
-            c.Badge = Rounded("Badge", pill, new Vector2(170f, 170f), 85f, Lav);
-            c.Badge.rectTransform.anchoredPosition = new Vector2(bx, 0f);
-            var icon = NewImage("Icon", c.Badge.rectTransform, stretch: false);
-            icon.raycastTarget = false;
-            icon.sprite = Resources.Load<Sprite>("Play/art/ui_speaker");
-            icon.preserveAspect = true;
-            icon.rectTransform.sizeDelta = new Vector2(118f, 118f);
-            if (icon.sprite == null) { icon.sprite = UnityEngine.Sprite.Create(FxTextures.Get("star"), new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f)); icon.color = RingLav; }
+            var shadow = NewImage("Shadow", root, stretch: false);
+            shadow.sprite = _shadowSprite;
+            shadow.raycastTarget = false;
+            shadow.color = new Color(1f, 1f, 1f, 0.6f);
+            shadow.rectTransform.sizeDelta = new Vector2(D + 40f, 80f);
+            shadow.rectTransform.anchoredPosition = new Vector2(0f, -D * 0.5f - 22f);
 
-            if (picture != null)
-            {
-                var pic = NewImage("Picture", pill, stretch: false);
-                pic.sprite = picture;
-                pic.preserveAspect = true;
-                pic.raycastTarget = false;
-                pic.rectTransform.sizeDelta = new Vector2(220f, 220f);
-                pic.rectTransform.anchoredPosition = new Vector2(bx + 300f, 4f);
-                c.Face = pic;
-            }
-            else
-            {
-                var text = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-                text.rectTransform.SetParent(pill, false);
-                text.rectTransform.sizeDelta = new Vector2(610f, 220f);
-                text.rectTransform.anchoredPosition = new Vector2(105f, 6f);
-                if (arabicFont != null) text.font = arabicFont;
-                text.enableAutoSizing = true;
-                text.fontSizeMin = 60f;
-                text.fontSizeMax = 118f;
-                text.alignment = TextAlignmentOptions.Center;
-                text.enableWordWrapping = false;
-                text.color = LavDeep;
-                text.raycastTarget = false;
-                text.text = entry?.ar ?? id;
-                c.Face = text;
-            }
+            // The base: the button's side, seen under the cap (a deep lilac disc, a little lower).
+            var side = Rounded("Base", root, new Vector2(D, D), D * 0.5f, LavDeep);
+            side.rectTransform.anchoredPosition = new Vector2(0f, -22f);
 
-            // In: from a little low, overshooting, the words a beat later.
+            // The cap goes down when pressed: a lilac rim, a white face, a soft shine, the speaker.
+            c.Cap = NewRect("Cap", root, stretch: false);
+            c.Cap.sizeDelta = new Vector2(D, D);
+            Rounded("Rim", c.Cap, new Vector2(D, D), D * 0.5f, RingLav);
+            Rounded("Face", c.Cap, new Vector2(D - 30f, D - 30f), (D - 30f) * 0.5f, Lav);
+            var shine = Rounded("Shine", c.Cap, new Vector2(D * 0.5f, D * 0.2f), D * 0.1f, new Color(1f, 1f, 1f, 0.75f));
+            shine.rectTransform.anchoredPosition = new Vector2(-D * 0.08f, D * 0.3f);
+            c.Icon = NewImage("Speaker", c.Cap, stretch: false);
+            c.Icon.raycastTarget = false;
+            c.Icon.sprite = Resources.Load<Sprite>("Play/art/ui_speaker");
+            c.Icon.preserveAspect = true;
+            c.Icon.rectTransform.sizeDelta = new Vector2(D * 0.62f, D * 0.62f);
+            if (c.Icon.sprite == null) { c.Icon.sprite = UnityEngine.Sprite.Create(FxTextures.Get("star"), new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f)); c.Icon.color = RingLav; }
+
+            // In: from a little low, overshooting.
             root.anchoredPosition = new Vector2(0f, PhraseY - 90f);
             root.localScale = Vector3.one * 0.35f;
             c.Group.alpha = 0f;
             c.Group.DOFade(1f, 0.18f).SetTarget(root);
             root.DOAnchorPosY(PhraseY, 0.5f).SetEase(Ease.OutBack).SetTarget(root);
             root.DOScale(1f, 0.5f).SetEase(Ease.OutBack, 1.9f).SetTarget(root);
-            c.Face.rectTransform.localScale = Vector3.one * 0.7f;
-            c.Face.rectTransform.DOScale(1f, 0.4f).SetDelay(0.15f).SetEase(Ease.OutBack, 2.2f).SetTarget(root);
             Sfx.Play("pop", 0.8f);
             Sfx.Play("sparkle", 0.4f);
             DOVirtual.DelayedCall(0.2f, () => FxUi("sparkle", new Vector2(0f, PhraseY), 10)).SetTarget(this);
 
-            // Waiting: it breathes, the glow pulses.
-            root.DOScale(1.035f, 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetDelay(0.5f).SetTarget(root);
+            // Waiting: it breathes and wiggles now and then — like the things in the games that can be touched.
+            root.DOScale(1.04f, 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetDelay(0.6f).SetTarget(root);
+            DOTween.Sequence().AppendInterval(2.2f)
+                .Append(root.DOPunchRotation(new Vector3(0f, 0f, 9f), 0.55f, 6, 0.5f))
+                .SetLoops(-1).SetTarget(root);
             c.Glow.DOFade(0.8f, 0.9f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.5f).SetTarget(c.Glow);
             return c;
         }

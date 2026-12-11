@@ -68,6 +68,8 @@ namespace FairyTales.Lessons.Play
         public virtual float HintAfter => -1f;
         /// <summary>Autoplay: idle seconds before the demo finger plays (a child thinks a moment first).</summary>
         public virtual float DemoAfter => 0.8f;
+        /// <summary>The hint really presses (the phrase button's one-time demo: the child sees what a press does).</summary>
+        public virtual bool HintPresses => false;
         /// <summary>What the voice says again with a hint (the dots of a letter have their own prompt).</summary>
         public virtual string HintSay => D.say;
         /// <summary>Frees what the step made (textures, endless tweens).</summary>

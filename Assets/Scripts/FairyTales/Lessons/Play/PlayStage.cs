@@ -371,7 +371,7 @@ namespace FairyTales.Lessons.Play
                 if (!_finger && !step.Busy) _idle += dt;
                 if (_hint == null && !step.Done)
                 {
-                    if (!autoplay && _idle >= after) _hint = StartCoroutine(Finger(step.Hint(), press: false));
+                    if (!autoplay && _idle >= after) _hint = StartCoroutine(Finger(step.Hint(), press: step.HintPresses));
                     else if (showHint && _idle >= after) { showHint = false; _hint = StartCoroutine(Finger(step.Hint(), press: false)); }
                     else if (autoplay && !showHint && _idle >= step.DemoAfter) _hint = StartCoroutine(Finger(step.Hint(), press: true));
                 }
