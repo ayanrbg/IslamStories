@@ -559,7 +559,9 @@ namespace FairyTales.Lessons.Play
             _tool.SetTilt(-side * 62f);
             if (Mathf.Abs(_tool.Tilt) < 40f) return;
             _poured += dt;
-            var spout = _tool.Pos + new Vector2(side * _tool.Size.x * 0.45f, _tool.Height + _tool.Size.y * 0.6f);
+            // The spout turns with the vessel (the body tilts around its foot), so the water leaves the spout, not the lid.
+            var off = (Vector2)(Quaternion.Euler(0f, 0f, _tool.Tilt) * new Vector3(side * _tool.Size.x * 0.45f, _tool.Size.y * 0.62f, 0f));
+            var spout = _tool.Pos + new Vector2(0f, _tool.Height) + off;
             if (_poured - _fxAt > 0.03f)
             {
                 _fxAt = _poured;
@@ -571,7 +573,7 @@ namespace FairyTales.Lessons.Play
                 S.Sfx.Play("pour", 0.7f);
                 // Where the stream lands: water splashes, milk and flour puff white.
                 string land = D.fx switch { "flourfall" => "flour", "milk" => "dust", _ => "splash" };
-                S.Fx(land, Target.Pos + new Vector2(side * -Target.Size.x * 0.1f, Target.Size.y * 0.7f), 3);
+                S.Fx(land, new Vector2(Mathf.Clamp(spout.x, Target.Pos.x - Target.Size.x * 0.45f, Target.Pos.x + Target.Size.x * 0.45f), Target.Pos.y + Target.Size.y * 0.7f), 3);
             }
             float t = Mathf.Clamp01(_poured / Need);
             if (_next != null) Target.Blend(t);
