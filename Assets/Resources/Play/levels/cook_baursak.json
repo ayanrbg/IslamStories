@@ -1,0 +1,523 @@
+{
+  "id": "cook_baursak",
+  "art": [
+    "Play/cook/art",
+    "Play/art",
+    "Games/dastarkhan/art"
+  ],
+  "backdrop": "#F6DCC8",
+  "light": true,
+  "startShot": "bowl",
+  "endShot": "room",
+  "begin": "bismillah",
+  "end": "alhamdulillah",
+  "sticker": {
+    "id": "baursak",
+    "sprite": "baursak",
+    "say": "st_baursak"
+  },
+  "shots": {
+    "bowl": {
+      "x": 0,
+      "y": -330,
+      "h": 860,
+      "minW": 1750
+    },
+    "top": {
+      "x": 4000,
+      "y": -200,
+      "h": 1100,
+      "minW": 1700,
+      "cut": "fade"
+    },
+    "kazan": {
+      "x": 8250,
+      "y": -250,
+      "h": 1000,
+      "minW": 1600,
+      "cut": "fade"
+    },
+    "serve": {
+      "x": 8700,
+      "y": -300,
+      "h": 820,
+      "minW": 1300
+    },
+    "room": {
+      "x": 12000,
+      "y": -330,
+      "h": 1300,
+      "minW": 2000,
+      "cut": "fade"
+    }
+  },
+  "props": [
+    {
+      "id": "wall_a",
+      "sprite": "kitchen",
+      "x": 0,
+      "y": -1100,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "flour",
+      "sprite": "flour",
+      "x": -620,
+      "y": -540,
+      "w": 330,
+      "idle": "alive"
+    },
+    {
+      "id": "bowl",
+      "sprite": "bowl",
+      "x": 0,
+      "y": -540,
+      "w": 440,
+      "states": {
+        "flour": "bowl_flour",
+        "dough": "bowl_dough"
+      }
+    },
+    {
+      "id": "milk",
+      "sprite": "milk",
+      "x": 620,
+      "y": -540,
+      "w": 290,
+      "idle": "alive"
+    },
+    {
+      "id": "table_top",
+      "sprite": "table_overhead",
+      "x": 4000,
+      "y": -1100,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "dough",
+      "sprite": "dough_lumpy",
+      "x": 4000,
+      "y": -700,
+      "w": 1000,
+      "soft": true,
+      "idle": "breathe",
+      "shadow": false,
+      "states": {
+        "smooth": "dough_smooth",
+        "sheet": "dough_sheet",
+        "cut1": "dough_cut1",
+        "cut2": "dough_cut2"
+      },
+      "scale": 0.64,
+      "centred": true
+    },
+    {
+      "id": "pin",
+      "sprite": "rolling_pin",
+      "x": 4650,
+      "y": -690,
+      "w": 560,
+      "idle": "alive",
+      "shadow": false
+    },
+    {
+      "id": "q1",
+      "sprite": "piece_raw",
+      "x": 3790,
+      "y": -132,
+      "w": 300,
+      "hidden": true,
+      "shadow": false
+    },
+    {
+      "id": "q2",
+      "sprite": "piece_raw2",
+      "x": 4210,
+      "y": -132,
+      "w": 300,
+      "hidden": true,
+      "shadow": false
+    },
+    {
+      "id": "q3",
+      "sprite": "piece_raw2",
+      "x": 3790,
+      "y": -572,
+      "w": 300,
+      "hidden": true,
+      "shadow": false
+    },
+    {
+      "id": "q4",
+      "sprite": "piece_raw",
+      "x": 4210,
+      "y": -572,
+      "w": 300,
+      "hidden": true,
+      "shadow": false
+    },
+    {
+      "id": "wall_c",
+      "sprite": "kitchen",
+      "x": 8000,
+      "y": -1100,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "fire_l",
+      "sprite": "fire",
+      "x": 7790,
+      "y": -575,
+      "w": 250,
+      "idle": "breathe",
+      "shadow": false
+    },
+    {
+      "id": "fire_r",
+      "sprite": "fire",
+      "x": 8210,
+      "y": -575,
+      "w": 250,
+      "idle": "breathe",
+      "shadow": false
+    },
+    {
+      "id": "kazan",
+      "sprite": "kazan",
+      "x": 8000,
+      "y": -540,
+      "w": 560,
+      "ambient": "steam"
+    },
+    {
+      "id": "k1",
+      "sprite": "piece_raw",
+      "x": 8520,
+      "y": -540,
+      "w": 165,
+      "hidden": true
+    },
+    {
+      "id": "k2",
+      "sprite": "piece_raw2",
+      "x": 8720,
+      "y": -540,
+      "w": 165,
+      "hidden": true
+    },
+    {
+      "id": "k3",
+      "sprite": "piece_raw",
+      "x": 8920,
+      "y": -540,
+      "w": 165,
+      "hidden": true
+    },
+    {
+      "id": "platter",
+      "sprite": "platter",
+      "x": 8740,
+      "y": -560,
+      "w": 540,
+      "hidden": true
+    },
+    {
+      "id": "g1",
+      "sprite": "baursak",
+      "x": 8600,
+      "y": -480,
+      "w": 175,
+      "hidden": true,
+      "states": {
+        "sugar": "baursak_sugar"
+      }
+    },
+    {
+      "id": "g2",
+      "sprite": "baursak2",
+      "x": 8880,
+      "y": -480,
+      "w": 165,
+      "hidden": true,
+      "states": {
+        "sugar": "baursak2_sugar"
+      }
+    },
+    {
+      "id": "g3",
+      "sprite": "baursak",
+      "x": 8740,
+      "y": -420,
+      "w": 175,
+      "hidden": true,
+      "states": {
+        "sugar": "baursak_sugar"
+      }
+    },
+    {
+      "id": "sieve",
+      "sprite": "sieve",
+      "x": 9250,
+      "y": -330,
+      "w": 360,
+      "hidden": true,
+      "idle": "alive",
+      "shadow": false
+    },
+    {
+      "id": "room",
+      "sprite": "room",
+      "x": 12000,
+      "y": -1100,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "grandpa",
+      "sprite": "grandpa",
+      "x": 11380,
+      "y": -930,
+      "w": 330,
+      "still": true
+    },
+    {
+      "id": "grandma",
+      "sprite": "grandma",
+      "x": 11800,
+      "y": -930,
+      "w": 320,
+      "still": true
+    },
+    {
+      "id": "dish_room",
+      "sprite": "platter",
+      "x": 12520,
+      "y": -900,
+      "w": 560
+    },
+    {
+      "id": "t1",
+      "sprite": "baursak_sugar",
+      "x": 12400,
+      "y": -830,
+      "w": 185
+    },
+    {
+      "id": "t2",
+      "sprite": "baursak2_sugar",
+      "x": 12640,
+      "y": -830,
+      "w": 175
+    },
+    {
+      "id": "t3",
+      "sprite": "baursak_sugar",
+      "x": 12520,
+      "y": -760,
+      "w": 185
+    }
+  ],
+  "steps": [
+    {
+      "type": "pour",
+      "shot": "bowl",
+      "tool": "flour",
+      "target": "bowl",
+      "state": "flour",
+      "fx": "flourfall",
+      "amount": 1.8,
+      "say": "into_bowl"
+    },
+    {
+      "type": "pour",
+      "shot": "bowl",
+      "tool": "milk",
+      "target": "bowl",
+      "state": "dough",
+      "fx": "milk",
+      "amount": 1.8,
+      "say": "pour_milk"
+    },
+    {
+      "type": "rub",
+      "shot": "top",
+      "target": "dough",
+      "state": "smooth",
+      "fx": "flour",
+      "amount": 1900,
+      "say": "knead"
+    },
+    {
+      "type": "shake",
+      "shot": "top",
+      "tool": "pin",
+      "items": [
+        "dough"
+      ],
+      "state": "sheet",
+      "fx": "flour",
+      "amount": 2000,
+      "from": [
+        -330,
+        500
+      ],
+      "to": [
+        330,
+        500
+      ],
+      "say": "roll",
+      "grow": 1
+    },
+    {
+      "type": "swipe",
+      "shot": "top",
+      "target": "dough",
+      "from": [
+        0,
+        90
+      ],
+      "to": [
+        0,
+        910
+      ],
+      "state": "cut1",
+      "say": "cut"
+    },
+    {
+      "type": "swipe",
+      "shot": "top",
+      "target": "dough",
+      "from": [
+        -390,
+        500
+      ],
+      "to": [
+        390,
+        500
+      ],
+      "state": "cut2",
+      "hideAfter": [
+        "dough"
+      ],
+      "showAfter": [
+        "q1",
+        "q2",
+        "q3",
+        "q4"
+      ]
+    },
+    {
+      "type": "drag",
+      "shot": "kazan",
+      "show": [
+        "k1",
+        "k2",
+        "k3"
+      ],
+      "items": [
+        "k1",
+        "k2",
+        "k3"
+      ],
+      "target": "kazan",
+      "land": "into",
+      "fx": "oil",
+      "slots": [
+        [
+          -110,
+          400
+        ],
+        [
+          0,
+          420
+        ],
+        [
+          110,
+          400
+        ]
+      ],
+      "say": "into_pot"
+    },
+    {
+      "type": "cook",
+      "shot": "kazan",
+      "show": [
+        "platter"
+      ],
+      "tool": "kazan",
+      "target": "platter",
+      "items": [
+        "g1",
+        "g2",
+        "g3"
+      ],
+      "amount": 2.4,
+      "slots": [
+        [
+          -140,
+          80
+        ],
+        [
+          140,
+          80
+        ],
+        [
+          0,
+          140
+        ]
+      ]
+    },
+    {
+      "type": "shake",
+      "shot": "serve",
+      "show": [
+        "sieve"
+      ],
+      "tool": "sieve",
+      "items": [
+        "g1",
+        "g2",
+        "g3"
+      ],
+      "state": "sugar",
+      "fx": "sugar",
+      "amount": 2400,
+      "say": "sugar"
+    },
+    {
+      "type": "drag",
+      "shot": "room",
+      "items": [
+        "t1"
+      ],
+      "target": "grandma",
+      "land": "give",
+      "slots": [
+        [
+          0,
+          470
+        ]
+      ],
+      "say": "to_grandma"
+    },
+    {
+      "type": "drag",
+      "shot": "room",
+      "items": [
+        "t2"
+      ],
+      "target": "grandpa",
+      "land": "give",
+      "slots": [
+        [
+          0,
+          500
+        ]
+      ],
+      "say": "to_grandpa"
+    }
+  ]
+}

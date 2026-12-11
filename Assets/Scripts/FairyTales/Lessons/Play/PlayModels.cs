@@ -90,11 +90,20 @@ namespace FairyTales.Lessons.Play
         public float h;
         /// <summary>Particles that rise from the prop all the time while it is on the stage: steam, bubbles.</summary>
         public string ambient;
+        /// <summary>Never squashed, wobbled or bounced: drawn people (grandma, grandpa). A jelly person looks creepy
+        /// (user, 2026-12-10: no cut-out people animation); they only stand and receive.</summary>
+        public bool still;
+        /// <summary>Starting size (1 = w). Dough is drawn as big as the sheet it becomes and starts small, so rolling
+        /// can grow it into the sheet instead of fading one outline through another.</summary>
+        public float scale = 1f;
+        /// <summary>Grows around its middle, not from its foot: things seen from above (dough on the table).</summary>
+        public bool centred;
     }
 
     public class PlayStepData
     {
-        /// <summary>drag | tap | rub | shake | pour | swipe | trace.</summary>
+        /// <summary>drag | tap | rub | shake | pour | swipe | trace | cook (no gesture: the child watches — things fry
+        /// in the <see cref="tool"/> for <see cref="amount"/> seconds, then the <see cref="items"/> hop out onto the target).</summary>
         public string type;
         /// <summary>The camera cuts to this shot before the step.</summary>
         public string shot;
@@ -103,7 +112,8 @@ namespace FairyTales.Lessons.Play
         public string target;
         /// <summary>shake / pour: the prop the child moves.</summary>
         public string tool;
-        /// <summary>drag: on (lands on the target) | into (sinks into it: a pot, a bucket).</summary>
+        /// <summary>drag: on (lands on the target) | into (sinks into it: a pot, a bucket) | give (handed to a person:
+        /// it flies to them and vanishes with sparkles; the person does not move).</summary>
         public string land = "on";
         /// <summary>drag: where each item lands, [dx, dy] from the target's contact point (auto if empty).</summary>
         public List<float[]> slots;
@@ -111,6 +121,8 @@ namespace FairyTales.Lessons.Play
         public int count = 3;
         /// <summary>rub / shake: finger travel to finish (world units); pour: seconds of pouring.</summary>
         public float amount;
+        /// <summary>shake: the items grow to this size (× w) as the step goes — dough under a rolling pin; 0 = no change.</summary>
+        public float grow;
         /// <summary>The particles of the action: dust, sparkle, flour, splash, sugar, bubbles, steam, oil.</summary>
         public string fx;
         /// <summary>The state (a key of the target's / items' states) the action turns them into.</summary>

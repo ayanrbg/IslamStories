@@ -16,7 +16,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
     /// </summary>
     public class PlayLevelTests
     {
-        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace" };
+        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace", "cook" };
 
         private static IEnumerable<TextAsset> Levels() => Resources.LoadAll<TextAsset>("Play/levels");
 
@@ -55,7 +55,13 @@ namespace FairyTales.Lessons.EditorTools.Tests
                     if (!string.IsNullOrEmpty(p.sprite) && !Loads(lvl, p.sprite)) Bad($"prop {p.id}: no picture {p.sprite}");
                     if (p.states != null)
                         foreach (var s in p.states.Values)
+                        {
                             if (!Loads(lvl, s)) Bad($"prop {p.id}: no picture {s} for a state");
+                            // A state is cross-faded in the same box: another shape of picture would be stretched.
+                            else if (Load(lvl, p.sprite) is { } a && Load(lvl, s) is { } b
+                                     && Mathf.Abs(a.rect.height / a.rect.width - b.rect.height / b.rect.width) > 0.02f)
+                                Bad($"prop {p.id}: state {s} is {b.rect.width}×{b.rect.height}, the prop {a.rect.width}×{a.rect.height} — put both on one canvas");
+                        }
                     if (p.w <= 0f) Bad($"prop {p.id}: width {p.w}");
                     if (Mathf.Abs(p.flat - 1f) > 0.001f) Bad($"prop {p.id}: squashed ×{p.flat} — draw the picture at that angle instead");
                 }
@@ -103,14 +109,14 @@ namespace FairyTales.Lessons.EditorTools.Tests
                     {
                         case "drag" when s.items is not { Count: > 0 } || s.target == null:
                             Bad($"{at}: needs items and a target"); break;
-                        case "shake" or "pour" when s.tool == null:
+                        case "shake" or "pour" or "cook" when s.tool == null:
                             Bad($"{at}: needs a tool"); break;
                         case "trace" when LetterBook.Find(s.letter) is not { strokes: { Count: > 0 } }:
                             Bad($"{at}: no strokes for letter {s.letter}"); break;
                         case "swipe" when s.from is not { Length: 2 } || s.to is not { Length: 2 }:
                             Bad($"{at}: needs from and to"); break;
                     }
-                    if (s.type is "drag" or "tap" or "rub" or "swipe" or "trace" or "pour" && s.target == null) Bad($"{at}: needs a target");
+                    if (s.type is "drag" or "tap" or "rub" or "swipe" or "trace" or "pour" or "cook" && s.target == null) Bad($"{at}: needs a target");
                 }
             }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -145,7 +151,10 @@ namespace FairyTales.Lessons.EditorTools.Tests
                 if (l != null) foreach (var id in l) yield return id;
         }
 
-        private static bool Loads(PlayLevel lvl, string name) =>
-            lvl.art.Any(f => Resources.Load<Sprite>(f + "/" + name) != null) || Resources.Load<Sprite>(name) != null;
+        private static bool Loads(PlayLevel lvl, string name) => Load(lvl, name) != null;
+
+        private static Sprite Load(PlayLevel lvl, string name) =>
+            string.IsNullOrEmpty(name) ? null
+            : lvl.art.Select(f => Resources.Load<Sprite>(f + "/" + name)).FirstOrDefault(s => s != null) ?? Resources.Load<Sprite>(name);
     }
 }

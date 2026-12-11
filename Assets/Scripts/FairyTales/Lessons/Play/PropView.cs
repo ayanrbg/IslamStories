@@ -55,6 +55,16 @@ namespace FairyTales.Lessons.Play
             return _morphTween;
         }
 
+        /// <summary>The lasting size right now (see <see cref="Morph"/>).</summary>
+        public Vector2 MorphNow => _morph;
+
+        /// <summary>Sets the lasting size at once (a step that grows a thing with the finger's progress).</summary>
+        public void SetMorph(Vector2 v)
+        {
+            _morphTween?.Kill();
+            _morph = v;
+        }
+
         public void Init(PlayPropData d)
         {
             Data = d;
@@ -64,6 +74,7 @@ namespace FairyTales.Lessons.Play
             _phase = UnityEngine.Random.Range(0f, 6.28f);
             _nextWiggle = Time.time + UnityEngine.Random.Range(1.5f, 4f);
             _shadowAlpha = d.shadow ? 0.22f : 0f;
+            _morph = Vector2.one * (d.scale > 0f ? d.scale : 1f);
             Alive = !d.hidden;
             gameObject.SetActive(Alive);
             Apply();
@@ -77,6 +88,7 @@ namespace FairyTales.Lessons.Play
         /// </summary>
         public void Kick(float squash, float rot = 0f)
         {
+            if (Data != null && Data.still) return;
             _jellyV += squash * 18f;
             _wobV += rot * 14f;
             if (Soft != null && Mathf.Abs(squash) > 0.01f) Soft.Squish(squash * 0.35f);
@@ -286,7 +298,8 @@ namespace FairyTales.Lessons.Play
             float sx = _appear * (1f + _jelly + grow - breath * 0.5f);
             float sy = _appear * (1f - _jelly + grow + breath);
             Body.localScale = new Vector3(sx * _morph.x, sy * _morph.y, 1f);
-            Body.anchoredPosition = new Vector2(0f, Height);
+            float lift = Data != null && Data.centred ? Size.y * (1f - _morph.y) * 0.5f : 0f;
+            Body.anchoredPosition = new Vector2(0f, Height + lift);
             Body.localEulerAngles = new Vector3(0f, 0f, _wob + _tilt + _pourTilt);
 
             if (Shadow != null)

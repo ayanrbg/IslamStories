@@ -141,6 +141,10 @@ namespace FairyTales.Lessons.Play
             // A stream from a jug: drops falling in a line.
             ["stream"] = new FxPreset { kind = "drop", count = 2, angle = new(265, 275), speed = new(80, 180), life = new(0.45f, 0.6f), size0 = new(48, 64), grow = 0.85f, gravity = -1700f, drag = 0.3f, spread = 8f, alongVelocity = true, colors = new[] { C("#7CC8FF"), C("#A8DBFF") } },
             // Hot oil drops (smaller, golden).
+            // Milk from a jug: a white stream.
+            ["milk"] = new FxPreset { kind = "drop", count = 2, angle = new(265, 275), speed = new(80, 180), life = new(0.45f, 0.6f), size0 = new(50, 66), grow = 0.85f, gravity = -1700f, drag = 0.3f, spread = 8f, alongVelocity = true, colors = new[] { C("#FFFFFF"), C("#FFF8EC") } },
+            // Flour poured from a sack: soft white lumps that fall and puff.
+            ["flourfall"] = new FxPreset { kind = "dot", count = 3, angle = new(255, 285), speed = new(60, 160), life = new(0.5f, 0.7f), size0 = new(34, 54), grow = 1.6f, gravity = -1500f, drag = 0.6f, sway = 15f, spread = 18f, colors = new[] { C("#FFFFFF"), C("#FFFDF5") } },
             ["oil"] = new FxPreset { kind = "drop", count = 10, angle = new(55, 125), speed = new(420, 820), life = new(0.4f, 0.6f), size0 = new(36, 54), grow = 0.6f, gravity = -1800f, drag = 0.5f, spread = 30f, alongVelocity = true, colors = new[] { C("#FFC94A"), C("#FFE08A") } },
             // Sugar or snow from a sieve: falls slowly and sways.
             ["sugar"] = new FxPreset { kind = "dot", count = 4, angle = new(250, 290), speed = new(50, 150), life = new(0.8f, 1.1f), size0 = new(22, 34), grow = 0.9f, gravity = -520f, drag = 1.5f, sway = 40f, spread = 55f, colors = new[] { C("#FFFFFF"), C("#FFFDF6") } },

@@ -279,7 +279,7 @@ namespace FairyTales.Lessons.Play
             float delay = 0.3f;
             foreach (var p in _order)
             {
-                if (!p.Alive || p.Data.layer == "back" || p.Data.shadow == false) continue;
+                if (!p.Alive || p.Data.layer == "back" || p.Data.shadow == false || p.Data.still) continue;
                 var at = p.Pos;
                 p.DropIn(delay, 420f, () => { Fx("dust", at, 8); Sfx.Play("plop", 0.6f); });
                 delay += 0.12f;
@@ -330,13 +330,13 @@ namespace FairyTales.Lessons.Play
             }
 
             // The end: back to the wide shot, everything hops in a wave, stars rain.
-            yield return Cut(Level.endShot ?? first, 0.7f);
+            if ((Level.endShot ?? first) != _shot) yield return Cut(Level.endShot ?? first, 0.7f);
             yield return Wait(0.2f);
             Celebrate(_cam + new Vector2(0f, _camH * 0.1f), big: true);
             float wave = 0f;
             foreach (var p in _order)
             {
-                if (!p.Alive || p.Data.layer == "back" || !p.Data.shadow) continue;
+                if (!p.Alive || p.Data.layer == "back" || !p.Data.shadow || p.Data.still) continue;
                 var pp = p;
                 DOVirtual.DelayedCall(wave, () => pp.Hop(90f, 0.4f)).SetTarget(this);
                 wave += 0.08f;

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 
 namespace FairyTales.Lessons.Play
@@ -42,6 +43,7 @@ namespace FairyTales.Lessons.Play
                 "pour" => new PourStep(),
                 "swipe" => new SwipeStep(),
                 "trace" => new TraceStep(),
+                "cook" => new CookStep(),
                 _ => null,
             };
             if (step == null) { Debug.LogWarning($"[Play] unknown step type {d.type}"); return null; }
@@ -173,7 +175,19 @@ namespace FairyTales.Lessons.Play
             _placed++;
             _flying++;
             if (time > 0.4f) S.Sfx.Play("whoosh", 0.5f);
-            if (D.land == "into")
+            if (D.land == "give")
+            {
+                // Handed over: it flies to the person's hands and is gone with a sparkle; the person stays still.
+                item.FlyTo(slot, arc + 40f, time + 0.1f, () =>
+                {
+                    item.Puff();
+                    S.Fx(D.fx ?? "sparkle", slot, 10);
+                    S.Sfx.Play("chime", 0.8f);
+                    S.Punch(0.01f);
+                    _flying--;
+                }, 0.12f);
+            }
+            else if (D.land == "into")
             {
                 item.FlyTo(slot, arc + 80f, time, () =>
                 {
@@ -304,7 +318,7 @@ namespace FairyTales.Lessons.Play
                 _milestone = m;
                 // Progress shows in the thing itself: kneaded dough spreads and settles lower.
                 // Grows a little, evenly: never squashed (a squashed picture looks stretched).
-                if (Target.Soft != null) Target.Morph(Vector2.one * (1f + 0.03f * m));
+                if (Target.Soft != null) Target.Morph(Vector2.one * (Target.Data.scale > 0f ? Target.Data.scale : 1f) * (1f + 0.03f * m));
                 Target.Kick(0.12f, Random.Range(-4f, 4f));
                 S.Fx("sparkle", Target.Center, 5);
                 S.Sfx.Play("pop", 0.6f, 0.04f, 0.04f, 1f + m * 0.12f);
@@ -338,6 +352,7 @@ namespace FairyTales.Lessons.Play
     {
         private PropView _tool;
         private readonly List<PropView> _items = new();
+        private readonly List<float> _size0 = new();
         private bool _held;
         private Vector2 _grabOffset, _last;
         private float _travel, _fxAt, _sndAt;
@@ -352,6 +367,7 @@ namespace FairyTales.Lessons.Play
                 var p = S.Prop(id);
                 if (p == null) continue;
                 _items.Add(p);
+                _size0.Add(p.MorphNow.x);
                 var s = StateSprite(p);
                 if (s != null) p.Prepare(s);
             }
@@ -399,7 +415,12 @@ namespace FairyTales.Lessons.Play
             if (_travel - _fxAt > 26f) { _fxAt = _travel; S.Fx(D.fx ?? "sugar", sp); }
             if (_travel - _sndAt > 160f) { _sndAt = _travel; S.Sfx.Play("shake", 0.6f); }
             float t = Mathf.Clamp01(_travel / Need);
-            foreach (var it in _items) it.Blend(t);
+            for (int i = 0; i < _items.Count; i++)
+            {
+                _items[i].Blend(t);
+                // Rolled out: the dough spreads under the pin as it turns into the sheet.
+                if (D.grow > 0f) _items[i].SetMorph(Vector2.one * Mathf.Lerp(_size0[i], D.grow, t));
+            }
             if (t >= 1f)
             {
                 foreach (var it in _items) { it.Commit(); it.Kick(0.12f); }
@@ -419,6 +440,13 @@ namespace FairyTales.Lessons.Play
 
         public override Gesture Hint()
         {
+            // A rolling pin goes back and forth across the middle (from/to: the line, from the first item's contact point).
+            if (D.from is { Length: 2 } && D.to is { Length: 2 } && _items.Count > 0)
+            {
+                var a = _items[0].Pos + D.From;
+                var b = _items[0].Pos + D.To;
+                return Gesture.Path(800f, _tool.Center, a, b, a, b);
+            }
             var z = Zone();
             var from = _tool.Center;
             float y = z.yMax + _tool.Size.y * 0.1f;
@@ -501,8 +529,9 @@ namespace FairyTales.Lessons.Play
             {
                 _sndAt = _poured;
                 S.Sfx.Play("pour", 0.7f);
-                // Where the stream lands: small splashes on the water.
-                S.Fx("splash", Target.Pos + new Vector2(side * -Target.Size.x * 0.1f, Target.Size.y * 0.7f), 3);
+                // Where the stream lands: water splashes, milk and flour puff white.
+                string land = D.fx switch { "flourfall" => "flour", "milk" => "dust", _ => "splash" };
+                S.Fx(land, Target.Pos + new Vector2(side * -Target.Size.x * 0.1f, Target.Size.y * 0.7f), 3);
             }
             float t = Mathf.Clamp01(_poured / Need);
             if (_next != null) Target.Blend(t);
@@ -584,5 +613,93 @@ namespace FairyTales.Lessons.Play
         public override Gesture Hint() => Gesture.Path(700f, A, B);
 
         public override Vector2 Focus => (A + B) * 0.5f;
+    }
+
+    // ─────────────────────────── cook: the child watches — it fries, turns golden, hops onto the plate ───────────────────────────
+
+    public class CookStep : PlayStep
+    {
+        private PropView _pot;
+        private readonly List<PropView> _items = new();
+        private readonly List<Vector2> _slots = new();
+        private float _t, _fxAt, _sndAt, _kickAt;
+        private bool _launched;
+        private int _flying;
+        private float Need => D.amount > 0f ? D.amount : 2.4f;
+
+        public override bool Busy => true;
+        public override float HintAfter => 9999f;
+        public override float DemoAfter => 9999f;
+
+        public override void Begin()
+        {
+            _pot = Tool;
+            var t = Target;
+            foreach (var id in D.items ?? new List<string>())
+                if (S.Prop(id) is { } p) _items.Add(p);
+            int n = _items.Count;
+            for (int i = 0; i < n; i++)
+            {
+                if (D.slots != null && i < D.slots.Count && D.slots[i].Length >= 2)
+                    _slots.Add(t.Pos + new Vector2(D.slots[i][0], D.slots[i][1]));
+                else
+                {
+                    float span = t.Size.x * 0.3f;
+                    _slots.Add(t.Pos + new Vector2(n == 1 ? 0f : Mathf.Lerp(-span, span, i / (float)(n - 1)), t.Size.y * 0.3f));
+                }
+            }
+        }
+
+        /// <summary>The oil's surface: where it sizzles and where the pieces jump out.</summary>
+        private Vector2 Surface(float dx = 0f) => _pot.Pos + new Vector2(dx, _pot.Size.y * 0.8f);
+
+        public override void Tick(float dt)
+        {
+            if (_launched) { if (_flying == 0) Done = true; return; }
+            _t += dt;
+            // Sizzling: oil drops and bubbles, the pot trembles a little, crackles.
+            if (_t - _fxAt > 0.12f)
+            {
+                _fxAt = _t;
+                var at = Surface(Random.Range(-0.25f, 0.25f) * _pot.Size.x);
+                S.Fx("bubbles", at, 2);
+                if (Random.value < 0.5f) S.Fx("oil", at, 3);
+            }
+            if (_t - _sndAt > 0.45f) { _sndAt = _t; S.Sfx.Play("sizzle", 0.8f); }
+            if (_t - _kickAt > 0.6f) { _kickAt = _t; _pot.Kick(0.05f, Random.Range(-2f, 2f)); }
+            if (_t < Need) return;
+
+            // Golden! One by one they hop out of the pot onto the plate.
+            _launched = true;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                int k = i;
+                var item = _items[i];
+                var slot = _slots[i];
+                float delay = 0.3f * i;
+                _flying++;
+                DOVirtual.DelayedCall(delay, () =>
+                {
+                    item.Pos = Surface((k - (_items.Count - 1) * 0.5f) * 60f);
+                    S.BringToFront(item);
+                    item.Pop();
+                    item.Home = slot;
+                    S.Fx("oil", item.Pos, 6);
+                    S.Sfx.Play("pop", 0.9f, 0.05f, 0.04f, 1f + k * 0.1f);
+                    _pot.Kick(0.12f, Random.Range(-4f, 4f));
+                    item.FlyTo(slot, 380f, 0.6f, () =>
+                    {
+                        S.Fx("dust", slot, 6);
+                        S.Sfx.Play("plop");
+                        Target.Kick(0.1f, Random.Range(-3f, 3f));
+                        _flying--;
+                    });
+                }).SetTarget(S);
+            }
+        }
+
+        public override Gesture Hint() => null;
+
+        public override Vector2 Focus => Target.Center;
     }
 }
