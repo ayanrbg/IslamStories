@@ -109,9 +109,9 @@ namespace FairyTales.Lessons
         }
 
         /// <summary>
-        /// A row per phrase: its picture, name and when we say it, the rung as a bar and in words. At «alone»
-        /// (the child says it first in the games) the row asks «said it at home?»; the parent's tap is the
-        /// 4th rung — the phrase lives outside the screen.
+        /// A row per phrase: its picture, name and when we say it, and how far it is: ahead → heard in the games →
+        /// says it at home. The games only let the child hear it (no microphone); once heard, the row asks «said it
+        /// at home?» and the parent's tap marks it learned — the phrase lives outside the screen.
         /// </summary>
         private void PaintPhrases()
         {
@@ -131,6 +131,8 @@ namespace FairyTales.Lessons
                 y += h;
                 var key = PhraseBook.Key(id);
                 int level = Mathf.Clamp(LearnStore.Data.Level(key), 0, 4);
+                // Older progress may hold the rungs of the old microphone ladder (2, 3): they count as heard.
+                int shown = level >= 4 ? 4 : level > 0 ? 1 : 0;
                 var pic = row.Find("Picture")?.GetComponent<Image>();
                 if (pic != null)
                 {
@@ -143,12 +145,12 @@ namespace FairyTales.Lessons
                 var when = row.Find("When")?.GetComponent<TMP_Text>();
                 if (when != null) when.text = entry.When(lang);
                 var count = row.Find("Count").GetComponent<TMP_Text>();
-                count.text = LessonStrings.T("parents_ph_" + level);
-                count.color = level == 3 ? new Color(0.88f, 0.34f, 0.48f) : level == 4 ? new Color(0.25f, 0.6f, 0.4f) : new Color(0.45f, 0.42f, 0.58f);
-                // The bar: heard and said-with-us pale, said alone and at home full.
-                ((RectTransform)row.Find("Bar/Met")).anchorMax = new Vector2(level / 4f, 1);
-                ((RectTransform)row.Find("Bar/Fill")).anchorMax = new Vector2(level >= LearnProgress.Learned ? level / 4f : 0, 1);
-                if (level == 3)
+                count.text = LessonStrings.T("parents_ph_" + shown);
+                count.color = shown == 1 ? new Color(0.88f, 0.34f, 0.48f) : shown == 4 ? new Color(0.25f, 0.6f, 0.4f) : new Color(0.45f, 0.42f, 0.58f);
+                // The bar: heard — half, pale; said at home — full.
+                ((RectTransform)row.Find("Bar/Met")).anchorMax = new Vector2(shown == 0 ? 0f : shown == 1 ? 0.5f : 1f, 1);
+                ((RectTransform)row.Find("Bar/Fill")).anchorMax = new Vector2(shown == 4 ? 1f : 0f, 1);
+                if (shown == 1)
                 {
                     var b = row.gameObject.AddComponent<Button>();
                     b.targetGraphic = row.GetComponentInChildren<Image>();

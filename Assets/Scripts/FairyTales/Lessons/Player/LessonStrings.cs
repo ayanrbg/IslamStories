@@ -181,9 +181,8 @@ namespace FairyTales.Lessons
             ["parents_games"] = ("Добрые слова", "Жақсы сөздер", "Kind words"),
             // A phrase's rung (plan §2.15), as the parent reads it; at «сам» the parent's tap marks «дома».
             ["parents_ph_0"] = ("впереди", "алда", "coming up"),
-            ["parents_ph_1"] = ("слушает", "тыңдап жүр", "listening"),
-            ["parents_ph_2"] = ("говорит вместе", "бірге айтады", "says it with us"),
-            ["parents_ph_3"] = ("сам! Сказали дома?", "өзі! Үйде айттыңыз ба?", "alone! Said it at home?"),
+            // The games only let the child hear a phrase (no microphone, user 2026-12-11); saying it is for home.
+            ["parents_ph_1"] = ("слышит в играх. Сказали дома?", "ойында естиді. Үйде айттыңыз ба?", "hears it in the games. Said it at home?"),
             ["parents_ph_4"] = ("говорит дома", "үйде айтады", "says it at home"),
             ["parents_learned"] = ("выучено {0} из {1}", "{1} сөздің {0}-і үйренілді", "{0} of {1} learned"),
             ["parents_settings"] = ("Настройки", "Баптаулар", "Settings"),
