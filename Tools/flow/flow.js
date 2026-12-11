@@ -206,6 +206,8 @@ async function clearPrompt(p) {
   for (let i = 0; i < 3; i++) await p.keyboard.press('Escape');
   // some accounts open projects with the "Flow agent" chat on (side panel + prompt bar without the
   // model chip): switch it off to get the plain generation prompt back
+  const panelClose = p.locator('flow-agent-panel .header-right button').filter({ has: p.locator('mat-icon:text-is("right_panel_close")') });
+  if (await panelClose.isVisible().catch(() => false)) { log('closing the Flow agent panel'); await panelClose.click(); await p.waitForTimeout(1500); }
   const agent = p.locator('button.switch[aria-pressed="true"]').filter({ has: p.locator('mat-icon:text-is("spark")') });
   if (await agent.count()) { log('switching the Flow agent off'); await agent.first().click(); await p.waitForTimeout(1500); }
   const clear = p.locator('button.clear-button'); // "Очистить запрос": drops text and attached references
