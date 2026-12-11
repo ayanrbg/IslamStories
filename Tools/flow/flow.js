@@ -162,7 +162,13 @@ async function login(label) {
   for (let i = 0; i < 900; i++) {
     await sleep(1000);
     const p = ctx.pages().find(p => p.url().startsWith('https://flow.google.com'));
-    if (!p) { if (i % 20 === 19) { const q = ctx.pages()[0]; if (q && /flow\.google\.com\/about/.test(q.url())) await q.goto(HOME_URL).catch(() => {}); } continue; }
+    if (!p) {
+      // after the password Google may park the tab on a security checkup / recovery page: already
+      // signed in by then, so go straight to Flow
+      const q = ctx.pages().find(q => /myaccount\.google\.com|gds\.google\.com|accounts\.google\.com\/(speedbump|signin\/v2\/challenge\/selection)/.test(q.url()));
+      if (q && i % 5 === 4) await q.goto(HOME_URL).catch(() => {});
+      continue;
+    }
     const email = await signedInEmail(p).catch(() => null);
     if (!email) continue;
     state.accounts[email] = { ...(state.accounts[email] || {}), label };
