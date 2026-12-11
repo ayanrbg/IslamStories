@@ -9,7 +9,7 @@
 //       --model <name>     model as written in Flow (default "Nano Banana 3")
 //       --out <dir>        output folder (default Tools/flow/out)
 //       --name <base>      file base name (default from the prompt)
-//       --cut              also cut the background out with Tools/art/cutout.js (<name>_cut.png + _check)
+//       --cut              also cut the background out: Tools/art/cutout.js --paper (<name>_cut.png + _check)
 //       --account <email>  use this account (default: the active one, rotating on limits)
 //   node flow.js login [label]                  open a fresh profile on Google sign-in; log in by hand
 //   node flow.js accounts                       list accounts, which is active, which hit a limit
@@ -380,7 +380,7 @@ async function cmdGen(prompt, o) {
       if (o.cut) {
         for (const f of [...files]) {
           const c = f.replace(/\.png$/, '_cut.png');
-          execFileSync(process.execPath, [path.join(__dirname, '../art/cutout.js'), f, c], { stdio: 'inherit' });
+          execFileSync(process.execPath, [path.join(__dirname, '../art/cutout.js'), f, c, '--paper'], { stdio: 'inherit' });
           files.push(c);
         }
       }
