@@ -45,14 +45,14 @@ const F=[
   for(const [file,cx,bottom,h,rot] of f.sp){let b=await s(file).resize({height:h}).toBuffer();if(rot)b=await s(b).rotate(rot,{background:{r:0,g:0,b:0,alpha:0}}).toBuffer();const m=await s(b).metadata();L.push({input:b,left:Math.round(cx-m.width/2),top:Math.round(bottom-m.height)});}
   if(f.svg)L.push({input:svg(FW,FH,f.svg),left:0,top:0});
   for(const [file,cx,bottom,h] of (f.over||[])){const b=await s(file).resize({height:h}).toBuffer();const m=await s(b).metadata();L.push({input:b,left:Math.round(cx-m.width/2),top:Math.round(bottom-m.height)});}
-  if(f.hand){const b=await s(A+'hand.png').resize({height:150}).rotate(-20,{background:{r:0,g:0,b:0,alpha:0}}).toBuffer();L.push({input:b,left:f.hand[0]-40,top:f.hand[1]-10});}
+  if(f.hand)L.push({input:svg(FW,FH,`<circle cx="${f.hand[0]}" cy="${f.hand[1]}" r="40" fill="#fff" fill-opacity=".35"/><circle cx="${f.hand[0]}" cy="${f.hand[1]}" r="24" fill="#fff" stroke="#3a2a22" stroke-width="4" fill-opacity=".95"/>`),left:0,top:0});
   // clamp layers inside the frame
   for(const l of L){const m=await s(l.input).metadata();if(l.left<0||l.top<0||l.left+m.width>FW||l.top+m.height>FH){const x0=Math.max(0,-l.left),y0=Math.max(0,-l.top),w=Math.min(m.width-x0,FW-Math.max(0,l.left)),h=Math.min(m.height-y0,FH-Math.max(0,l.top));l.input=await s(l.input).extract({left:x0,top:y0,width:w,height:h}).toBuffer();l.left=Math.max(0,l.left);l.top=Math.max(0,l.top);}}
   tiles.push(await s(bg).composite(L).png().toBuffer());
  }
  const C=2,PAD=40,CAP=120,W=PAD+C*(FW+PAD),rows=Math.ceil(F.length/C),H=130+rows*(FH+CAP+PAD);
  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
- const out=[{input:svg(W,120,`<text x="${PAD}" y="62" font-family="Arial" font-size="50" font-weight="bold" fill="#5a3a2a">Готовим: баурсаки. Раскадровка</text><text x="${PAD}" y="104" font-family="Arial" font-size="27" fill="#8a6a5a">Белые точки со стрелкой — путь пальца. Рука — где ребёнок касается. Голос 1–3 слова. Арт временный (art_v2).</text>`),left:0,top:0}];
+ const out=[{input:svg(W,120,`<text x="${PAD}" y="62" font-family="Arial" font-size="50" font-weight="bold" fill="#5a3a2a">Готовим: баурсаки. Раскадровка</text><text x="${PAD}" y="104" font-family="Arial" font-size="27" fill="#8a6a5a">Белые точки со стрелкой — путь пальца. Точка — где ребёнок касается. Голос 1–3 слова. Арт временный (art_v2).</text>`),left:0,top:0}];
  F.forEach((f,i)=>{const x=PAD+(i%C)*(FW+PAD),y=130+Math.floor(i/C)*(FH+CAP+PAD);
   out.push({input:tiles[i],left:x,top:y});
   out.push({input:svg(FW,CAP,`<text x="0" y="40" font-family="Arial" font-size="32" font-weight="bold" fill="#3a2a22">${esc(f.t)}</text><text x="0" y="78" font-family="Arial" font-size="25" fill="#555">✋ ${esc(f.g)}</text><text x="0" y="110" font-family="Arial" font-size="25" fill="#2a6a9a">🔊 ${esc(f.v)}</text>`),left:x,top:y+FH+8});});

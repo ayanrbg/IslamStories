@@ -20,17 +20,17 @@ const R=[[T+'hand.png',430,500,420,0,0]], Lh=[[T+'hand.png',350,500,420,0,1]];
 const F=[
  {t:'1. Бисмиллях', bg:'wide', g:'нажать на пузырь', v:'«Начинаем! Бисмиллях!»',
   sp:[[T+'basin.png',390,450,130],...hands(390,400,210),[T+'kumgan.png',110,330,190],[T+'soap.png',680,330,70],[T+'towel.png',680,250,80]],
-  svg:mud(300,330,1,4)+mud(480,300,1,5)+mud(500,360,.8,6)+mud(270,280,.8,7)+bubble(265,20), over:[['Assets/Resources/Play/phrases/bismillah.png',390,155,105]], hand:[455,230]},
+  svg:mud(300,330,1,4)+mud(480,300,1,5)+mud(500,360,.8,6)+mud(270,280,.8,7)+bubble(265,20), over:[['Assets/Resources/Play/phrases/bismillah.png',390,155,105]], hand:[390,95]},
  {t:'2. Правую руку — мылом', bg:'close', g:'тереть мылом по ладошке', v:'«Правую!»',
-  sp:[...R,[T+'soap.png',540,270,90,-15]], svg:mud(400,330,1.4,4)+mud(470,400,1.2,5)+foam(380,250,1.3,8)+foam(470,300,1,9)+circ(430,320,120,70), hand:[560,260]},
+  sp:[...R,[T+'soap.png',540,270,90,-15]], svg:mud(400,330,1.4,4)+mud(470,400,1.2,5)+foam(380,250,1.3,8)+foam(470,300,1,9)+circ(430,320,120,70), hand:[545,225]},
  {t:'3. Теперь левую', bg:'close', g:'тереть мылом по ладошке', v:'«Левую!»',
-  sp:[...Lh,[T+'soap.png',250,280,90,15]], svg:mud(320,330,1.4,6)+mud(380,400,1.2,7)+foam(370,260,1.2,10)+circ(350,320,120,70), hand:[270,270]},
+  sp:[...Lh,[T+'soap.png',250,280,90,15]], svg:mud(320,330,1.4,6)+mud(380,400,1.2,7)+foam(370,260,1.2,10)+circ(350,320,120,70), hand:[250,235]},
  {t:'4. Мыльные пузыри', bg:'wide', g:'лопать пальцем (5 штук)', v:'«Лопай!»',
   sp:[[T+'basin.png',390,450,130],...hands(390,400,210)], svg:foam(290,320,1,11)+foam(490,320,1,12)+bub(250,120,40)+bub(390,70,50)+bub(520,130,36)+bub(610,60,30)+bub(170,60,28), hand:[400,90]},
  {t:'5. Смываем из кумгана', bg:'wide', g:'наклонить кумган над руками', v:'«Смываем!»',
   sp:[[T+'basin.png',390,450,130],...hands(390,400,210),[T+'kumgan.png',215,235,170,35]], svg:`<path d="M 330 150 Q 360 200 370 280" stroke="#7cd0f2" stroke-width="18" fill="none" stroke-linecap="round" opacity=".9"/>`+foam(500,320,.8,13)+drops(390,390,8), hand:[200,120]},
  {t:'6. Вытираем полотенцем', bg:'close', g:'тереть полотенцем', v:'«Вытираем!»',
-  sp:[...hands(390,500,300),[T+'towel.png',600,230,120,-10]], svg:drops(390,360,5,14)+arrow('M 150 320 L 630 320')+head(630,320,0)+head(150,320,180), hand:[640,250]},
+  sp:[...hands(390,500,300),[T+'towel.png',600,230,120,-10]], svg:drops(390,360,5,14)+arrow('M 150 320 L 630 320')+head(630,320,0)+head(150,320,180), hand:[600,180]},
  {t:'7. Чистые! → Альхамдулиллях', bg:'wide', g:'смотрит; нажать на пузырь', v:'«Чистые!» … «Альхамдулиллях!»',
   sp:[[T+'basin.png',390,450,130],...hands(390,400,210)], svg:spark(240,240)+spark(560,220,.8)+spark(470,330,.6)+spark(300,350,.5)+bubble(265,20), over:[['Assets/Resources/Play/phrases/alhamdulillah.png',390,155,105]]},
  {t:'8. Наклейка в альбом', bg:'wide', g:'смотрит', v:'«Кумган!»',
@@ -46,13 +46,13 @@ const F=[
   for(const [file,cx,bottom,h,rot,flip] of f.sp){let b=await s(file).resize({height:h}).toBuffer();if(flip)b=await s(b).flop().toBuffer();if(rot)b=await s(b).rotate(rot,{background:{r:0,g:0,b:0,alpha:0}}).toBuffer();const m=await s(b).metadata();L.push({input:b,left:Math.round(cx-m.width/2),top:Math.round(bottom-m.height)});}
   if(f.svg)L.push({input:svg(FW,FH,f.svg),left:0,top:0});
   for(const [file,cx,bottom,h] of (f.over||[])){const b=await s(file).resize({height:h}).toBuffer();const m=await s(b).metadata();L.push({input:b,left:Math.round(cx-m.width/2),top:Math.round(bottom-m.height)});}
-  if(f.hand){const b=await s(A+'hand.png').resize({height:150}).rotate(-20,{background:{r:0,g:0,b:0,alpha:0}}).toBuffer();L.push({input:b,left:f.hand[0]-40,top:f.hand[1]-10});}
+  if(f.hand)L.push({input:svg(FW,FH,`<circle cx="${f.hand[0]}" cy="${f.hand[1]}" r="40" fill="#fff" fill-opacity=".35"/><circle cx="${f.hand[0]}" cy="${f.hand[1]}" r="24" fill="#fff" stroke="#3a2a22" stroke-width="4" fill-opacity=".95"/>`),left:0,top:0});
   for(const l of L){const m=await s(l.input).metadata();if(l.left<0||l.top<0||l.left+m.width>FW||l.top+m.height>FH){const x0=Math.max(0,-l.left),y0=Math.max(0,-l.top),w=Math.min(m.width-x0,FW-Math.max(0,l.left)),h=Math.min(m.height-y0,FH-Math.max(0,l.top));l.input=await s(l.input).extract({left:x0,top:y0,width:w,height:h}).toBuffer();l.left=Math.max(0,l.left);l.top=Math.max(0,l.top);}}
   tiles.push(await s(bg).composite(L).png().toBuffer());
  }
  const C=2,PAD=40,CAP=120,W=PAD+C*(FW+PAD),rows=Math.ceil(F.length/C),H=130+rows*(FH+CAP+PAD);
  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
- const out=[{input:svg(W,120,`<text x="${PAD}" y="62" font-family="Arial" font-size="50" font-weight="bold" fill="#2a4a6a">Моем: руки перед едой. Раскадровка</text><text x="${PAD}" y="104" font-family="Arial" font-size="27" fill="#5a7a8a">Белые точки со стрелкой — путь пальца. Рука — где ребёнок касается. Голос 1–3 слова. Арт временный («Чистота»).</text>`),left:0,top:0}];
+ const out=[{input:svg(W,120,`<text x="${PAD}" y="62" font-family="Arial" font-size="50" font-weight="bold" fill="#2a4a6a">Моем: руки перед едой. Раскадровка</text><text x="${PAD}" y="104" font-family="Arial" font-size="27" fill="#5a7a8a">Белые точки со стрелкой — путь пальца. Точка — где ребёнок касается. Голос 1–3 слова. Арт временный («Чистота»).</text>`),left:0,top:0}];
  F.forEach((f,i)=>{const x=PAD+(i%C)*(FW+PAD),y=130+Math.floor(i/C)*(FH+CAP+PAD);
   out.push({input:tiles[i],left:x,top:y});
   out.push({input:svg(FW,CAP,`<text x="0" y="40" font-family="Arial" font-size="32" font-weight="bold" fill="#3a2a22">${esc(f.t)}</text><text x="0" y="78" font-family="Arial" font-size="25" fill="#555">✋ ${esc(f.g)}</text><text x="0" y="110" font-family="Arial" font-size="25" fill="#2a6a9a">🔊 ${esc(f.v)}</text>`),left:x,top:y+FH+8});});
