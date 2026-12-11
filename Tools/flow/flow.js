@@ -170,7 +170,7 @@ async function login(label) {
       continue;
     }
     const email = await signedInEmail(p).catch(() => null);
-    if (!email) continue;
+    if (!email) { if (/flow\.google\.com\/about/.test(p.url()) && i % 20 === 19) await p.goto(HOME_URL).catch(() => {}); continue; }
     state.accounts[email] = { ...(state.accounts[email] || {}), label };
     state.running = email; state.active ??= email;
     saveState(state);
