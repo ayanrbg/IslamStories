@@ -61,6 +61,8 @@ namespace FairyTales.Lessons
         public LessonTileView coloring;
         public LessonTileView tales;
         public LessonTileView tree;
+        /// <summary>«Все уроки»: the lessons have no rows on the home since 2026-12-11 (fewer rows, bigger cards).</summary>
+        public LessonTileView allLessons;
         /// <summary>«Ждёт отметки: N» on the tree tile while deeds wait for the parent's tick.</summary>
         public GameObject deedsChip;
         public TMP_Text deedsChipText;
@@ -117,6 +119,9 @@ namespace FairyTales.Lessons
         private static readonly string[] GameIds = { "letters", "dastarkhan", "tahara" };
         /// <summary>«Скоро» rows (Resources/Coming): off since 2026-12-11 — the home shows only what plays (plan stage 4).</summary>
         private const bool ComingRows = false;
+        /// <summary>A row per lesson topic: off since 2026-12-11 — three rows only (the child, games, family);
+        /// every lesson is behind the «Все уроки» card.</summary>
+        private const bool TopicRows = false;
         private readonly List<(LessonTileView tile, PlayGame game)> _play = new();
         private GameDef[] _games;
         public const string AvatarOfferKey = "lessons_avatar_offered";
@@ -149,6 +154,7 @@ namespace FairyTales.Lessons
             coloring.button.onClick.AddListener(() => _sm.Show<ColoringScreen>());
             tales.button.onClick.AddListener(() => _sm.Show<LibraryScreen>());
             tree.button.onClick.AddListener(() => _sm.Show<LessonTreeScreen>());
+            if (allLessons != null) allLessons.button.onClick.AddListener(() => _sm.Show<LessonListScreen>());
             unlock.onClick.AddListener(() => PaymentScreen.Open(_sm, typeof(LessonHomeScreen), source: "home_unlock"));
             familyEdit.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Child));
             childCard.button.onClick.AddListener(() => AvatarScreen.Open(AvatarPerson.Child));
@@ -191,8 +197,9 @@ namespace FairyTales.Lessons
             picksTitle.text = string.IsNullOrWhiteSpace(name)
                 ? LessonStrings.T("home_picks_you")
                 : LessonStrings.T("home_picks", name.Trim());
-            foreach (var (tile, key) in new[] { (trace, "home_trace"), (coloring, "home_coloring"), (tales, "home_tales"), (tree, "home_tree") })
+            foreach (var (tile, key) in new[] { (trace, "home_trace"), (coloring, "home_coloring"), (tales, "home_tales"), (tree, "home_tree"), (allLessons, "home_all") })
             {
+                if (tile == null) continue;
                 tile.SetLabel(LessonStrings.T(key));
                 tile.SetBadge(LessonTileView.Badge.None);
             }
@@ -388,6 +395,11 @@ namespace FairyTales.Lessons
         /// </summary>
         private void RenderTopics()
         {
+            if (!TopicRows)
+            {
+                foreach (var sec in _topics) sec.gameObject.SetActive(false);
+                return;
+            }
             var lessons = Ordered(Catalog);
             var topics = (Catalog?.topics ?? Array.Empty<LessonTopic>()).Where(t => t != null && t.id != null)
                 .GroupBy(t => t.id).Select(g => g.First()).ToDictionary(t => t.id);

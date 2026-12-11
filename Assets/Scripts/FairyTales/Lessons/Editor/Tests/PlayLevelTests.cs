@@ -71,6 +71,8 @@ namespace FairyTales.Lessons.EditorTools.Tests
                 {
                     if (string.IsNullOrEmpty(id)) return;
                     if (PhraseBook.Find(id) is not { ar: { Length: > 0 } }) Bad($"{where}: no phrase {id} in Play/phrases.json");
+                    // The bubble is a picture: the child can't read the Arabic (user, 2026-12-11).
+                    else if (Resources.Load<Sprite>(PhraseBook.Find(id).picture ?? "") == null) Bad($"{where}: no picture for phrase {id}");
                     foreach (var key in new[] { PhraseBook.Voice(id), PhraseBook.Intro(id) })
                         if (!prompts.Contains(key)) Bad($"{where}: no prompt text «{key}»");
                 }

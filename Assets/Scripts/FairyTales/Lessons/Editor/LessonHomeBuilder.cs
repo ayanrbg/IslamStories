@@ -134,12 +134,15 @@ namespace FairyTales.Lessons.EditorTools
         // The page runs past the safe area to the screen's edges (cards slide out of sight
         // there, not at the notch); rows start at the safe edge plus a margin.
         private const float Bleed = 160, RowPad = 110, TileM = 80, Gap = 30;
-        // Compact rows, Speech Blubs style (2026-12-07): smaller cards, a few per row, more rows on screen.
-        private const float PicksH = 250, FamilyH = 215, TopicH = 230, TitleH = 66;
+        // Fewer rows, bigger cards, Speech Blubs style (user, 2026-12-11: «главное меню больше как у Speech Blubs»,
+        // picked «меньше рядов, крупнее»): three rows — for the child, games, family — cards ×1.45 of 2026-12-07's.
+        private const float PicksH = 360, FamilyH = 300, TopicH = 330, TitleH = 78;
         /// <summary>Room under the first row: its ▶ hangs below the cards and must clear the next title.</summary>
-        private const float PicksBelow = 62;
-        /// <summary>Card corner radius, label size and corner badges on the compact cards.</summary>
-        private const float CardR = 42, CardLabel = 24, CardBadge = 0.8f;
+        private const float PicksBelow = 80;
+        /// <summary>Card corner radius, label size and corner badges on the cards.</summary>
+        private const float CardR = 52, CardLabel = 31, CardBadge = 1f;
+        /// <summary>A card's width in the first two rows.</summary>
+        private const float CardW = 430;
 
         private static void BuildHome(Box r, LessonHomeScreen s)
         {
@@ -202,10 +205,12 @@ namespace FairyTales.Lessons.EditorTools
             // ── «Адиль, это для тебя!»: the child in the lesson of the day, then the daily things ──
             var picks = Section(c, "Picks", PicksH, out s.picksTitle, out var picksRow, PicksBelow);
             s.picksTitle.text = "Адиль, это для тебя!";
-            s.day = Hero(picksRow, 470, PicksH);
-            s.tales = View(Card(picksRow, "Tales", 265, PicksH, Pal.Night2, "cover_night", "Сказки"));
-            s.trace = View(Card(picksRow, "Trace", 265, PicksH, Pal.Hex("B9A3F5"), "card_trace", "Обведи"));
-            s.coloring = View(Card(picksRow, "Coloring", 265, PicksH, Pal.Hex("8CCDF2"), "card_coloring", "Раскраски"));
+            s.day = Hero(picksRow, 680, PicksH);
+            s.tales = View(Card(picksRow, "Tales", 385, PicksH, Pal.Night2, "cover_night", "Сказки"));
+            s.coloring = View(Card(picksRow, "Coloring", 385, PicksH, Pal.Hex("8CCDF2"), "card_coloring", "Раскраски"));
+            s.trace = View(Card(picksRow, "Trace", 385, PicksH, Pal.Hex("B9A3F5"), "card_trace", "Обведи"));
+            // The lessons (story → repeat → task) have no rows of their own any more: all of them behind one card.
+            s.allLessons = View(Card(picksRow, "AllLessons", 385, PicksH, Pal.Rose, "cover_salam", "Все уроки"));
 
             // ── «Игры»: the simple games of the MVP (plan §2.3, Resources/Play/games.json) — a card per game that
             // has levels, cloned from the template at run time — then the word game «Алиф-Ба» until its new
@@ -214,15 +219,14 @@ namespace FairyTales.Lessons.EditorTools
             // The games array keeps LessonHomeScreen.GameIds' order: letters, dastarkhan, tahara.
             Section(c, "Games", PicksH, out var gamesTitle, out var gamesRow);
             Label(gamesTitle, "home_games");
-            var playTemplate = View(Card(gamesRow, "PlayGameTemplate", 300, PicksH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Готовим"));
+            var playTemplate = View(Card(gamesRow, "PlayGameTemplate", CardW, PicksH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Готовим"));
             playTemplate.gameObject.SetActive(false);
             s.playTemplate = playTemplate;
-            var letters = View(Card(gamesRow, "GameLetters", 300, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба"));
-            Section(c, "Habits", TopicH, out var habitsTitle, out var habitsRow);
-            Label(habitsTitle, "home_habits");
-            var dastarkhan = View(Card(habitsRow, "GameDastarkhan", 310, TopicH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Дастархан"));
-            var tahara = View(Card(habitsRow, "GameTahara", 310, TopicH, Pal.Hex("8FD3F0"), "card_game_tahara", "Чистота"));
-            s.habitsRow = habitsRow.Rt;
+            var letters = View(Card(gamesRow, "GameLetters", CardW, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба"));
+            // The word games that the simple ones will replace, in the same row (no «Хорошие привычки» row).
+            var dastarkhan = View(Card(gamesRow, "GameDastarkhan", CardW, PicksH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Дастархан"));
+            var tahara = View(Card(gamesRow, "GameTahara", CardW, PicksH, Pal.Hex("8FD3F0"), "card_game_tahara", "Чистота"));
+            s.habitsRow = null;
             s.games = new[] { letters, dastarkhan, tahara };
 
             // ── «Моя семья»: the family as their avatars, on the sea ──
@@ -237,16 +241,16 @@ namespace FairyTales.Lessons.EditorTools
             s.momCard = Person(familyRow, "Mom", Pal.RoseSoft, AvatarPerson.Mom, null, "Мама");
             s.dadCard = Person(familyRow, "Dad", Pal.Hex("D8ECFF"), AvatarPerson.Child, Art("char_dad"), "Папа");
             // The tree of good deeds grows with the family's deeds.
-            var treeTile = Card(familyRow, "Tree", 200, FamilyH, Pal.Hex("9FDDB2"), "card_tree", "Дерево");
+            var treeTile = Card(familyRow, "Tree", 290, FamilyH, Pal.Hex("9FDDB2"), "card_tree", "Дерево");
             s.tree = View(treeTile);
             // «Ждёт отметки: 1» hanging on the tree card's top edge, for the parent.
-            const float cw = 200, ch = 46;
+            const float cw = 240, ch = 54;
             var chip = Node(treeTile.Holder, "DeedsChip", treeTile.Holder.W / 2, TileM, cw + 40, ch + 40);
             Shadow(chip, (cw + 40) / 2, (ch + 40) / 2, cw, ch, 0.16f, 8);
             var chipFace = Rect(chip, "Face", Pal.Orange, (cw + 40) / 2, (ch + 40) / 2, cw, ch, ch / 2);
-            Circle(chipFace, "LeafRing", Color.white, 25, ch / 2, 36);
-            Img(chipFace, "Leaf", Art("leaf_gold"), 25, ch / 2, 26, 26);
-            s.deedsChipText = AutoFit(Txt(chipFace, "Ждёт отметки: 1", FontXB, 20, Color.white, 50 + (cw - 58) / 2, ch / 2 - 1, cw - 64, ch), 14);
+            Circle(chipFace, "LeafRing", Color.white, 30, ch / 2, 42);
+            Img(chipFace, "Leaf", Art("leaf_gold"), 30, ch / 2, 30, 30);
+            s.deedsChipText = AutoFit(Txt(chipFace, "Ждёт отметки: 1", FontXB, 24, Color.white, 58 + (cw - 66) / 2, ch / 2 - 1, cw - 74, ch), 16);
             s.deedsChip = chip.Go;
 
             // ── a row per topic: the template, cloned at runtime ──
@@ -380,10 +384,10 @@ namespace FairyTales.Lessons.EditorTools
         {
             float rowH = cardH + below, h = TitleH + rowH;
             var sec = Node(content, name, content.W / 2, h / 2, content.W, h, A.T);
-            var shadow = Txt(sec, "", FontXB, 40, Pal.Ink, Bleed + RowPad + 600 + 3, TitleH / 2 + 2 + 4, 1200, 60, TA.Left, A.TL);
+            var shadow = Txt(sec, "", FontXB, 48, Pal.Ink, Bleed + RowPad + 600 + 3, TitleH / 2 + 2 + 4, 1200, 70, TA.Left, A.TL);
             shadow.enableWordWrapping = false;
             shadow.gameObject.name = "TitleShadow";
-            title = AutoFit(Txt(sec, "", FontXB, 40, Color.white, Bleed + RowPad + 600, TitleH / 2 + 2, 1200, 60, TA.Left, A.TL), 26);
+            title = AutoFit(Txt(sec, "", FontXB, 48, Color.white, Bleed + RowPad + 600, TitleH / 2 + 2, 1200, 70, TA.Left, A.TL), 30);
             title.fontSharedMaterial = TitleMaterial();
             shadow.fontSharedMaterial = title.fontSharedMaterial;
             shadow.gameObject.AddComponent<TextDropShadow>().source = title;
@@ -471,7 +475,7 @@ namespace FairyTales.Lessons.EditorTools
         /// <summary>A family member as their avatar on a card (or a drawn stand-in for someone not in the app yet).</summary>
         private static LessonTileView Person(Box row, string name, Color fill, AvatarPerson person, Sprite drawn, string label)
         {
-            const float pw = 200;
+            const float pw = 290;
             var t = Tile(row, name, 0, 0, pw, FamilyH, fill, drawn ?? Art("char_girl"), false, A.C, CardR - 4, label, CardLabel, allBadges: true, badge: CardBadge);
             // A scatter of sparkles on the card, like the patterned backs in Speech Blubs.
             var pattern = Img(t.Face, "Pattern", Art("pattern_sparkles"), pw / 2, FamilyH / 2, pw, FamilyH, A.C, new Color(1, 1, 1, 0.55f), false);

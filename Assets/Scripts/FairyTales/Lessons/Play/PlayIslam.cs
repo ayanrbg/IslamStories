@@ -31,8 +31,12 @@ namespace FairyTales.Lessons.Play
     {
         public class Entry
         {
-            /// <summary>The phrase in Arabic with harakat, as the bubble shows it.</summary>
+            /// <summary>The phrase in Arabic with harakat (for the parent's screens; the bubble shows it only when
+            /// there is no picture).</summary>
             public string ar;
+            /// <summary>What the bubble shows (a sprite in Resources): a child of five can't read Arabic, so the
+            /// phrase is a picture and the voice (user, 2026-12-11). Stand-ins from the home's icons until drawn.</summary>
+            public string picture;
         }
 
         private static Dictionary<string, Entry> _all;
@@ -163,7 +167,7 @@ namespace FairyTales.Lessons.Play
 
         public override void Begin()
         {
-            _card = S.ShowPhrase(PhraseBook.Find(Id)?.ar ?? Id, Stage);
+            _card = S.ShowPhrase(Id, Stage);
             if (Stage == PhraseStage.Meet) S.Say(PhraseBook.Intro(Id));
             else if (Stage == PhraseStage.Together) S.Say(PhraseBook.Together);
             if (Stage != PhraseStage.Meet && S.CanListen) _listen = S.StartCoroutine(Listen());
@@ -254,7 +258,8 @@ namespace FairyTales.Lessons.Play
         public RectTransform Root;
         public Image Veil, Glow, Ring, Badge, Pill;
         public CanvasGroup Group;
-        public TMP_Text Text;
+        /// <summary>The phrase's picture (or, without one, its Arabic).</summary>
+        public Graphic Face;
         public Vector2 Size;
         private float _ring;
 
@@ -417,9 +422,12 @@ namespace FairyTales.Lessons.Play
         }
 
         /// <summary>Builds the phrase bubble and brings it in.</summary>
-        public PhraseCard ShowPhrase(string arabic, PhraseStage stage)
+        public PhraseCard ShowPhrase(string id, PhraseStage stage)
         {
-            var c = new PhraseCard { Size = new Vector2(900f, 250f), Stage = this };
+            var entry = PhraseBook.Find(id);
+            var picture = !string.IsNullOrEmpty(entry?.picture) ? Resources.Load<Sprite>(entry.picture) : null;
+            // With a picture the bubble is compact: the microphone and the picture. The Arabic needs room.
+            var c = new PhraseCard { Size = picture != null ? new Vector2(560f, 250f) : new Vector2(900f, 250f), Stage = this };
             RoomWanted++;
             c.Veil = Veil(0.36f);
 
@@ -434,20 +442,20 @@ namespace FairyTales.Lessons.Play
             c.Glow.sprite = _dotSprite;
             c.Glow.raycastTarget = false;
             c.Glow.color = new Color(1f, 0.97f, 0.85f, 0.55f);
-            c.Glow.rectTransform.sizeDelta = new Vector2(1500f, 760f);
+            c.Glow.rectTransform.sizeDelta = new Vector2(c.Size.x + 600f, 760f);
 
             var shadow = NewImage("Shadow", root, stretch: false);
             shadow.sprite = _shadowSprite;
             shadow.raycastTarget = false;
             shadow.color = new Color(1f, 1f, 1f, 0.55f);
-            shadow.rectTransform.sizeDelta = new Vector2(860f, 90f);
+            shadow.rectTransform.sizeDelta = new Vector2(c.Size.x - 40f, 90f);
             shadow.rectTransform.anchoredPosition = new Vector2(0f, -140f);
 
             c.Pill = Rounded("Pill", root, c.Size, 125f, Color.white);
             var pill = c.Pill.rectTransform;
 
             // The badge: a soft lilac disc with the microphone, the ring around it.
-            const float bx = -322f;
+            float bx = -c.Size.x / 2f + 128f;
             c.Ring = NewImage("Ring", pill, stretch: false);
             var ringTex = FxTextures.Get("band");
             c.Ring.sprite = UnityEngine.Sprite.Create(ringTex, new Rect(0, 0, ringTex.width, ringTex.height), new Vector2(0.5f, 0.5f));
@@ -468,20 +476,33 @@ namespace FairyTales.Lessons.Play
             if (micSprite != null) { icon.sprite = micSprite; icon.preserveAspect = true; icon.rectTransform.sizeDelta = new Vector2(92f, 92f); }
             else { icon.sprite = UnityEngine.Sprite.Create(FxTextures.Get("star"), new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f)); icon.color = RingLav; icon.rectTransform.sizeDelta = new Vector2(90f, 90f); }
 
-            var text = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-            text.rectTransform.SetParent(pill, false);
-            text.rectTransform.sizeDelta = new Vector2(610f, 220f);
-            text.rectTransform.anchoredPosition = new Vector2(105f, 6f);
-            if (arabicFont != null) text.font = arabicFont;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 60f;
-            text.fontSizeMax = 118f;
-            text.alignment = TextAlignmentOptions.Center;
-            text.enableWordWrapping = false;
-            text.color = LavDeep;
-            text.raycastTarget = false;
-            text.text = arabic;
-            c.Text = text;
+            if (picture != null)
+            {
+                var pic = NewImage("Picture", pill, stretch: false);
+                pic.sprite = picture;
+                pic.preserveAspect = true;
+                pic.raycastTarget = false;
+                pic.rectTransform.sizeDelta = new Vector2(220f, 220f);
+                pic.rectTransform.anchoredPosition = new Vector2(bx + 300f, 4f);
+                c.Face = pic;
+            }
+            else
+            {
+                var text = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+                text.rectTransform.SetParent(pill, false);
+                text.rectTransform.sizeDelta = new Vector2(610f, 220f);
+                text.rectTransform.anchoredPosition = new Vector2(105f, 6f);
+                if (arabicFont != null) text.font = arabicFont;
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 60f;
+                text.fontSizeMax = 118f;
+                text.alignment = TextAlignmentOptions.Center;
+                text.enableWordWrapping = false;
+                text.color = LavDeep;
+                text.raycastTarget = false;
+                text.text = entry?.ar ?? id;
+                c.Face = text;
+            }
 
             // In: from a little low, overshooting, the words a beat later.
             root.anchoredPosition = new Vector2(0f, PhraseY - 90f);
@@ -490,8 +511,8 @@ namespace FairyTales.Lessons.Play
             c.Group.DOFade(1f, 0.18f).SetTarget(root);
             root.DOAnchorPosY(PhraseY, 0.5f).SetEase(Ease.OutBack).SetTarget(root);
             root.DOScale(1f, 0.5f).SetEase(Ease.OutBack, 1.9f).SetTarget(root);
-            text.rectTransform.localScale = Vector3.one * 0.7f;
-            text.rectTransform.DOScale(1f, 0.4f).SetDelay(0.15f).SetEase(Ease.OutBack, 2.2f).SetTarget(root);
+            c.Face.rectTransform.localScale = Vector3.one * 0.7f;
+            c.Face.rectTransform.DOScale(1f, 0.4f).SetDelay(0.15f).SetEase(Ease.OutBack, 2.2f).SetTarget(root);
             Sfx.Play("pop", 0.8f);
             Sfx.Play("sparkle", 0.4f);
             DOVirtual.DelayedCall(0.2f, () => FxUi("sparkle", new Vector2(0f, PhraseY), 10)).SetTarget(this);
