@@ -53,6 +53,9 @@ namespace FairyTales.Lessons
         public List<OnboardingGroup> groups = new();
         /// <summary>Check pages: sprites in Resources, the right one at <see cref="correct"/>.</summary>
         public string[] tiles;
+        /// <summary>Check pages about a phrase: phrase ids (Resources/Play/phrases.json) instead of pictures.
+        /// The tiles show the Arabic and the voice says each in turn, so a child who can't read still chooses.</summary>
+        public string[] phrases;
         public int correct;
         /// <summary>A single-answer page moves on by itself after the tap.</summary>
         public bool auto;
@@ -154,9 +157,10 @@ namespace FairyTales.Lessons
             },
             new()
             {
-                id = "check_word", kind = OnboardingKind.Check,
-                title = ("Где корова?", "Сиыр қайда?", "Where is the cow?"),
-                tiles = new[] { "Games/animals/art/bee", "Games/animals/art/cow", "Games/animals/art/elephant" },
+                // A phrase and a letter (§2.10): the phrases are what the games teach first (§2.15).
+                id = "check_phrase", kind = OnboardingKind.Check,
+                title = ("Что скажем перед едой?", "Тамақ алдында не айтамыз?", "What do we say before eating?"),
+                phrases = new[] { "salam", "bismillah", "alhamdulillah" },
                 correct = 1,
             },
             new()
@@ -174,17 +178,17 @@ namespace FairyTales.Lessons
                 "{childName} араб әріптерін таныды ма?", "Does {childName} recognise Arabic letters?")),
             Question("fatiha", ("{childName} знает суру «Аль-Фатиха»?",
                 "{childName} «Әл-Фатиха» сүресін біледі ме?", "Does {childName} know Surah Al-Fatiha?")),
-            Question("wudu", ("{childName} делает омовение вместе с вами?",
-                "{childName} сізбен бірге дәрет ала ма?", "Does {childName} do wudu with you?")),
+            Question("alhamdulillah", ("{childName} говорит «Альхамдулиллях» после еды?",
+                "{childName} тамақтан кейін «Әлхамдулиллаһ» дей ме?", "Does {childName} say «Alhamdulillah» after eating?")),
             Question("prophets", ("{childName} {m:слышал|f:слышала} истории пророков?",
                 "{childName} пайғамбарлар туралы әңгімелерді естіді ме?", "Has {childName} heard the stories of the prophets?")),
             new()
             {
                 id = "five_min", kind = OnboardingKind.Info,
                 title = ("5 минут в день достаточно", "Күніне 5 минут жеткілікті", "5 minutes a day is enough"),
-                text = ("Короткие занятия каждый день запоминаются лучше, чем долгие раз в неделю. Слова возвращаются через 1, 3, 7 и 14 дней.",
-                    "Күнделікті қысқа сабақ аптасына бір рет ұзақ сабақтан жақсы есте қалады. Сөздер 1, 3, 7 және 14 күннен кейін қайталанады.",
-                    "Short daily sessions stick better than a long one once a week. Words come back after 1, 3, 7 and 14 days."),
+                text = ("Короткие занятия каждый день запоминаются лучше, чем долгие раз в неделю. Фразы и буквы возвращаются через 1, 3, 7 и 14 дней.",
+                    "Күнделікті қысқа сабақ аптасына бір рет ұзақ сабақтан жақсы есте қалады. Сөздер мен әріптер 1, 3, 7 және 14 күннен кейін қайталанады.",
+                    "Short daily sessions stick better than a long one once a week. Phrases and letters come back after 1, 3, 7 and 14 days."),
                 primary = Next,
             },
             new()
@@ -200,10 +204,10 @@ namespace FairyTales.Lessons
                         id = "goals", multi = true, max = 3,
                         options =
                         {
+                            new("phrases", ("Исламские фразы", "Исламдық сөздер", "Islamic phrases")),
                             new("letters", ("Арабские буквы", "Араб әріптері", "Arabic letters")),
                             new("quran", ("Коран", "Құран", "Quran")),
                             new("adab", ("Дуа и адаб", "Дұға мен әдеп", "Dua and adab")),
-                            new("salah", ("Намаз", "Намаз", "Salah")),
                             new("habits", ("Хорошие привычки", "Жақсы әдеттер", "Good habits")),
                             new("prophets", ("Истории пророков", "Пайғамбарлар хикаялары", "Prophets' stories")),
                         },
@@ -369,12 +373,15 @@ namespace FairyTales.Lessons
         public static readonly Tr Planning4 = ("Минуты в день", "Күніне минут", "Minutes a day");
 
         public static readonly Tr Week = ("Неделя {0}", "{0}-апта", "Week {0}");
-        public static readonly Tr WeekAnimals = ("«Животные Корана», буквы алиф и ба", "«Құрандағы жануарлар», әлиф пен би әріптері", "«Animals of the Quran», letters alif and ba");
-        public static readonly Tr WeekMeal = ("«Дастархан»: «Бисмиллях» и адаб еды", "«Дастархан»: «Бисмиллә» және тамақ әдебі", "«Dastarkhan»: Bismillah and table manners");
-        public static readonly Tr WeekWash = ("«Чистота»: омовение по сунне", "«Тазалық»: сүннет бойынша жуыну", "«Cleanliness»: washing the sunnah way");
-        public static readonly Tr WeekSounds = ("«Звуки животных», буквы та и са", "«Жануарлардың дыбыстары», ти мен си әріптері", "«Animal sounds», letters ta and tha");
+        // The plan's weeks are the MVP games (§2.3); the order follows the goals (OnboardingFlowScreen.BuildPlan).
+        public static readonly Tr WeekCook = ("«Готовим»: «Бисмиллях» и правая рука", "«Тамақ әзірлейміз»: «Бисмиллә» және оң қол", "«Cooking»: Bismillah and the right hand");
+        public static readonly Tr WeekWash = ("«Моем»: чистота по сунне", "«Жуамыз»: сүннет бойынша тазалық", "«Washing»: clean the sunnah way");
+        public static readonly Tr WeekGarden = ("«Огород»: плоды из Корана, «МашаАллах»", "«Бақша»: Құрандағы жемістер, «Машаллаһ»", "«Garden»: fruits of the Quran, MashaAllah");
+        public static readonly Tr WeekLetters = ("«Алиф-Ба»: буквы алиф, ба, та, са", "«Әліппе»: әлиф, би, ти, си әріптері", "«Alif-Ba»: letters alif, ba, ta, tha");
+        public static readonly Tr WeekMosque = ("«Строим мечеть»: азан и «Ассаляму алейкум»", "«Мешіт саламыз»: азан және «Ассаламу ғалейкум»", "«Build a mosque»: the adhan and Assalamu alaikum");
+        public static readonly Tr WeekTidy = ("«Убираемся»: Коран на верхнюю полку, «ИншаАллах»", "«Жинаймыз»: Құран жоғарғы сөреге, «Иншаллаһ»", "«Tidy up»: the Quran on the top shelf, InshaAllah");
         public static readonly Tr EveryDay = ("Каждый день", "Күн сайын", "Every day");
-        public static readonly Tr EveryDayText = ("Повторяем старые слова и сказка перед сном", "Ескі сөздерді қайталау және ұйқы алдында ертегі", "Old words come back, and a bedtime tale");
+        public static readonly Tr EveryDayText = ("Фразы повторяются в каждой игре, а перед сном — сказка", "Сөздер әр ойында қайталанады, ұйқы алдында — ертегі", "The phrases come back in every game, and a tale at bedtime");
         public static readonly Tr PlanFor = ("{0} в день · {1}", "Күніне {0} · {1}", "{0} a day · {1}");
 
         public static readonly Tr TrialToday = ("Сегодня", "Бүгін", "Today");

@@ -7,6 +7,7 @@ using FairyTales.Api;
 using FairyTales.Cache;
 using FairyTales.Diagnostics;
 using FairyTales.Lessons.Learn;
+using FairyTales.Lessons.Play;
 using FairyTales.UI.Core;
 using FairyTales.UI.Library;
 using FairyTales.UI.Payment;
@@ -183,6 +184,7 @@ namespace FairyTales.Lessons
         protected override void OnHidden()
         {
             DOTween.Kill(this);
+            if (_voice != null) _voice.Stop();
         }
 
         // ─────────────────────────── pages ───────────────────────────
@@ -193,6 +195,7 @@ namespace FairyTales.Lessons
         {
             StopAllCoroutines();
             DOTween.Kill(this);
+            if (_voice != null) _voice.Stop();
             _busy = false;
             _shift = 0f;
             foreach (var go in _spawned) if (go != null) Destroy(go);
@@ -570,19 +573,58 @@ namespace FairyTales.Lessons
 
         // ─────────────────────────── the check ───────────────────────────
 
+        private AudioSource _voice;
+
         private void BuildTiles(OnboardingPage p, float y)
         {
+            int n = p.phrases?.Length ?? p.tiles.Length;
             float size = ((RectTransform)tileTemplate.transform).sizeDelta.x, gap = 36f;
-            float x0 = (area.rect.width - (size * p.tiles.Length + gap * (p.tiles.Length - 1))) / 2;
-            for (int i = 0; i < p.tiles.Length; i++)
+            float x0 = (area.rect.width - (size * n + gap * (n - 1))) / 2;
+            var tiles = new List<Button>();
+            for (int i = 0; i < n; i++)
             {
                 var tile = Spawn(tileTemplate, x0 + i * (size + gap), y + 10f);
                 var img = tile.transform.Find("Face/Picture").GetComponent<Image>();
-                img.sprite = Resources.Load<Sprite>(p.tiles[i]);
+                var arabic = tile.transform.Find("Face/Arabic")?.GetComponent<TMP_Text>();
+                if (p.phrases != null)
+                {
+                    img.gameObject.SetActive(false);
+                    if (arabic != null) { arabic.gameObject.SetActive(true); arabic.text = PhraseBook.Find(p.phrases[i])?.ar ?? p.phrases[i]; }
+                }
+                else
+                {
+                    img.sprite = Resources.Load<Sprite>(p.tiles[i]);
+                    if (arabic != null) arabic.gameObject.SetActive(false);
+                }
                 int index = i;
                 tile.onClick.AddListener(() => OnTile(p, index, tile));
                 tile.transform.localScale = Vector3.zero;
                 tile.transform.DOScale(1f, 0.35f).SetDelay(0.1f + i * 0.08f).SetEase(Ease.OutBack).SetId(this);
+                tiles.Add(tile);
+            }
+            if (p.phrases != null) StartCoroutine(SayPhrases(p, tiles));
+        }
+
+        /// <summary>
+        /// A child can't read the phrases, so the voice says them one by one while each tile bounces;
+        /// the tiles take a tap at any moment. The stand-in voice is the games' own (Play/voice, ph_&lt;id&gt;).
+        /// </summary>
+        private IEnumerator SayPhrases(OnboardingPage p, List<Button> tiles)
+        {
+            if (_voice == null)
+            {
+                _voice = gameObject.AddComponent<AudioSource>();
+                _voice.playOnAwake = false;
+            }
+            yield return new WaitForSeconds(0.9f);
+            for (int i = 0; i < tiles.Count && !_busy; i++)
+            {
+                var clip = Resources.Load<AudioClip>($"Play/voice/{LessonStrings.Lang}/{PhraseBook.Voice(p.phrases[i])}");
+                var t = tiles[i].transform;
+                t.DOKill(true);
+                t.DOPunchScale(Vector3.one * 0.12f, 0.5f, 5).SetId(this);
+                if (clip != null) { _voice.clip = clip; _voice.Play(); }
+                yield return new WaitForSeconds((clip != null ? clip.length : 1.2f) + 0.35f);
             }
         }
 
@@ -592,6 +634,9 @@ namespace FairyTales.Lessons
             _busy = true;
             bool right = index == p.correct;
             _answers[p.id] = new List<string> { right ? "right" : "wrong" };
+            if (_voice != null) _voice.Stop();
+            // A child who already knows the phrase skips its introduction: the games start it at «together».
+            if (right && p.phrases != null) LearnStore.Meet(PhraseBook.Key(p.phrases[index]));
             var t = tile.transform;
             if (right) t.DOPunchScale(Vector3.one * 0.15f, 0.4f, 6).SetId(this);
             else t.DOShakePosition(0.4f, new Vector3(16, 0, 0), 20).SetId(this);
@@ -650,10 +695,10 @@ namespace FairyTales.Lessons
             text.text = string.Format(OnboardingPages.PlanFor.ToString(), minutes, time.ToLower());
             y = Stack(text, Stack(title, Top) + 14f) + 36f;
 
-            // The games in an order that follows the goals: habits and salah bring washing forward.
+            // Cooking opens (Bismillah, the right hand); then the games of the chosen goals, in the order chosen,
+            // then the usual order. Four weeks.
             var goals = _answers.TryGetValue("goals", out var g) ? g : new List<string>();
-            var weeks = new List<Tr> { OnboardingPages.WeekAnimals, OnboardingPages.WeekMeal, OnboardingPages.WeekWash, OnboardingPages.WeekSounds };
-            if (goals.Contains("salah") || goals.Contains("habits")) { weeks.Remove(OnboardingPages.WeekWash); weeks.Insert(1, OnboardingPages.WeekWash); }
+            var weeks = PlanWeeks(goals);
             var tint = new[] { new Color(1f, 0.83f, 0.35f), new Color(0.47f, 0.83f, 0.73f), new Color(0.81f, 0.75f, 0.96f), new Color(0.98f, 0.83f, 0.87f) };
             for (int i = 0; i < weeks.Count; i++)
             {
@@ -662,6 +707,27 @@ namespace FairyTales.Lessons
                 row.DOScale(1f, 0.3f).SetDelay(0.1f + i * 0.12f).SetEase(Ease.OutBack).SetId(this);
             }
             Row(y + weeks.Count * 104f, "star", OnboardingPages.EveryDay.ToString(), OnboardingPages.EveryDayText.ToString(), new Color(1f, 0.89f, 0.81f));
+        }
+
+        public static List<Tr> PlanWeeks(IEnumerable<string> goals)
+        {
+            var weeks = new List<Tr> { OnboardingPages.WeekCook };
+            foreach (var goal in goals)
+            {
+                Tr? w = goal switch
+                {
+                    "letters" => OnboardingPages.WeekLetters,
+                    "quran" => OnboardingPages.WeekGarden,
+                    "adab" => OnboardingPages.WeekTidy,
+                    "habits" => OnboardingPages.WeekWash,
+                    "phrases" => OnboardingPages.WeekMosque,
+                    _ => null,
+                };
+                if (w != null && !weeks.Any(x => x.en == w.Value.en)) weeks.Add(w.Value);
+            }
+            foreach (var w in new[] { OnboardingPages.WeekWash, OnboardingPages.WeekGarden, OnboardingPages.WeekMosque, OnboardingPages.WeekLetters })
+                if (!weeks.Any(x => x.en == w.en)) weeks.Add(w);
+            return weeks.GetRange(0, 4);
         }
 
         private string Answer(string group, string fallback) =>
