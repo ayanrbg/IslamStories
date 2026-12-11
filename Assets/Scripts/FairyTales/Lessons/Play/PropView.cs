@@ -65,6 +65,12 @@ namespace FairyTales.Lessons.Play
             _morph = v;
         }
 
+        /// <summary>How much of the picture shows (1 — all, 0 — gone): mud that comes off under the soap.</summary>
+        public void SetFade(float a)
+        {
+            if (Art != null) { var c = Art.color; c.a = Mathf.Clamp01(a); Art.color = c; }
+        }
+
         public void Init(PlayPropData d)
         {
             Data = d;
@@ -299,7 +305,9 @@ namespace FairyTales.Lessons.Play
             float sy = _appear * (1f - _jelly + grow + breath);
             Body.localScale = new Vector3(sx * _morph.x, sy * _morph.y, 1f);
             float lift = Data != null && Data.centred ? Size.y * (1f - _morph.y) * 0.5f : 0f;
-            Body.anchoredPosition = new Vector2(0f, Height + lift);
+            // A soap bubble drifts: bobs up and down and sways a little.
+            var drift = Data?.idle == "float" ? new Vector2(Mathf.Cos(Time.time * 1.1f + _phase) * 14f, Mathf.Sin(Time.time * 1.7f + _phase) * 22f) : Vector2.zero;
+            Body.anchoredPosition = new Vector2(drift.x, Height + lift + drift.y);
             Body.localEulerAngles = new Vector3(0f, 0f, _wob + _tilt + _pourTilt);
 
             if (Shadow != null)

@@ -80,7 +80,7 @@ namespace FairyTales.Lessons.Play
         public bool soft;
         /// <summary>Not on the stage at the start; a step shows it (pops in).</summary>
         public bool hidden;
-        /// <summary>null | breathe (slow swell) | alive (a living tool: breathes and wiggles now and then).</summary>
+        /// <summary>null | breathe (slow swell) | alive (a living tool: breathes and wiggles now and then) | float (a soap bubble: bobs and sways).</summary>
         public string idle;
         /// <summary>Other looks of the prop (name → sprite), cross-faded by steps (raw → golden).</summary>
         public Dictionary<string, string> states;
@@ -102,13 +102,17 @@ namespace FairyTales.Lessons.Play
 
     public class PlayStepData
     {
-        /// <summary>drag | tap | rub | shake | pour | swipe | trace | cook (no gesture: the child watches — things fry
+        /// <summary>drag | tap | rub | shake | pour | swipe | trace | scrub (a tool — soap, a towel — follows the finger, the
+        /// <see cref="items"/> under it — mud, drops — fade away) | cook (no gesture: the child watches — things fry
         /// in the <see cref="tool"/> for <see cref="amount"/> seconds, then the <see cref="items"/> hop out onto the target).</summary>
         public string type;
         /// <summary>The camera cuts to this shot before the step.</summary>
         public string shot;
-        /// <summary>drag: the props to bring to the target. shake: the props that change under the tool.</summary>
+        /// <summary>drag: the props to bring to the target. shake: the props that change under the tool. scrub: the spots
+        /// to clean. tap: things to pop, one tap each (bubbles). pour: things the water washes away (foam).</summary>
         public List<string> items;
+        /// <summary>scrub: what each item turns into when it is clean (mud → foam), in the order of <see cref="items"/>.</summary>
+        public List<string> become;
         public string target;
         /// <summary>shake / pour: the prop the child moves.</summary>
         public string tool;

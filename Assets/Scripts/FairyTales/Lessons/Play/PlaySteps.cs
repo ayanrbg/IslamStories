@@ -44,6 +44,7 @@ namespace FairyTales.Lessons.Play
                 "swipe" => new SwipeStep(),
                 "trace" => new TraceStep(),
                 "cook" => new CookStep(),
+                "scrub" => new ScrubStep(),
                 _ => null,
             };
             if (step == null) { Debug.LogWarning($"[Play] unknown step type {d.type}"); return null; }
@@ -238,16 +239,29 @@ namespace FairyTales.Lessons.Play
     {
         private int _taps;
         private Sprite _next;
+        /// <summary>Things to pop, one tap each (soap bubbles); they pop in when the step starts.</summary>
+        private readonly List<PropView> _pops = new();
+        private Vector2 _last;
 
         public override void Begin()
         {
+            float k = 0f;
+            foreach (var id in D.items ?? new List<string>())
+            {
+                if (S.Prop(id) is not { } p) continue;
+                _pops.Add(p);
+                if (!p.Alive) { p.Pop(k); k += 0.15f; }
+            }
+            if (_pops.Count > 0) { S.Sfx.Play("pop", 0.6f); return; }
             _next = StateSprite(Target);
             if (_next != null) Target.Prepare(_next);
         }
 
         public override void OnDown(Vector2 p)
         {
-            if (Done || !Target.Contains(p)) return;
+            if (Done) return;
+            if (_pops.Count > 0) { PopAt(p); return; }
+            if (!Target.Contains(p)) return;
             _taps++;
             Target.Kick(0.2f, Random.Range(-6f, 6f));
             S.Fx(D.fx ?? "sparkle", p, 6);
@@ -260,7 +274,29 @@ namespace FairyTales.Lessons.Play
             }
         }
 
-        public override Gesture Hint() => Gesture.Tap(Target.Center, 2);
+        private void PopAt(Vector2 p)
+        {
+            PropView hit = null;
+            float best = float.MaxValue;
+            foreach (var b in _pops)
+            {
+                float d = (b.Center - p).sqrMagnitude;
+                if (b.Contains(p, 1.3f) && d < best) { best = d; hit = b; }
+            }
+            if (hit == null) return;
+            _pops.Remove(hit);
+            _taps++;
+            _last = hit.Center;
+            S.Fx(D.fx ?? "foam", hit.Center, 6);
+            S.Fx("splash", hit.Center, 5);
+            S.Sfx.Play("pop", 1f, 0.05f, 0.04f, 1f + _taps * 0.1f);
+            hit.Puff();
+            if (_pops.Count == 0) Done = true;
+        }
+
+        public override Vector2 Focus => _taps > 0 && D.items is { Count: > 0 } ? _last : base.Focus;
+
+        public override Gesture Hint() => _pops.Count > 0 ? Gesture.Tap(_pops[0].Center, 1) : Gesture.Tap(Target.Center, 2);
     }
 
     // ─────────────────────────── rub: knead, scrub, polish ───────────────────────────
@@ -467,6 +503,8 @@ namespace FairyTales.Lessons.Play
         private Vector2 _grabOffset;
         private float _poured, _fxAt, _sndAt;
         private Sprite _next;
+        /// <summary>What the water washes away (foam on the hands): fades as it pours.</summary>
+        private readonly List<PropView> _wash = new();
         private float Need => D.amount > 0f ? D.amount : 2.2f;
 
         public override void Begin()
@@ -475,6 +513,8 @@ namespace FairyTales.Lessons.Play
             _tool.Home = _tool.Pos;
             _next = StateSprite(Target);
             if (_next != null) Target.Prepare(_next);
+            foreach (var id in D.items ?? new List<string>())
+                if (S.Prop(id) is { Alive: true } p) _wash.Add(p);
         }
 
         public override void OnDown(Vector2 p)
@@ -535,9 +575,11 @@ namespace FairyTales.Lessons.Play
             }
             float t = Mathf.Clamp01(_poured / Need);
             if (_next != null) Target.Blend(t);
+            foreach (var w in _wash) w.SetFade(1f - t);
             if (Random.value < dt * 4f) Target.Kick(0.04f);
             if (t >= 1f)
             {
+                foreach (var w in _wash) { w.Hide(); w.SetFade(1f); }
                 Target.Commit();
                 Done = true;
                 _held = false;
@@ -555,6 +597,139 @@ namespace FairyTales.Lessons.Play
             g.holdEnd = Need + 0.6f;
             return g;
         }
+    }
+
+    // ─────────────────────────── scrub: soap or a towel follows the finger, mud and drops come off under it ───────────────────────────
+
+    public class ScrubStep : PlayStep
+    {
+        private PropView _tool;
+        private readonly List<PropView> _spots = new(), _become = new();
+        private readonly List<float> _dirt = new();
+        private bool _held;
+        private Vector2 _grabOffset, _last;
+        private float _travel, _fxAt, _sndAt;
+        private int _left, _cleaned;
+        /// <summary>Finger travel over one spot to clean it (or over the target, when there are no spots).</summary>
+        private float Need => D.amount > 0f ? D.amount : (D.items is { Count: > 0 } ? 420f : 2000f);
+        private float Reach => Mathf.Max(50f, _tool.Size.x * 0.42f);
+
+        public override bool Busy => _held;
+
+        public override void Begin()
+        {
+            _tool = Tool;
+            _tool.Home = _tool.Pos;
+            var items = D.items ?? new List<string>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (S.Prop(items[i]) is not { } p) continue;
+                _spots.Add(p);
+                _dirt.Add(1f);
+                _become.Add(D.become != null && i < D.become.Count ? S.Prop(D.become[i]) : null);
+            }
+            _left = _spots.Count;
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            if (Done) return;
+            // The tool, or the thing to clean: then the tool comes to the finger by itself (little hands miss).
+            if (_tool.Contains(p, 1.3f)) _grabOffset = _tool.Pos - p;
+            else if ((Target != null && Target.Contains(p, 1.1f)) || _spots.Exists(s => s.Alive && s.Contains(p, 1.4f)))
+                _grabOffset = _tool.Pos - _tool.Center;
+            else return;
+            _held = true;
+            _last = p;
+            _tool.Grab();
+            _tool.MoveTo(p + _grabOffset);
+            S.BringToFront(_tool);
+            S.Sfx.Play("pick");
+        }
+
+        public override void OnMove(Vector2 p)
+        {
+            if (!_held || Done) return;
+            var delta = p - _last;
+            _last = p;
+            _tool.MoveTo(p + _grabOffset);
+            float d = Mathf.Min(delta.magnitude, 120f);
+            if (d <= 0f) return;
+            var c = _tool.Center;
+            bool rubbing = false;
+
+            for (int i = 0; i < _spots.Count; i++)
+            {
+                if (_dirt[i] <= 0f) continue;
+                var sp = _spots[i];
+                if ((sp.Center - c).magnitude > Reach + sp.Size.x * 0.4f) continue;
+                rubbing = true;
+                _dirt[i] -= d / Need;
+                // Fades slowly at first, then goes: the mud lets go.
+                sp.SetFade(Mathf.Clamp01(_dirt[i]) * 0.85f + (_dirt[i] > 0f ? 0.15f : 0f));
+                if (_dirt[i] > 0f) continue;
+                sp.Hide();
+                sp.SetFade(1f);
+                _left--;
+                _cleaned++;
+                var b = _become[i];
+                if (b != null) b.Pop();
+                S.Fx(D.fx ?? "foam", b != null ? b.Center : sp.Center, 8);
+                S.Fx("sparkle", sp.Center, 4);
+                S.Sfx.Play("pop", 0.8f, 0.04f, 0.04f, 1f + _cleaned * 0.1f);
+                _tool.Kick(0.12f);
+            }
+            if (_spots.Count == 0 && Target != null && Target.Contains(c, 1.1f))
+            {
+                rubbing = true;
+                _travel += d;
+                if (_travel >= Need) _left = 0;
+            }
+            if (rubbing)
+            {
+                _fxAt += d;
+                _sndAt += d;
+                if (_fxAt > 70f) { _fxAt = 0f; S.Fx(D.fx ?? "foam", c, 2, delta * 2f); }
+                if (_sndAt > 320f) { _sndAt = 0f; S.Sfx.Play("squish", 0.6f); }
+                _tool.Kick(0f, Mathf.Clamp(delta.x * 0.04f, -3f, 3f));
+            }
+            if (_left <= 0)
+            {
+                Done = true;
+                Release();
+            }
+        }
+
+        public override void OnUp(Vector2 p) { if (_held) Release(); }
+
+        private void Release()
+        {
+            _held = false;
+            _tool.Release();
+            _tool.ReturnHome();
+        }
+
+        public override Gesture Hint()
+        {
+            var pts = new List<Vector2> { _tool.Center };
+            var dirty = new List<Vector2>();
+            for (int i = 0; i < _spots.Count; i++) if (_dirt[i] > 0f) dirty.Add(_spots[i].Center);
+            if (dirty.Count == 0 && Target != null) dirty.Add(Target.Center);
+            foreach (var c in dirty)
+            {
+                // Little circles over each spot.
+                for (int k = 0; k <= 12; k++)
+                {
+                    float a = k / 6f * Mathf.PI * 2f;
+                    pts.Add(c + new Vector2(Mathf.Cos(a) * 75f, Mathf.Sin(a) * 45f));
+                }
+            }
+            var g = Gesture.Path(750f, pts.ToArray());
+            g.hold = 0.2f;
+            return g;
+        }
+
+        public override Vector2 Focus => Target != null ? Target.Center : _spots.Count > 0 ? _spots[0].Center : _tool.Center;
     }
 
     // ─────────────────────────── swipe: cut, roll, wipe along a line ───────────────────────────

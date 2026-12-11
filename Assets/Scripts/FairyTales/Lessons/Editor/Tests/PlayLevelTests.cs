@@ -16,7 +16,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
     /// </summary>
     public class PlayLevelTests
     {
-        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace", "cook" };
+        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace", "cook", "scrub" };
 
         private static IEnumerable<TextAsset> Levels() => Resources.LoadAll<TextAsset>("Play/levels");
 
@@ -109,7 +109,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
                     {
                         case "drag" when s.items is not { Count: > 0 } || s.target == null:
                             Bad($"{at}: needs items and a target"); break;
-                        case "shake" or "pour" or "cook" when s.tool == null:
+                        case "shake" or "pour" or "cook" or "scrub" when s.tool == null:
                             Bad($"{at}: needs a tool"); break;
                         case "trace" when LetterBook.Find(s.letter) is not { strokes: { Count: > 0 } }:
                             Bad($"{at}: no strokes for letter {s.letter}"); break;
@@ -147,7 +147,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
         {
             if (s.target != null) yield return s.target;
             if (s.tool != null) yield return s.tool;
-            foreach (var l in new[] { s.items, s.show, s.showAfter, s.hideAfter })
+            foreach (var l in new[] { s.items, s.become, s.show, s.showAfter, s.hideAfter })
                 if (l != null) foreach (var id in l) yield return id;
         }
 

@@ -1,0 +1,388 @@
+{
+  "id": "wash_hands",
+  "art": [
+    "Play/wash/art"
+  ],
+  "backdrop": "#CFEAF3",
+  "startShot": "wide",
+  "endShot": "wide",
+  "begin": "bismillah",
+  "end": "alhamdulillah",
+  "sticker": {
+    "id": "kumgan",
+    "sprite": "kumgan",
+    "say": "st_kumgan"
+  },
+  "shots": {
+    "wide": {
+      "x": 0,
+      "y": -480,
+      "h": 1300,
+      "minW": 2000
+    },
+    "hands": {
+      "x": 80,
+      "y": -600,
+      "h": 900,
+      "minW": 1300
+    },
+    "towel": {
+      "x": 180,
+      "y": -560,
+      "h": 1000,
+      "minW": 1550
+    }
+  },
+  "props": [
+    {
+      "id": "wall",
+      "sprite": "bath_wall",
+      "x": 0,
+      "y": -1500,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "counter",
+      "color": "#E8CDA6",
+      "x": 0,
+      "y": -1700,
+      "w": 6000,
+      "h": 760,
+      "shadow": false
+    },
+    {
+      "id": "hands",
+      "color": "#FFFFFF00",
+      "x": 0,
+      "y": -780,
+      "w": 600,
+      "h": 420,
+      "shadow": false
+    },
+    {
+      "id": "basin",
+      "sprite": "basin",
+      "x": 0,
+      "y": -960,
+      "w": 900
+    },
+    {
+      "id": "hand_r",
+      "sprite": "hand_r",
+      "x": 250,
+      "y": -770,
+      "w": 400,
+      "shadow": false,
+      "still": true
+    },
+    {
+      "id": "hand_l",
+      "sprite": "hand_l",
+      "x": -250,
+      "y": -770,
+      "w": 400,
+      "shadow": false,
+      "still": true
+    },
+    {
+      "id": "m_r1",
+      "sprite": "mud1",
+      "x": 200,
+      "y": -700,
+      "w": 110,
+      "shadow": false
+    },
+    {
+      "id": "m_r2",
+      "sprite": "mud2",
+      "x": 330,
+      "y": -630,
+      "w": 100,
+      "shadow": false
+    },
+    {
+      "id": "m_r3",
+      "sprite": "mud3",
+      "x": 255,
+      "y": -560,
+      "w": 90,
+      "shadow": false
+    },
+    {
+      "id": "m_l1",
+      "sprite": "mud1",
+      "x": -200,
+      "y": -700,
+      "w": 110,
+      "shadow": false
+    },
+    {
+      "id": "m_l2",
+      "sprite": "mud2",
+      "x": -330,
+      "y": -630,
+      "w": 100,
+      "shadow": false
+    },
+    {
+      "id": "m_l3",
+      "sprite": "mud3",
+      "x": -255,
+      "y": -560,
+      "w": 90,
+      "shadow": false
+    },
+    {
+      "id": "f_r1",
+      "sprite": "foam1",
+      "x": 200,
+      "y": -715,
+      "w": 150,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "f_r2",
+      "sprite": "foam2",
+      "x": 330,
+      "y": -645,
+      "w": 150,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "f_r3",
+      "sprite": "foam1",
+      "x": 255,
+      "y": -575,
+      "w": 150,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "f_l1",
+      "sprite": "foam1",
+      "x": -200,
+      "y": -715,
+      "w": 150,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "f_l2",
+      "sprite": "foam2",
+      "x": -330,
+      "y": -645,
+      "w": 150,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "f_l3",
+      "sprite": "foam1",
+      "x": -255,
+      "y": -575,
+      "w": 150,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "d_r1",
+      "sprite": "drop",
+      "x": 190,
+      "y": -650,
+      "w": 50,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "d_r2",
+      "sprite": "drop",
+      "x": 320,
+      "y": -560,
+      "w": 50,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "d_l1",
+      "sprite": "drop",
+      "x": -190,
+      "y": -650,
+      "w": 50,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "d_l2",
+      "sprite": "drop",
+      "x": -320,
+      "y": -560,
+      "w": 50,
+      "shadow": false,
+      "hidden": true
+    },
+    {
+      "id": "kumgan",
+      "sprite": "kumgan",
+      "x": -760,
+      "y": -960,
+      "w": 300,
+      "idle": "alive"
+    },
+    {
+      "id": "soap",
+      "sprite": "soap",
+      "x": 580,
+      "y": -960,
+      "w": 210,
+      "idle": "alive"
+    },
+    {
+      "id": "towel",
+      "sprite": "towel",
+      "x": 820,
+      "y": -960,
+      "w": 260,
+      "idle": "alive"
+    },
+    {
+      "id": "bub1",
+      "sprite": "bubble",
+      "x": -520,
+      "y": -330,
+      "w": 170,
+      "shadow": false,
+      "hidden": true,
+      "idle": "float"
+    },
+    {
+      "id": "bub2",
+      "sprite": "bubble",
+      "x": -220,
+      "y": -190,
+      "w": 200,
+      "shadow": false,
+      "hidden": true,
+      "idle": "float"
+    },
+    {
+      "id": "bub3",
+      "sprite": "bubble",
+      "x": 120,
+      "y": -290,
+      "w": 160,
+      "shadow": false,
+      "hidden": true,
+      "idle": "float"
+    },
+    {
+      "id": "bub4",
+      "sprite": "bubble",
+      "x": 430,
+      "y": -200,
+      "w": 190,
+      "shadow": false,
+      "hidden": true,
+      "idle": "float"
+    },
+    {
+      "id": "bub5",
+      "sprite": "bubble",
+      "x": -30,
+      "y": -60,
+      "w": 150,
+      "shadow": false,
+      "hidden": true,
+      "idle": "float"
+    }
+  ],
+  "steps": [
+    {
+      "type": "scrub",
+      "shot": "hands",
+      "tool": "soap",
+      "target": "hand_r",
+      "items": [
+        "m_r1",
+        "m_r2",
+        "m_r3"
+      ],
+      "become": [
+        "f_r1",
+        "f_r2",
+        "f_r3"
+      ],
+      "fx": "foam",
+      "say": "right"
+    },
+    {
+      "type": "scrub",
+      "tool": "soap",
+      "target": "hand_l",
+      "items": [
+        "m_l1",
+        "m_l2",
+        "m_l3"
+      ],
+      "become": [
+        "f_l1",
+        "f_l2",
+        "f_l3"
+      ],
+      "fx": "foam",
+      "say": "left"
+    },
+    {
+      "type": "tap",
+      "shot": "wide",
+      "target": "hands",
+      "items": [
+        "basin",
+        "bub1",
+        "bub2",
+        "bub3",
+        "bub4",
+        "bub5"
+      ],
+      "fx": "foam",
+      "say": "pop"
+    },
+    {
+      "type": "pour",
+      "tool": "kumgan",
+      "target": "hands",
+      "items": [
+        "f_r1",
+        "f_r2",
+        "f_r3",
+        "f_l1",
+        "f_l2",
+        "f_l3"
+      ],
+      "amount": 2.4,
+      "showAfter": [
+        "d_r1",
+        "d_r2",
+        "d_l1",
+        "d_l2"
+      ],
+      "say": "rinse"
+    },
+    {
+      "type": "scrub",
+      "shot": "towel",
+      "tool": "towel",
+      "target": "hands",
+      "items": [
+        "d_r1",
+        "d_r2",
+        "d_l1",
+        "d_l2"
+      ],
+      "fx": "dust",
+      "say": "wipe"
+    }
+  ]
+}
