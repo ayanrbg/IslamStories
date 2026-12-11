@@ -56,7 +56,6 @@ namespace FairyTales.Lessons.EditorTools
                 s.back = LessonPlayerBuilder.Icon(safe, "Back", Shapes.Arrow, Color.white, Pal.Sub, 96, 92, 96, A.TL, 0.42f, holder: true);
 
                 s.arabicFont = FontAr;
-                s.micSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Lessons/Art/icon_mic.png");
                 PrefabUtility.SaveAsPrefabAsset(root.Go, PrefabPath);
             }
             finally

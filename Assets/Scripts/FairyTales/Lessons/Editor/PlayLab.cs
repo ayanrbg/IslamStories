@@ -63,7 +63,6 @@ namespace FairyTales.Lessons.EditorTools
             stage.handSprite = null;
             stage.lang = "ru"; // the editor app language is ar (no lessons)
             stage.arabicFont = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/NotoNaskhArabic-Bold Dynamic.asset");
-            stage.micSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Lessons/Art/icon_mic.png");
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -71,9 +70,9 @@ namespace FairyTales.Lessons.EditorTools
         }
 
         /// <summary>Opens the lab and enters Play Mode with the recorder on.</summary>
-        /// <param name="phrase">The rung the phrases show at (meet | together | alone); empty — the child's real
-        /// progress (and the run then writes to it).</param>
-        public static string Record(string dir, int w = 1920, int h = 886, int fps = 30, float maxSeconds = 120f, string level = null, string phrase = "together")
+        /// <param name="phrase">Not empty — a lab run: the phrase moments leave the child's progress alone; empty — the
+        /// run counts them as meetings in the real progress.</param>
+        public static string Record(string dir, int w = 1920, int h = 886, int fps = 30, float maxSeconds = 120f, string level = null, string phrase = "lab")
         {
             if (EditorApplication.isPlaying) return "already playing";
             var r = Open();
@@ -87,7 +86,7 @@ namespace FairyTales.Lessons.EditorTools
         }
 
         /// <summary>Opens the lab and plays it by hand (or with the demo finger).</summary>
-        public static string Play(bool autoplay = false, string level = null, string phrase = "together")
+        public static string Play(bool autoplay = false, string level = null, string phrase = "lab")
         {
             if (EditorApplication.isPlaying) return "already playing";
             var r = Open();

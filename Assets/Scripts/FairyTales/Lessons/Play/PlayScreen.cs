@@ -23,7 +23,6 @@ namespace FairyTales.Lessons.Play
         public RectTransform host;
         public Button back;
         public TMP_FontAsset arabicFont;
-        public Sprite micSprite;
 
         private PlayGame _game;
         private string _level;
@@ -77,7 +76,6 @@ namespace FairyTales.Lessons.Play
             _stage.level = PlayGame.LevelPath(_level);
             _stage.handSprite = null; // the touch point until the hand is drawn again (stage 2)
             _stage.arabicFont = arabicFont;
-            _stage.micSprite = micSprite;
             _stage.Completed += OnCompleted;
             _started = Time.unscaledTime;
             back.transform.SetAsLastSibling();
