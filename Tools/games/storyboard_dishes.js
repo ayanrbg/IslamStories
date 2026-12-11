@@ -22,22 +22,22 @@ const button=(x,y)=>`<circle cx="${x}" cy="${y}" r="125" fill="#fff" opacity=".3
 const SPK=[P+'art/ui_speaker.png'];
 const PL=A+'plate.png', KZ=A+'kazan.png', BW=A+'bowl.png';
 // counter scene (wide): sink with a tap on the right, dishes on the left
-const counter=(dirty=1,extra=[])=>({sp:[[PL,150,345,70],[PL,260,350,70],[BW,370,345,80],[KZ,60,350,130]],svg:sink(600,330)+tap(600,300)+(dirty?crumbs(150,315,1,4)+smear(262,320,1,5)+crumbs(370,300,.8,6)+soot(60,290,1,7):'')});
+const counter=(dirty=1,extra=[])=>({sp:[[PL,150,345,70],[PL,260,350,70],[BW,370,345,80],[KZ,85,350,130]],svg:sink(600,330)+tap(600,300)+(dirty?crumbs(150,315,1,4)+smear(262,320,1,5)+crumbs(370,300,.8,6):'')});
 const F=[
  {t:'1. Бисмиллях', bg:'wide', g:'нажать на кнопку', v:'«Начинаем! Бисмиллях!»', ...(()=>{const c=counter();return {sp:c.sp,svg:c.svg+button(390,150)}})(), over:[[SPK[0],390,200,100]], dot:[420,175]},
- {t:'2. Тарелки — в раковину', bg:'wide', g:'перетащить 3 штуки', v:'«В раковину!»', ...(()=>{const c=counter();return {sp:[[PL,150,345,70],[BW,370,345,80],[KZ,60,350,130],[PL,600,320,70]],svg:sink(600,330)+tap(600,300)+crumbs(150,315,1,4)+crumbs(370,300,.8,6)+soot(60,290,1,7)+arrow('M 260 300 Q 420 180 560 280')+head(560,280,40)}})(), dot:[260,300]},
+ {t:'2. Тарелки — в раковину', bg:'wide', g:'перетащить 3 штуки', v:'«В раковину!»', ...(()=>{const c=counter();return {sp:[[PL,150,345,70],[BW,370,345,80],[KZ,85,350,130],[PL,670,325,60],[PL,300,250,70]],svg:sink(600,330)+tap(600,300)+crumbs(150,315,1,4)+crumbs(370,300,.8,6)+crumbs(300,222,.8,9)+arrow('M 340 200 Q 450 150 540 270')+head(540,270,50)}})(), dot:[300,225]},
  {t:'3. Губкой по тарелке', bg:'close', g:'тереть губкой — грязь становится пеной', v:'«Трём!»',
   sp:[[A+'plate_top',390,420,380]], svg:smear(330,250,2,5)+crumbs(450,300,1.8,4)+foam(420,200,1.4,8)+circ(390,250,130,70)+sponge(560,170,1.4,-15), dot:[565,165]},
  {t:'4. Казан', bg:'close', g:'тереть губкой копоть', v:'«Казан!»',
-  sp:[[KZ,390,430,380]], svg:soot(300,330,2,7)+soot(470,360,1.8,9)+foam(400,300,1.4,10)+circ(390,340,120,60)+sponge(560,250,1.4,10), dot:[560,245]},
+  sp:[[KZ,390,430,380]], svg:soot(320,372,1.2,7)+soot(470,380,1.2,9)+foam(380,395,1.2,10)+circ(390,385,120,38)+sponge(590,330,1.4,10), dot:[590,325]},
  {t:'5. Открой кран', bg:'wide', g:'нажать на кран — вода смывает пену', v:'«Открой кран!»',
-  sp:[[PL,600,320,70],[BW,520,320,70]], svg:sink(600,330)+tap(600,300,1,1)+foam(600,300,.9,11)+foam(520,290,.7,12), dot:[600,240]},
+  sp:[[PL,690,325,60],[BW,540,322,64]], svg:sink(600,330)+tap(600,300,1,1)+foam(690,300,.8,11)+foam(540,290,.7,12), dot:[600,240]},
  {t:'6. Закрой кран — воду бережём', bg:'wide', g:'нажать на кран', v:'«Закрой кран!»',
-  sp:[[PL,600,320,70],[BW,520,320,70]], svg:sink(600,330)+tap(600,300)+spark(680,170,.7)+`<path d="M 400 120 q 18 30 0 46 q -18 -16 0 -46" fill="#6fc3ea" stroke="#2f8fc0" stroke-width="4"/>`+`<circle cx="393" cy="147" r="3" fill="#3a2a22"/><circle cx="407" cy="147" r="3" fill="#3a2a22"/><path d="M 393 155 q 7 6 14 0" stroke="#3a2a22" stroke-width="2.5" fill="none"/>`, dot:[600,240]},
+  sp:[[PL,690,325,60],[BW,540,322,64]], svg:sink(600,330)+tap(600,300)+spark(700,170,.7)+spark(520,200,.5)+`<path d="M 470 130 q 30 50 0 78 q -30 -28 0 -78" fill="#6fc3ea" stroke="#2f8fc0" stroke-width="4"/>`+`<circle cx="460" cy="178" r="4" fill="#3a2a22"/><circle cx="480" cy="178" r="4" fill="#3a2a22"/><path d="M 461 190 q 9 8 18 0" stroke="#3a2a22" stroke-width="2.5" fill="none"/>`, dot:[600,240]},
  {t:'7. На сушилку', bg:'wide', g:'перетащить тарелки на сушилку', v:'«На сушилку!»',
-  sp:[[PL,600,320,70],[KZ,90,350,130]], svg:sink(600,330)+tap(600,300)+rack(330,330)+`<ellipse cx="300" cy="280" rx="18" ry="58" fill="#fff" stroke="#3a2a22" stroke-width="4"/>`+arrow('M 600 280 Q 480 170 360 260')+head(360,260,140), dot:[600,280]},
+  sp:[[PL,690,325,60],[KZ,85,350,130]], svg:sink(600,330)+tap(600,300)+rack(330,330)+`<ellipse cx="300" cy="280" rx="18" ry="58" fill="#fff" stroke="#3a2a22" stroke-width="4"/>`+arrow('M 650 270 Q 500 160 380 250')+head(380,250,140), dot:[690,295]},
  {t:'8. Чистые! → Альхамдулиллях', bg:'wide', g:'смотрит; нажать на кнопку', v:'«Чистые!» … «Альхамдулиллях!»',
-  sp:[[KZ,90,350,130]], svg:sink(600,330)+tap(600,300)+rack(330,330)+`<ellipse cx="300" cy="280" rx="18" ry="58" fill="#fff" stroke="#3a2a22" stroke-width="4"/><ellipse cx="340" cy="280" rx="18" ry="58" fill="#fff" stroke="#3a2a22" stroke-width="4"/><ellipse cx="380" cy="285" rx="16" ry="50" fill="#9fd0ea" stroke="#3a2a22" stroke-width="4"/>`+spark(160,250,.7)+spark(250,200,.6)+button(390,150), over:[[SPK[0],390,200,100]], dot:[420,175]},
+  sp:[[KZ,85,350,130]], svg:sink(600,330)+tap(600,300)+rack(330,330)+`<ellipse cx="300" cy="280" rx="18" ry="58" fill="#fff" stroke="#3a2a22" stroke-width="4"/><ellipse cx="340" cy="280" rx="18" ry="58" fill="#fff" stroke="#3a2a22" stroke-width="4"/><ellipse cx="380" cy="285" rx="16" ry="50" fill="#9fd0ea" stroke="#3a2a22" stroke-width="4"/>`+spark(160,250,.7)+spark(250,200,.6)+button(390,150), over:[[SPK[0],390,200,100]], dot:[420,175]},
  {t:'9. Наклейка в альбом', bg:'wide', g:'смотрит', v:'«Капелька!»',
   sp:[], svg:`<rect x="250" y="70" width="280" height="300" rx="30" fill="#fff" fill-opacity=".6" stroke="#fff" stroke-width="10"/><path d="M 390 120 q 70 110 0 180 q -70 -70 0 -180" fill="#6fc3ea" stroke="#2f8fc0" stroke-width="7"/><circle cx="370" cy="225" r="7" fill="#3a2a22"/><circle cx="410" cy="225" r="7" fill="#3a2a22"/><path d="M 372 250 q 18 14 36 0" stroke="#3a2a22" stroke-width="5" fill="none"/>`+spark(240,80)+spark(560,90,.8)+arrow('M 540 250 Q 660 250 720 400')+head(720,400,70)},
 ];
