@@ -183,8 +183,24 @@ async function login(label) {
 }
 
 // ---------- Flow UI ----------
+// First-run dialogs on a fresh account (welcome / "help improve AI tools" with marketing and research
+// checkboxes / tours): click through with the neutral button and leave every checkbox unticked.
+async function dismissOnboarding(p) {
+  const btn = p.locator('[role=dialog] button, mat-dialog-container button, .cdk-overlay-pane button')
+    .filter({ hasText: /^\s*(Далее|Next|Начать|Get started|Понятно|Got it|Продолжить|Continue|Готово|Done|Закрыть|Close)\s*$/ });
+  for (let i = 0; i < 6; i++) {
+    await p.waitForTimeout(800);
+    const b = btn.last();
+    if (!(await b.isVisible().catch(() => false))) return;
+    log(`first-run dialog: "${(await b.innerText()).trim()}"`);
+    await b.click().catch(() => {});
+    await p.waitForTimeout(1200);
+  }
+}
+
 async function openProject(p, state, email) {
   const acc = state.accounts[email];
+  await dismissOnboarding(p);
   if (acc.project && p.url().startsWith(acc.project)) return;
   if (acc.project) {
     await p.goto(acc.project + '?hl=ru');
@@ -193,12 +209,14 @@ async function openProject(p, state, email) {
   }
   await p.goto(HOME_URL);
   await p.waitForTimeout(2500);
+  await dismissOnboarding(p);
   if (!(await signedInEmail(p))) throw new Error(`${email} is not signed in to Flow any more; run: node flow.js login ${acc.label}`);
   await p.getByText(/Новый проект|New project/).first().click();
   await p.waitForURL(/\/project\//, { timeout: 30000 });
   acc.project = p.url().replace(/[?#].*$/, '').replace(/\/edit\/.*$/, '');
   saveState(state);
   log(`new Flow project ${acc.project}`);
+  await dismissOnboarding(p);
   await p.locator('div.ProseMirror').waitFor();
 }
 
