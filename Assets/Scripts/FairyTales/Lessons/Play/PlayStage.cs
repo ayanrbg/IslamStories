@@ -119,6 +119,8 @@ namespace FairyTales.Lessons.Play
             _shadowSprite = UnityEngine.Sprite.Create(shadowTex, new Rect(0, 0, shadowTex.width, shadowTex.height), new Vector2(0.5f, 0.5f));
 
             foreach (var d in Level.props) MakeProp(d);
+            foreach (var p in _order)
+                if (!string.IsNullOrEmpty(p.Data.on) && Prop(p.Data.on) is { } parent && parent != p) p.AttachTo(parent);
 
             foreach (var kind in new[] { "dot", "ring", "drop", "star" })
             {
@@ -628,9 +630,20 @@ namespace FairyTales.Lessons.Play
             Say("praise_" + n);
         }
 
+        /// <summary>An open tap (the faucet step): drops stream from <see cref="WaterFrom"/> and splash at <see cref="WaterTo"/>
+        /// until a step turns it off.</summary>
+        public bool WaterOn;
+        public Vector2 WaterFrom, WaterTo;
+        private float _waterFx, _waterSnd;
+
         private void Update()
         {
             if (Sfx != null && _voice != null) Sfx.duck = Mathf.MoveTowards(Sfx.duck, _voice.isPlaying ? 0.55f : 1f, Time.deltaTime * 3f);
+            if (!WaterOn) return;
+            _waterFx += Time.deltaTime;
+            _waterSnd += Time.deltaTime;
+            if (_waterFx > 0.04f) { _waterFx = 0f; Fx("stream", WaterFrom + new Vector2(UnityEngine.Random.Range(-8f, 8f), 0f), 1, new Vector2(0f, -260f)); }
+            if (_waterSnd > 0.24f) { _waterSnd = 0f; Fx("splash", WaterTo, 3); Sfx.Play("pour", 0.55f); }
         }
 
         // ─────────────────────────── input ───────────────────────────

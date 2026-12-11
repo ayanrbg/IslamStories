@@ -24,7 +24,24 @@ namespace FairyTales.Lessons.Play
         public bool Alive;
 
         public SoftSprite Soft => Art as SoftSprite;
-        public Vector2 Pos { get => Root.anchoredPosition; set => Root.anchoredPosition = value; }
+        /// <summary>The prop this one sits on (see <see cref="PlayPropData.on"/>), or null.</summary>
+        public PropView Parent { get; private set; }
+        public Vector2 Pos
+        {
+            get => Parent == null ? Root.anchoredPosition : Parent.Pos + new Vector2(0f, Parent.Height) + Root.anchoredPosition;
+            set => Root.anchoredPosition = Parent == null ? value : value - Parent.Pos - new Vector2(0f, Parent.Height);
+        }
+
+        /// <summary>Puts this prop inside <paramref name="parent"/>'s body: it moves, squashes and hops with it.</summary>
+        public void AttachTo(PropView parent)
+        {
+            var at = Pos;
+            Root.SetParent(parent.Body, false);
+            Root.anchorMin = Root.anchorMax = new Vector2(0.5f, 0f);
+            Parent = parent;
+            Pos = at;
+            Home = at;
+        }
         public float Height => _hop + _arc + _lift * LiftHeight;
         /// <summary>The middle of the picture, in world units (where sparkles burst, where a hand points).</summary>
         public Vector2 Center => Pos + new Vector2(0f, Size.y * 0.5f + Height);
@@ -300,6 +317,8 @@ namespace FairyTales.Lessons.Play
             float breath = 0f;
             if (Data != null && (Data.idle == "breathe" || Data.idle == "alive") && !_following)
                 breath = Mathf.Sin(Time.time * 2.6f + _phase) * 0.016f;
+            // Running water trembles: fast, thin, never still.
+            if (Data?.idle == "flow") breath = -(Mathf.Sin(Time.time * 37f + _phase) * 0.5f + Mathf.Sin(Time.time * 23f) * 0.5f) * 0.05f;
             float grow = _lift * 0.07f;
             float sx = _appear * (1f + _jelly + grow - breath * 0.5f);
             float sy = _appear * (1f - _jelly + grow + breath);

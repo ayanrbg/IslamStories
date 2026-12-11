@@ -45,6 +45,7 @@ namespace FairyTales.Lessons.Play
                 "trace" => new TraceStep(),
                 "cook" => new CookStep(),
                 "scrub" => new ScrubStep(),
+                "faucet" => new FaucetStep(),
                 _ => null,
             };
             if (step == null) { Debug.LogWarning($"[Play] unknown step type {d.type}"); return null; }
@@ -880,5 +881,72 @@ namespace FairyTales.Lessons.Play
         public override Gesture Hint() => null;
 
         public override Vector2 Focus => Target.Center;
+    }
+
+    // ─────────────────────────── faucet: tap the tap — water runs and washes the foam off; tap again — it stops ───────────────────────────
+
+    public class FaucetStep : PlayStep
+    {
+        private bool _opening, _tapped;
+        private float _t;
+        private PropView _water;
+        private readonly List<PropView> _wash = new();
+        private float Need => D.amount > 0f ? D.amount : 2.4f;
+        private Vector2 Spout => Target.Pos + D.From;
+        private Vector2 Lands => Target.Pos + D.To;
+
+        public override bool Busy => _tapped && !Done;
+
+        public override void Begin()
+        {
+            _opening = !S.WaterOn;
+            _water = Tool;
+            foreach (var id in D.items ?? new List<string>())
+                if (S.Prop(id) is { Alive: true } p) _wash.Add(p);
+        }
+
+        public override void OnDown(Vector2 p)
+        {
+            if (_tapped || !Target.Contains(p, 1.4f)) return;
+            _tapped = true;
+            Target.Kick(0.14f, Random.Range(-6f, 6f));
+            var next = StateSprite(Target);
+            if (next != null) Target.CrossFade(next, 0.15f);
+            S.Sfx.Play("tick", 1f);
+            S.Fx("sparkle", Target.Center, 5);
+            if (_opening)
+            {
+                S.WaterFrom = Spout;
+                S.WaterTo = Lands;
+                S.WaterOn = true;
+                if (_water != null) { _water.Pop(); _water.SetFade(0.9f); }
+                S.Sfx.Play("splash", 0.8f);
+                if (_wash.Count == 0) Done = true;
+            }
+            else
+            {
+                // Closed: the water stops at once — not a drop wasted.
+                S.WaterOn = false;
+                if (_water != null) _water.Puff();
+                S.Fx("splash", Lands, 4);
+                S.Sfx.Play("chime", 0.7f);
+                Done = true;
+            }
+        }
+
+        public override void Tick(float dt)
+        {
+            if (!_tapped || Done || !_opening) return;
+            _t += dt;
+            float k = Mathf.Clamp01(_t / Need);
+            foreach (var w in _wash) w.SetFade(1f - k);
+            if (k < 1f) return;
+            foreach (var w in _wash) { S.Fx("sparkle", w.Center, 3); w.Hide(); w.SetFade(1f); }
+            Done = true;
+        }
+
+        public override Gesture Hint() => _tapped ? null : Gesture.Tap(Target.Center, 1);
+
+        public override Vector2 Focus => _opening ? Lands + new Vector2(0f, 80f) : Target.Center;
     }
 }

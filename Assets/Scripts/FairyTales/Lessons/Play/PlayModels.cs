@@ -80,7 +80,8 @@ namespace FairyTales.Lessons.Play
         public bool soft;
         /// <summary>Not on the stage at the start; a step shows it (pops in).</summary>
         public bool hidden;
-        /// <summary>null | breathe (slow swell) | alive (a living tool: breathes and wiggles now and then) | float (a soap bubble: bobs and sways).</summary>
+        /// <summary>null | breathe (slow swell) | alive (a living tool: breathes and wiggles now and then) | float (a soap bubble: bobs and sways)
+        /// | flow (running water: trembles fast and thin).</summary>
         public string idle;
         /// <summary>Other looks of the prop (name → sprite), cross-faded by steps (raw → golden).</summary>
         public Dictionary<string, string> states;
@@ -98,13 +99,19 @@ namespace FairyTales.Lessons.Play
         public float scale = 1f;
         /// <summary>Grows around its middle, not from its foot: things seen from above (dough on the table).</summary>
         public bool centred;
+        /// <summary>Sits on another prop and goes wherever it goes (crumbs and foam on a plate that is carried to the sink).
+        /// x, y are still world units at the start.</summary>
+        public string on;
     }
 
     public class PlayStepData
     {
         /// <summary>drag | tap | rub | shake | pour | swipe | trace | scrub (a tool — soap, a towel — follows the finger, the
         /// <see cref="items"/> under it — mud, drops — fade away) | cook (no gesture: the child watches — things fry
-        /// in the <see cref="tool"/> for <see cref="amount"/> seconds, then the <see cref="items"/> hop out onto the target).</summary>
+        /// in the <see cref="tool"/> for <see cref="amount"/> seconds, then the <see cref="items"/> hop out onto the target)
+        /// | faucet (tap the tap: it turns to <see cref="state"/>; if the water was off it runs — <see cref="tool"/> is the water,
+        /// <see cref="from"/>/<see cref="to"/> the spout and where it lands — and washes the <see cref="items"/> off over
+        /// <see cref="amount"/> seconds; if it was running, the tap closes and the water stops: water is not wasted).</summary>
         public string type;
         /// <summary>The camera cuts to this shot before the step.</summary>
         public string shot;
