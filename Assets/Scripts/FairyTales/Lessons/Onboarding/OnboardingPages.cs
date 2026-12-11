@@ -284,7 +284,7 @@ namespace FairyTales.Lessons
         public static readonly Tr GiftRow2Text = ("Потом — обычная цена", "Кейін — әдеттегі баға", "Then the usual price");
         public static readonly Tr GiftBadge = ("Подарок", "Сыйлық", "Gift");
 
-        public static readonly Tr ReportNew = ("Новые слова", "Жаңа сөздер", "New words");
+        public static readonly Tr ReportNew = ("Новое за неделю", "Аптадағы жаңалық", "New this week");
         public static readonly Tr ReportLearned = ("Выучено", "Үйренді", "Learned");
         public static readonly Tr ReportLearnedText = ("Вспомнил{m:|f:а} через несколько дней", "Бірнеше күннен кейін есіне түсірді", "Remembered days later");
         public static readonly Tr ReportDue = ("Повторить вместе", "Бірге қайталаңыз", "Say them together");

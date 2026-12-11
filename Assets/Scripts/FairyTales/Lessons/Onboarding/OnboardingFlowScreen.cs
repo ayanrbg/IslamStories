@@ -774,7 +774,7 @@ namespace FairyTales.Lessons
             Row(y + 312f, "star", OnboardingPages.ReportTask.ToString(), tasks[WeeklyReport.TaskIndex(today, tasks.Length)].ToString(), new Color(0.98f, 0.83f, 0.87f));
         }
 
-        /// <summary>Up to three words as the parent reads them: «корова (бақара), пчела (нахль)…».</summary>
+        /// <summary>Up to three words or phrases as the parent reads them: «Бисмиллях, корова (бақара)…».</summary>
         private static string Words(List<string> keys)
         {
             var lang = LessonStrings.Lang;
@@ -786,6 +786,13 @@ namespace FairyTales.Lessons
                 int slash = key.IndexOf('/');
                 if (slash < 0) continue;
                 string game = key.Substring(0, slash), id = key.Substring(slash + 1);
+                if (game == "phrase")
+                {
+                    // A phrase of the games (plan §2.15): as it is said, «Бисмиллях».
+                    var phrase = Play.PhraseBook.Find(id)?.Name(lang);
+                    if (!string.IsNullOrEmpty(phrase)) names.Add(phrase);
+                    continue;
+                }
                 if (!games.TryGetValue(game, out var def)) games[game] = def = GameDef.Load(game);
                 var item = def?.items.Find(i => i.id == id);
                 if (item == null) continue;

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using FairyTales.Lessons.Learn;
+using FairyTales.Lessons.Play;
 using FairyTales.UI.Core;
 using FairyTales.UI.Onboarding;
 using FairyTales.UI.Payment;
@@ -12,18 +13,18 @@ namespace FairyTales.Lessons
 {
     /// <summary>
     /// «Для родителей» (plan §2.2, design 19_Parents), behind the parental gate: the child's
-    /// progress on the left (stars, days in a row, leaves, words learned, each game), settings on
+    /// progress on the left (stars, days in a row, leaves, phrases learned, and each of the six phrases on its
+    /// rung — the parent marks «said it at home», the 4th rung of §2.15), settings on
     /// the right (name and language, the hero, reminders, music, subscription, the family gift,
     /// the onboarding again, delete photos). Several are placeholders that open what exists.
     /// Built by ParentsScreenBuilder.
     /// </summary>
     public class ParentsScreen : BaseScreen
     {
-        public static readonly string[] GameIds = { "animals", "letters", "dastarkhan", "tahara", "aswat" };
-
         public Button back;
         public TMP_Text title;
         public TMP_Text stars, streak, leaves, words;
+        /// <summary>The phrases' rows (one per phrase of Resources/Play/phrases.json), cloned from the template.</summary>
         public RectTransform gameRows;
         public RectTransform gameRowTemplate;
 
@@ -94,31 +95,8 @@ namespace FairyTales.Lessons
             stars.text = lessons.stars.ToString();
             streak.text = LessonProgressStore.StreakDays.ToString();
             leaves.text = lessons.LeafCount.ToString();
-            words.text = GameIds.Sum(g => LearnStore.Data.LearnedCount(g)).ToString();
-
-            for (int i = gameRows.childCount - 1; i >= 0; i--)
-            {
-                var c = gameRows.GetChild(i);
-                if (c != gameRowTemplate) Destroy(c.gameObject);
-            }
-            var lang = LessonStrings.Lang;
-            float y = 0, h = gameRowTemplate.sizeDelta.y + 14f;
-            foreach (var id in GameIds)
-            {
-                var game = GameDef.Load(id);
-                if (game == null) continue;
-                var row = Instantiate(gameRowTemplate, gameRows);
-                row.gameObject.SetActive(true);
-                row.anchoredPosition = gameRowTemplate.anchoredPosition - new Vector2(0, y);
-                y += h;
-                int total = game.items.Count, learned = LearnStore.Data.LearnedCount(id);
-                int met = game.items.Count(item => LearnStore.Data.Get(LearnProgress.Key(id, item.id)) != null);
-                row.Find("Name").GetComponent<TMP_Text>().text = game.Title(lang);
-                row.Find("Count").GetComponent<TMP_Text>().text = LessonStrings.T("parents_learned", learned, total);
-                // The bar: met words pale, learned ones full.
-                ((RectTransform)row.Find("Bar/Met")).anchorMax = new Vector2(total > 0 ? (float)met / total : 0, 1);
-                ((RectTransform)row.Find("Bar/Fill")).anchorMax = new Vector2(total > 0 ? (float)learned / total : 0, 1);
-            }
+            words.text = LearnStore.Data.LearnedCount("phrase").ToString();
+            PaintPhrases();
 
             var name = TaleText.ChildName;
             profileValue.text = (string.IsNullOrWhiteSpace(name) ? "" : name + " · ") + Loc.Lang.ToUpperInvariant();
@@ -128,6 +106,65 @@ namespace FairyTales.Lessons
             subscriptionValue.text = LessonStrings.T(subscribed ? "parents_sub_on" : "parents_sub_off");
             photosValue.text = "";
             PaintMusic();
+        }
+
+        /// <summary>
+        /// A row per phrase: its picture, name and when we say it, the rung as a bar and in words. At «alone»
+        /// (the child says it first in the games) the row asks «said it at home?»; the parent's tap is the
+        /// 4th rung — the phrase lives outside the screen.
+        /// </summary>
+        private void PaintPhrases()
+        {
+            for (int i = gameRows.childCount - 1; i >= 0; i--)
+            {
+                var c = gameRows.GetChild(i);
+                if (c != gameRowTemplate) Destroy(c.gameObject);
+            }
+            var lang = LessonStrings.Lang;
+            float y = 0, h = gameRowTemplate.sizeDelta.y + 8f;
+            foreach (var (id, entry) in PhraseBook.All)
+            {
+                var row = Instantiate(gameRowTemplate, gameRows);
+                row.name = "Phrase " + id;
+                row.gameObject.SetActive(true);
+                row.anchoredPosition = gameRowTemplate.anchoredPosition - new Vector2(0, y);
+                y += h;
+                var key = PhraseBook.Key(id);
+                int level = Mathf.Clamp(LearnStore.Data.Level(key), 0, 4);
+                var pic = row.Find("Picture")?.GetComponent<Image>();
+                if (pic != null)
+                {
+                    pic.sprite = string.IsNullOrEmpty(entry.picture) ? null : Resources.Load<Sprite>(entry.picture);
+                    pic.enabled = pic.sprite != null;
+                    // Not met yet: pale, like a sticker still to collect.
+                    pic.color = level > 0 ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+                }
+                row.Find("Name").GetComponent<TMP_Text>().text = entry.Name(lang);
+                var when = row.Find("When")?.GetComponent<TMP_Text>();
+                if (when != null) when.text = entry.When(lang);
+                var count = row.Find("Count").GetComponent<TMP_Text>();
+                count.text = LessonStrings.T("parents_ph_" + level);
+                count.color = level == 3 ? new Color(0.88f, 0.34f, 0.48f) : level == 4 ? new Color(0.25f, 0.6f, 0.4f) : new Color(0.45f, 0.42f, 0.58f);
+                // The bar: heard and said-with-us pale, said alone and at home full.
+                ((RectTransform)row.Find("Bar/Met")).anchorMax = new Vector2(level / 4f, 1);
+                ((RectTransform)row.Find("Bar/Fill")).anchorMax = new Vector2(level >= LearnProgress.Learned ? level / 4f : 0, 1);
+                if (level == 3)
+                {
+                    var b = row.gameObject.AddComponent<Button>();
+                    b.targetGraphic = row.GetComponentInChildren<Image>();
+                    b.onClick.AddListener(() => SaidAtHome(id));
+                }
+            }
+        }
+
+        private void SaidAtHome(string id)
+        {
+            LearnStore.Answer(PhraseBook.Key(id), LearnCheck.Apply, true);
+            Diagnostics.Analytics.Log("phrase_home", ("phrase", id));
+            words.text = LearnStore.Data.LearnedCount("phrase").ToString();
+            PaintPhrases();
+            var row = gameRows.Find("Phrase " + id);
+            if (row != null) DG.Tweening.ShortcutExtensions.DOPunchScale(row, Vector3.one * 0.06f, 0.4f, 6);
         }
 
         private void ToggleMusic()

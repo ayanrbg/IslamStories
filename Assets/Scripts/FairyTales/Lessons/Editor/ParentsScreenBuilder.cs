@@ -104,14 +104,17 @@ namespace FairyTales.Lessons.EditorTools
             s.report.targetGraphic = report.Go.GetComponent<Image>();
             var rows = Node(left, "Games", w / 2, 560, w, 520);
             s.gameRows = rows.Rt;
-            // A game row: its name, «learned 2 of 6», and a bar (met words pale, learned full).
-            var row = Node(rows, "GameRow", w / 2, 46, w, 92, A.T);
-            Sticker(row, "Card", w / 2, 46, w, 92, 30, Color.white, 0, A.Fill, 0.08f, null, 0.1f);
-            AutoSize(Txt(row, "Животные Корана", FontXB, 32, Pal.Ink, 210, 46, 360, 60, TextAlignmentOptions.Left), 22).gameObject.name = "Name";
-            var bar = Rect(row, "Bar", Pal.LavSoft, 580, 46, 300, 24, 12);
-            Anchor(Rect(bar, "Met", Pal.Hex("BFE9D2"), 150, 12, 300, 24, 12).Rt, 0.5f);
-            Anchor(Rect(bar, "Fill", Pal.Green, 150, 12, 300, 24, 12).Rt, 0.3f);
-            var count = Txt(row, "выучено 2 из 6", FontB, 28, Pal.Sub, 835, 46, 210, 50, TextAlignmentOptions.Right);
+            // A phrase row: its picture, the phrase and when we say it, its rung as a bar and in words.
+            const float rh = 80;
+            var row = Node(rows, "PhraseRow", w / 2, rh / 2, w, rh, A.T);
+            Sticker(row, "Card", w / 2, rh / 2, w, rh, 28, Color.white, 0, A.Fill, 0.08f, null, 0.1f);
+            Img(row, "Picture", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UI/Lessons/Art/topic_food.png"), 50, rh / 2, 60, 60);
+            AutoSize(Txt(row, "Бисмиллях", FontXB, 30, Pal.Ink, 100 + 165, 28, 330, 40, TextAlignmentOptions.Left), 20).gameObject.name = "Name";
+            AutoSize(Txt(row, "перед едой и любым делом", FontB, 21, Pal.Sub, 100 + 165, 58, 330, 30, TextAlignmentOptions.Left), 15).gameObject.name = "When";
+            var bar = Rect(row, "Bar", Pal.LavSoft, 560, rh / 2, 240, 22, 11);
+            Anchor(Rect(bar, "Met", Pal.Hex("BFE9D2"), 120, 11, 240, 22, 11).Rt, 0.5f);
+            Anchor(Rect(bar, "Fill", Pal.Green, 120, 11, 240, 22, 11).Rt, 0.3f);
+            var count = Txt(row, "говорит вместе", FontB, 26, Pal.Sub, 815, rh / 2, 250, 60, TextAlignmentOptions.Right);
             count.gameObject.name = "Count";
             AutoSize(count, 18);
             s.gameRowTemplate = row.Rt;

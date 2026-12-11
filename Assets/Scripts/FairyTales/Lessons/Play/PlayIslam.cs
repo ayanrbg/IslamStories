@@ -37,6 +37,14 @@ namespace FairyTales.Lessons.Play
             /// <summary>What the bubble shows (a sprite in Resources): a child of five can't read Arabic, so the
             /// phrase is a picture and the voice (user, 2026-12-11). Stand-ins from the home's icons until drawn.</summary>
             public string picture;
+            /// <summary>For the parent (ru | kz | en): the phrase as it is said, and when we say it, in plain words.</summary>
+            public Dictionary<string, string> name, when;
+
+            public string Name(string lang) => Pick(name, lang);
+            public string When(string lang) => Pick(when, lang);
+
+            private static string Pick(Dictionary<string, string> d, string lang) =>
+                d == null ? "" : d.TryGetValue(lang, out var t) && !string.IsNullOrEmpty(t) ? t : d.TryGetValue("en", out var en) ? en : "";
         }
 
         private static Dictionary<string, Entry> _all;
