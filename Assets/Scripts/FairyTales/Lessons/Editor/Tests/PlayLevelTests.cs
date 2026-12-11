@@ -16,7 +16,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
     /// </summary>
     public class PlayLevelTests
     {
-        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace", "cook", "scrub" };
+        private static readonly string[] Types = { "drag", "tap", "rub", "shake", "pour", "swipe", "trace", "cook", "scrub", "faucet" };
 
         private static IEnumerable<TextAsset> Levels() => Resources.LoadAll<TextAsset>("Play/levels");
 
@@ -63,6 +63,7 @@ namespace FairyTales.Lessons.EditorTools.Tests
                                 Bad($"prop {p.id}: state {s} is {b.rect.width}×{b.rect.height}, the prop {a.rect.width}×{a.rect.height} — put both on one canvas");
                         }
                     if (p.w <= 0f) Bad($"prop {p.id}: width {p.w}");
+                    if (p.on != null && (p.on == p.id || !lvl.props.Exists(q => q.id == p.on))) Bad($"prop {p.id}: sits on {p.on}, no such prop");
                     if (Mathf.Abs(p.flat - 1f) > 0.001f) Bad($"prop {p.id}: squashed ×{p.flat} — draw the picture at that angle instead");
                 }
 
@@ -113,10 +114,12 @@ namespace FairyTales.Lessons.EditorTools.Tests
                             Bad($"{at}: needs a tool"); break;
                         case "trace" when LetterBook.Find(s.letter) is not { strokes: { Count: > 0 } }:
                             Bad($"{at}: no strokes for letter {s.letter}"); break;
+                        case "faucet" when s.from is not { Length: 2 } || s.to is not { Length: 2 }:
+                            Bad($"{at}: needs from (the spout) and to (where the water lands)"); break;
                         case "swipe" when s.from is not { Length: 2 } || s.to is not { Length: 2 }:
                             Bad($"{at}: needs from and to"); break;
                     }
-                    if (s.type is "drag" or "tap" or "rub" or "swipe" or "trace" or "pour" or "cook" && s.target == null) Bad($"{at}: needs a target");
+                    if (s.type is "drag" or "tap" or "rub" or "swipe" or "trace" or "pour" or "cook" or "faucet" && s.target == null) Bad($"{at}: needs a target");
                 }
             }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
