@@ -414,13 +414,11 @@ namespace FairyTales.Lessons.Play
             var side = Rounded("Base", root, new Vector2(D, D), D * 0.5f, LavDeep);
             side.rectTransform.anchoredPosition = new Vector2(0f, -22f);
 
-            // The cap goes down when pressed: a lilac rim, a white face, a soft shine, the speaker.
+            // The cap goes down when pressed: a lilac rim, a light face, the speaker.
             c.Cap = NewRect("Cap", root, stretch: false);
             c.Cap.sizeDelta = new Vector2(D, D);
             Rounded("Rim", c.Cap, new Vector2(D, D), D * 0.5f, RingLav);
             Rounded("Face", c.Cap, new Vector2(D - 30f, D - 30f), (D - 30f) * 0.5f, Lav);
-            var shine = Rounded("Shine", c.Cap, new Vector2(D * 0.5f, D * 0.2f), D * 0.1f, new Color(1f, 1f, 1f, 0.75f));
-            shine.rectTransform.anchoredPosition = new Vector2(-D * 0.08f, D * 0.3f);
             c.Icon = NewImage("Speaker", c.Cap, stretch: false);
             c.Icon.raycastTarget = false;
             c.Icon.sprite = Resources.Load<Sprite>("Play/art/ui_speaker");

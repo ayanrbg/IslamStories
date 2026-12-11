@@ -204,6 +204,10 @@ async function openProject(p, state, email) {
 
 async function clearPrompt(p) {
   for (let i = 0; i < 3; i++) await p.keyboard.press('Escape');
+  // some accounts open projects with the "Flow agent" chat on (side panel + prompt bar without the
+  // model chip): switch it off to get the plain generation prompt back
+  const agent = p.locator('button.switch[aria-pressed="true"]').filter({ has: p.locator('mat-icon:text-is("spark")') });
+  if (await agent.count()) { log('switching the Flow agent off'); await agent.first().click(); await p.waitForTimeout(1500); }
   const clear = p.locator('button.clear-button'); // "Очистить запрос": drops text and attached references
   if (await clear.isVisible().catch(() => false)) { await clear.click(); await p.waitForTimeout(500); }
   await p.locator('div.ProseMirror').click();
@@ -253,6 +257,28 @@ async function chipsSettled(p, want) {
   }
   return false;
 }
+// "Загрузить" → file chooser. On an account's first upload Flow first asks to confirm the rights to
+// the image ("Права на использование этого изображения" → "Принимаю"); accept it and go on.
+async function openFileChooser(p) {
+  const upload = p.getByText(/^(Загрузить|Upload)$/).last();
+  const accept = p.getByRole('button', { name: /^\s*(Принимаю|I agree|Accept)\s*$/ });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const fcP = p.waitForEvent('filechooser', { timeout: 20000 }).catch(() => null);
+    if (attempt === 0 || !(await accept.isVisible().catch(() => false))) await upload.click();
+    const first = await Promise.race([fcP, accept.waitFor({ state: 'visible', timeout: 20000 }).then(() => 'accept').catch(() => null)]);
+    if (first && first !== 'accept') return first;
+    if (first === 'accept') {
+      log('accepting Flow\'s upload-rights notice (once per account)');
+      const fcAfter = p.waitForEvent('filechooser', { timeout: 6000 }).catch(() => null);
+      await accept.click();
+      const fc = await fcAfter;
+      if (fc) return fc;
+      continue; // the notice did not reopen the chooser: click "Загрузить" again
+    }
+  }
+  throw new Error('the upload file chooser did not open');
+}
+
 async function attachRef(p, file, tmpDir) {
   const buf = fs.readFileSync(file);
   const ext = path.extname(file).toLowerCase() || '.png';
@@ -270,7 +296,7 @@ async function attachRef(p, file, tmpDir) {
   } else {                                // new: upload; Flow attaches it to the prompt by itself
     const up = path.join(tmpDir, name);
     fs.copyFileSync(file, up);
-    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.getByText(/^(Загрузить|Upload)$/).last().click()]);
+    const fc = await openFileChooser(p);
     await fc.setFiles(up);
     for (let i = 0; i < 90 && await chipCount(p) <= had; i++) {
       await p.waitForTimeout(1000);
