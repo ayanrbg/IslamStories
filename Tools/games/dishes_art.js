@@ -28,11 +28,11 @@ const rack=(()=>{let b=`<rect x="10" y="150" width="500" height="44" rx="18" fil
  return svg(520,200,b)})();
 const blob=(cx,cy,r,n,seed,jit=.3,sq=.6)=>{const q=rnd(seed),pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r*(1-jit/2+q()*jit);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*sq])}
  let d=`M ${(pts[0][0]+pts[n-1][0])/2} ${(pts[0][1]+pts[n-1][1])/2}`;for(let i=0;i<n;i++){const p=pts[i],nx=pts[(i+1)%n];d+=` Q ${p[0]} ${p[1]} ${(p[0]+nx[0])/2} ${(p[1]+nx[1])/2}`}return d+' Z'};
-// leftovers on a plate: an oily smear with sugar crumbs; crumbs alone; soot on the kazan
+// leftovers on a plate: an oily smear with sugar crumbs; crumbs alone; burnt crust on the kazan (brown: shows on dark iron)
 const smear=(seed)=>{const q=rnd(seed);let b=`<path d="${blob(130,60,110,9,seed)}" fill="#d99a48" stroke="#a86a2a" stroke-width="5" opacity=".95"/>`;
  for(let i=0;i<6;i++)b+=`<circle cx="${50+q()*160}" cy="${35+q()*50}" r="${6+q()*7}" fill="${i%2?'#fff6dc':'#b97a34'}" stroke="#8a5a28" stroke-width="2.5"/>`;return svg(260,120,b)};
 const crumbs=(seed)=>{const q=rnd(seed);let b='';for(let i=0;i<11;i++){const x=30+q()*200,y=25+q()*60,r=8+q()*10;b+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${i%3?'#d79a4a':'#fff6dc'}" stroke="#9a6430" stroke-width="3"/>`}return svg(260,110,b)};
-const soot=(seed)=>{const q=rnd(seed);let b=`<path d="${blob(110,80,85,9,seed,.35,.75)}" fill="#151311" opacity=".85"/>`;for(let i=0;i<4;i++){const a=q()*6.28;b+=`<circle cx="${110+Math.cos(a)*95}" cy="${80+Math.sin(a)*65}" r="${8+q()*8}" fill="#151311" opacity=".8"/>`}return svg(220,160,b)};
+const soot=(seed)=>{const q=rnd(seed);let b=`<path d="${blob(110,80,85,9,seed,.35,.75)}" fill="#8a5a30" stroke="#4a2e18" stroke-width="6"/>`;for(let i=0;i<4;i++){const a=q()*6.28;b+=`<circle cx="${110+Math.cos(a)*95}" cy="${80+Math.sin(a)*65}" r="${8+q()*8}" fill="#8a5a30" stroke="#4a2e18" stroke-width="4"/>`}return svg(220,160,b)};
 // the sticker: a smiling drop
 const drop=svg(360,420,`<path d="M 180 20 C 250 130 320 210 320 280 A 140 140 0 0 1 40 280 C 40 210 110 130 180 20 Z" fill="#6fc3ea" stroke="#2a78a8" stroke-width="12"/><path d="M 100 270 Q 100 210 140 160" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round" opacity=".85"/>`+
  `<circle cx="140" cy="300" r="14" fill="${INK}"/><circle cx="220" cy="300" r="14" fill="${INK}"/><path d="M 150 340 Q 180 366 210 340" stroke="${INK}" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="118" cy="330" r="14" fill="#ff9ab0" opacity=".7"/><circle cx="242" cy="330" r="14" fill="#ff9ab0" opacity=".7"/>`);
@@ -51,7 +51,7 @@ const drop=svg(360,420,`<path d="M 180 20 C 250 130 320 210 320 280 A 140 140 0 
  await put('rag.png',o=>s(T+'towel.png').toFile(o));
  // the kazan, emptied: the oil (warm yellow) becomes the dark iron inside
  await put('kazan_empty.png',async o=>{const {data,info}=await s(C+'kazan.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2];if(r>150&&g>110&&b<140&&r-b>70){const l=(r+g)/2;const v=Math.round(40+(l-150)*0.25);data[i]=v;data[i+1]=v;data[i+2]=v+4;}}
+  for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2];const top=(i/4/info.width)<info.height*.4;if(top&&r>140&&g>100&&g>=b+15&&r-b>35){const l=(r+g)/2;const v=Math.round(40+(l-150)*0.25);data[i]=v;data[i+1]=v;data[i+2]=v+4;}}
   await s(data,{raw:info}).png().toFile(o)});
  console.log(fs.readdirSync(OUT).filter(f=>!f.endsWith('.meta')).join(' '));
 })().catch(e=>{console.error(e);process.exit(1)});
