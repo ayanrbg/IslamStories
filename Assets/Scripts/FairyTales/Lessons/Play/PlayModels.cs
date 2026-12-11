@@ -45,7 +45,8 @@ namespace FairyTales.Lessons.Play
         /// <summary>The album's key (one sticker per thing: dates, kumgan, quran…).</summary>
         public string id;
         public string sprite;
-        /// <summary>The fact the voice says (a key of Resources/Play/prompts.json), e.g. «Dates are in the Quran».</summary>
+        /// <summary>What the voice says (a key of Resources/Play/prompts.json): just the thing's name, «Финики!» — no
+        /// sentences for a child (user, 2026-12-11). The fact («dates are in the Quran») is for the parent's album.</summary>
         public string say;
     }
 
