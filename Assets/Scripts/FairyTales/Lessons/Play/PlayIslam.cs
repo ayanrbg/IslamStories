@@ -15,16 +15,11 @@ namespace FairyTales.Lessons.Play
     //
     // Not a lesson on top of a game: the same words open and close every level («Bismillah» … «Alhamdulillah»),
     // one phrase comes at its moment (built something beautiful — «MashaAllah»), and a level gives a sticker
-    // with one fact for the album. A phrase passes from the voice to the child step by step:
-    //   1. Meet     — the voice says it by itself («Before we start, we say: Bismillah!»);
-    //   2. Together — the bubble comes up, the child taps it (or says it) and the voice says it with them;
-    //   3. Alone    — the bubble blinks and waits, the voice is quiet; the child goes first, the voice confirms.
-    //      From here the phrase counts as learned (level 3 of the learning engine, plan §2.13).
-    //   4. At home  — the parent's task (the shell, stage 4).
-    // Phrases are items of the learning engine ("phrase/bismillah" in learn.json), so they come back on the
-    // 1/3/7/14/30-day schedule simply by being in every game.
-
-    public enum PhraseStage { Meet, Together, Alone }
+    // with one fact for the album. A phrase is a moment to LISTEN: the bubble with a speaker comes up, the voice
+    // says it, a tap says it again. No microphone in the games (user, 2026-12-11: «even as an adult and the
+    // developer I don't understand what to say into the microphone»): the child hears the same words every day
+    // and says them with the family; the parent marks «says it at home» (the shell). Phrases are items of the
+    // learning engine ("phrase/bismillah" in learn.json): each moment counts as one more meeting.
 
     /// <summary>The phrases of the games: Resources/Play/phrases.json (id → Arabic). Voice keys follow the id.</summary>
     public static class PhraseBook
@@ -61,26 +56,10 @@ namespace FairyTales.Lessons.Play
 
         /// <summary>The learning engine's key of a phrase.</summary>
         public static string Key(string id) => LearnProgress.Key("phrase", id);
-        /// <summary>The voice saying the phrase itself («Bismillah!»): with the child, or confirming them.</summary>
+        /// <summary>The voice saying the phrase itself («Bismillah!»): again, on a tap.</summary>
         public static string Voice(string id) => "ph_" + id;
-        /// <summary>The voice introducing it («Before we start, we say: Bismillah!»): meeting, and help.</summary>
+        /// <summary>The voice bringing it in, 1–3 words and the phrase («Let's start! Bismillah!»).</summary>
         public static string Intro(string id) => "ph_" + id + "_meet";
-        /// <summary>«Let's say it together!»</summary>
-        public const string Together = "ph_together";
-    }
-
-    /// <summary>Which rung of the ladder a phrase is on for this child today.</summary>
-    public static class PhraseLadder
-    {
-        public static PhraseStage StageOf(LearnProgress p, string key, DateTime today)
-        {
-            var item = p.Get(key);
-            if (item == null || item.level <= 0) return PhraseStage.Meet;
-            // The day a phrase is met the child only says it together: «alone» starts the next day at the
-            // earliest, so three levels in a row don't rush a phrase through the whole ladder in ten minutes.
-            if (item.level >= (int)LearnCheck.Recognise && item.met != LearnProgress.Day(today)) return PhraseStage.Alone;
-            return PhraseStage.Together;
-        }
     }
 
     /// <summary>
@@ -135,141 +114,88 @@ namespace FairyTales.Lessons.Play
     // ─────────────────────────── the phrase moment ───────────────────────────
 
     /// <summary>
-    /// One phrase moment, played like any step (hints, the demo finger): the bubble comes up over the dimmed
-    /// scene; what happens next depends on the rung (<see cref="PhraseStage"/>).
+    /// One phrase moment, played like a step: the bubble with a speaker comes up over the dimmed scene, the voice
+    /// says the phrase, sound waves run from the speaker while it speaks; a tap on the bubble says it again. When
+    /// it has been quiet a moment the bubble flies off by itself — nothing to do, nothing to get wrong.
     /// </summary>
     public class PhraseStep : PlayStep
     {
         public readonly string Id;
-        public readonly PhraseStage Stage;
         private PhraseCard _card;
-        private float _t;
-        private bool _said, _helped;
-        private LessonMic _mic;
-        private Coroutine _listen;
+        private float _t, _quiet;
+        private int _again;
 
-        public PhraseStep(PlayStage s, string id, PhraseStage stage)
+        /// <summary>Quiet this long after the voice: the bubble goes.</summary>
+        private const float Linger = 1.4f;
+
+        public PhraseStep(PlayStage s, string id)
         {
             S = s;
             D = new PlayStepData { type = "phrase" };
             Id = id;
-            Stage = stage;
         }
 
-        // Meet: nothing to do, no hint. Together: the usual hint. Alone: the voice keeps quiet a while — the
-        // child has to go first; only then it helps.
-        public override float HintAfter => Stage switch
-        {
-            PhraseStage.Meet => float.MaxValue,
-            PhraseStage.Together => S.idleHint,
-            _ => 8f,
-        };
-        public override float DemoAfter => Stage == PhraseStage.Alone ? 1.6f : 1.4f;
-        public override string HintSay => Stage switch
-        {
-            PhraseStage.Together => PhraseBook.Together,
-            PhraseStage.Alone => PhraseBook.Intro(Id),
-            _ => null,
-        };
+        public override float HintAfter => float.MaxValue;
+        public override string HintSay => null;
         public override Vector2 Focus => S.ToWorld(_card.Center);
 
         public override void Begin()
         {
-            _card = S.ShowPhrase(Id, Stage);
-            if (Stage == PhraseStage.Meet) S.Say(PhraseBook.Intro(Id));
-            else if (Stage == PhraseStage.Together) S.Say(PhraseBook.Together);
-            if (Stage != PhraseStage.Meet && S.CanListen) _listen = S.StartCoroutine(Listen());
-        }
-
-        /// <summary>The child may say it instead of tapping: one listening try once the voice is quiet.</summary>
-        private IEnumerator Listen()
-        {
-            yield return S.WaitVoice(4f);
-            _mic = new LessonMic();
-            MicAttempt? result = null;
-            var run = _mic.Listen(() => false, r => result = r);
-            while (!_said && run.MoveNext())
-            {
-                _card.Hear(_mic.Level);
-                yield return run.Current;
-            }
-            if (!_said && result == MicAttempt.Voice) Said();
+            _card = S.ShowPhrase(Id);
+            S.Say(PhraseBook.Intro(Id));
+            S.RecordPhrase(Id);
         }
 
         public override void Tick(float dt)
         {
             _t += dt;
-            if (_said) return;
-            switch (Stage)
-            {
-                case PhraseStage.Meet:
-                    // The ring fills while the voice speaks; when it is quiet the phrase is met.
-                    _card.Progress(S.VoiceProgress);
-                    if (_t > 1.5f && !S.Speaking) Said();
-                    break;
-                case PhraseStage.Alone when !_helped && _t > 6f:
-                    // Nothing for a while: the voice helps (and the phrase is not counted as said alone).
-                    _helped = true;
-                    S.Say(PhraseBook.Intro(Id));
-                    _card.Nudge();
-                    break;
-            }
+            bool speaking = S.Speaking;
+            _card.Waves(speaking, dt);
+            _quiet = speaking ? 0f : _quiet + dt;
+            if (_t > 1.2f && _quiet >= Linger) Done = true;
         }
 
         public override void OnDown(Vector2 p)
         {
-            if (_said || !_card.Contains(S.ToOverlay(p))) return;
-            if (Stage == PhraseStage.Meet) { _card.Nudge(); S.Sfx.Play("tick", 0.6f); return; }
-            Said();
-        }
-
-        private void Said()
-        {
-            _said = true;
-            Done = true;
-            _mic?.Stop();
-            _card.Done();
-            // Together the voice says it with the child; alone it confirms. Meeting: the intro just said it.
-            if (Stage != PhraseStage.Meet) S.Say(PhraseBook.Voice(Id));
-            S.FxUi("flash", _card.Center);
-            S.FxUi("sparkle", _card.Center, 22);
-            S.FxUi("stars", _card.Center, 6);
-            S.Sfx.Play("chime", 0.8f);
-            S.Sfx.Play("sparkle", 0.5f);
-            S.RecordPhrase(Id, Stage, firstTry: !_helped);
+            if (Done || !_card.Contains(S.ToOverlay(p))) return;
+            // Again: the voice says the phrase itself, the bubble hops (a few times at most, then it rests).
+            if (++_again > 4) { _card.Nudge(); return; }
+            S.Say(PhraseBook.Voice(Id));
+            _quiet = 0f;
+            _card.Nudge();
+            S.FxUi("sparkle", _card.Center, 8);
+            S.Sfx.Play("pop", 0.6f, 0.04f, 0.04f, 1f + _again * 0.08f);
         }
 
         public override IEnumerator Finish()
         {
+            _card.Done();
+            S.FxUi("flash", _card.Center);
+            S.FxUi("sparkle", _card.Center, 18);
+            S.Sfx.Play("chime", 0.7f);
             float t = 0f;
-            while (t < 0.5f) { t += Time.deltaTime; yield return null; }
-            yield return S.WaitVoice(3f);
+            while (t < 0.35f) { t += Time.deltaTime; yield return null; }
             yield return _card.Away();
         }
 
-        public override Gesture Hint() => Stage == PhraseStage.Meet ? null : Gesture.Tap(S.ToWorld(_card.Center), 1);
-
-        public override void Dispose()
-        {
-            if (_listen != null) S.StopCoroutine(_listen);
-            _mic?.Dispose();
-            _mic = null;
-        }
+        public override Gesture Hint() => null;
     }
 
     /// <summary>
-    /// The phrase bubble over the scene: a white pill with the Arabic words and a microphone badge whose ring
-    /// fills (while the voice speaks, while the child speaks, at once on a tap). Lives in the stage's UI layer.
+    /// The phrase bubble over the scene: a white pill with a speaker badge (sound waves run from it while the
+    /// voice speaks) and the phrase's picture. Lives in the stage's UI layer.
     /// </summary>
     public class PhraseCard
     {
         public RectTransform Root;
-        public Image Veil, Glow, Ring, Badge, Pill;
+        public Image Veil, Glow, Badge, Pill;
+        /// <summary>Rings that grow out of the speaker one after another while the voice speaks.</summary>
+        public Image[] Wave;
         public CanvasGroup Group;
         /// <summary>The phrase's picture (or, without one, its Arabic).</summary>
         public Graphic Face;
         public Vector2 Size;
-        private float _ring;
+        private float _wave, _waveOn;
 
         public Vector2 Center => Root.anchoredPosition;
 
@@ -279,14 +205,21 @@ namespace FairyTales.Lessons.Play
             return Mathf.Abs(d.x) < Size.x * 0.5f + 60f && Mathf.Abs(d.y) < Size.y * 0.5f + 60f;
         }
 
-        public void Progress(float v)
+        /// <summary>Sound waves: rings run out of the speaker while <paramref name="on"/>, fade when quiet.</summary>
+        public void Waves(bool on, float dt)
         {
-            _ring = Mathf.Max(_ring, Mathf.Clamp01(v) * 0.9f);
-            Ring.fillAmount = Mathf.MoveTowards(Ring.fillAmount, _ring, Time.deltaTime * 2f);
+            _waveOn = Mathf.MoveTowards(_waveOn, on ? 1f : 0f, dt * 4f);
+            _wave += dt * 0.85f;
+            for (int i = 0; i < Wave.Length; i++)
+            {
+                float k = Mathf.Repeat(_wave + i / (float)Wave.Length, 1f);
+                Wave[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, 1.75f, k);
+                var c = Wave[i].color;
+                c.a = (1f - k) * 0.85f * _waveOn;
+                Wave[i].color = c;
+            }
+            Badge.rectTransform.localScale = Vector3.one * (1f + Mathf.Sin(_wave * 18f) * 0.03f * _waveOn);
         }
-
-        /// <summary>The child's voice: the ring grows with it.</summary>
-        public void Hear(float level) => Ring.fillAmount = Mathf.Min(0.95f, Ring.fillAmount + level * Time.deltaTime * 3f);
 
         public void Nudge()
         {
@@ -301,8 +234,7 @@ namespace FairyTales.Lessons.Play
             Root.DOScale(1f, 0.1f).SetTarget(Root);
             DOTween.Complete(Pill.rectTransform);
             Pill.rectTransform.DOPunchScale(Vector3.one * 0.16f, 0.5f, 7, 0.5f).SetTarget(Pill.rectTransform);
-            Ring.DOFillAmount(1f, 0.25f).SetTarget(Root);
-            Ring.DOColor(new Color(0.25f, 0.71f, 0.45f), 0.2f).SetTarget(Root);
+            foreach (var w in Wave) w.DOFade(0f, 0.2f).SetTarget(Root);
             Glow.DOFade(0.95f, 0.15f).SetTarget(Glow);
         }
 
@@ -328,8 +260,7 @@ namespace FairyTales.Lessons.Play
     {
         /// <summary>The Arabic face for phrases (Noto Naskh Arabic; RTLTMPro joins the letters via ShapedText).</summary>
         public TMP_FontAsset arabicFont;
-        public Sprite micSprite;
-        /// <summary>The lab shows a chosen rung (meet | together | alone) and leaves the child's progress alone.</summary>
+        /// <summary>Set by the lab (PlayLab.Record / Play): the run leaves the child's progress alone.</summary>
         [NonSerialized] public string phraseStage;
 
         private RectTransform _ui, _album;
@@ -376,35 +307,22 @@ namespace FairyTales.Lessons.Play
             if (_fxUi.TryGetValue(p.kind, out var layer)) layer.Emit(at, p, count < 0 ? p.count : count, default, 1f);
         }
 
-        public bool CanListen => !autoplay && LessonPermissions.UseMic;
-
         /// <summary>How far the voice is through its clip (1 when quiet).</summary>
         public float VoiceProgress => _voice != null && _voice.isPlaying && _voice.clip != null && _voice.clip.length > 0f
             ? _voice.time / _voice.clip.length : 1f;
 
-        private PhraseStage StageFor(string id)
-        {
-            if (!string.IsNullOrEmpty(phraseStage) && Enum.TryParse<PhraseStage>(phraseStage, true, out var forced)) return forced;
-            return PhraseLadder.StageOf(LearnStore.Data, PhraseBook.Key(id), DateTime.Now);
-        }
-
-        public void RecordPhrase(string id, PhraseStage stage, bool firstTry)
+        /// <summary>One more meeting with the phrase (the learning engine brings it back on its schedule).</summary>
+        public void RecordPhrase(string id)
         {
             if (!string.IsNullOrEmpty(phraseStage)) return;
-            var key = PhraseBook.Key(id);
-            switch (stage)
-            {
-                case PhraseStage.Meet: LearnStore.Meet(key); break;
-                case PhraseStage.Together: LearnStore.Answer(key, LearnCheck.Recognise, true); break;
-                default: LearnStore.Answer(key, LearnCheck.Name, firstTry); break;
-            }
+            LearnStore.Meet(PhraseBook.Key(id));
         }
 
-        /// <summary>A phrase moment: the bubble, the child's part by the rung, the bubble flies off.</summary>
+        /// <summary>A phrase moment: the bubble, the voice, the bubble flies off.</summary>
         private IEnumerator Phrase(string id)
         {
             if (PhraseBook.Find(id) == null) { Debug.LogWarning($"[Play] no phrase {id}"); yield break; }
-            yield return Drive(new PhraseStep(this, id, StageFor(id)), null, showHint: false);
+            yield return Drive(new PhraseStep(this, id), null, showHint: false);
             _step = null;
         }
 
@@ -430,11 +348,11 @@ namespace FairyTales.Lessons.Play
         }
 
         /// <summary>Builds the phrase bubble and brings it in.</summary>
-        public PhraseCard ShowPhrase(string id, PhraseStage stage)
+        public PhraseCard ShowPhrase(string id)
         {
             var entry = PhraseBook.Find(id);
             var picture = !string.IsNullOrEmpty(entry?.picture) ? Resources.Load<Sprite>(entry.picture) : null;
-            // With a picture the bubble is compact: the microphone and the picture. The Arabic needs room.
+            // With a picture the bubble is compact: the speaker and the picture. The Arabic needs room.
             var c = new PhraseCard { Size = picture != null ? new Vector2(560f, 250f) : new Vector2(900f, 250f), Stage = this };
             RoomWanted++;
             c.Veil = Veil(0.36f);
@@ -462,27 +380,30 @@ namespace FairyTales.Lessons.Play
             c.Pill = Rounded("Pill", root, c.Size, 125f, Color.white);
             var pill = c.Pill.rectTransform;
 
-            // The badge: a soft lilac disc with the microphone, the ring around it.
+            // The badge: a soft lilac disc with a speaker; sound waves run out of it while the voice speaks.
             float bx = -c.Size.x / 2f + 128f;
-            c.Ring = NewImage("Ring", pill, stretch: false);
-            var ringTex = FxTextures.Get("band");
-            c.Ring.sprite = UnityEngine.Sprite.Create(ringTex, new Rect(0, 0, ringTex.width, ringTex.height), new Vector2(0.5f, 0.5f));
-            c.Ring.type = Image.Type.Filled;
-            c.Ring.fillMethod = Image.FillMethod.Radial360;
-            c.Ring.fillOrigin = (int)Image.Origin360.Top;
-            c.Ring.fillClockwise = true;
-            c.Ring.fillAmount = 0f;
-            c.Ring.color = RingLav;
-            c.Ring.raycastTarget = false;
-            c.Ring.rectTransform.sizeDelta = new Vector2(206f, 206f);
-            c.Ring.rectTransform.anchoredPosition = new Vector2(bx, 0f);
+            var ringTex = FxTextures.Get("ring");
+            var ringSprite = UnityEngine.Sprite.Create(ringTex, new Rect(0, 0, ringTex.width, ringTex.height), new Vector2(0.5f, 0.5f));
+            c.Wave = new Image[3];
+            for (int i = 0; i < c.Wave.Length; i++)
+            {
+                var w = NewImage("Wave", pill, stretch: false);
+                w.sprite = ringSprite;
+                w.raycastTarget = false;
+                w.color = new Color(RingLav.r, RingLav.g, RingLav.b, 0f);
+                w.rectTransform.sizeDelta = new Vector2(190f, 190f);
+                w.rectTransform.anchoredPosition = new Vector2(bx, 0f);
+                c.Wave[i] = w;
+            }
 
             c.Badge = Rounded("Badge", pill, new Vector2(170f, 170f), 85f, Lav);
             c.Badge.rectTransform.anchoredPosition = new Vector2(bx, 0f);
             var icon = NewImage("Icon", c.Badge.rectTransform, stretch: false);
             icon.raycastTarget = false;
-            if (micSprite != null) { icon.sprite = micSprite; icon.preserveAspect = true; icon.rectTransform.sizeDelta = new Vector2(92f, 92f); }
-            else { icon.sprite = UnityEngine.Sprite.Create(FxTextures.Get("star"), new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f)); icon.color = RingLav; icon.rectTransform.sizeDelta = new Vector2(90f, 90f); }
+            icon.sprite = Resources.Load<Sprite>("Play/art/ui_speaker");
+            icon.preserveAspect = true;
+            icon.rectTransform.sizeDelta = new Vector2(118f, 118f);
+            if (icon.sprite == null) { icon.sprite = UnityEngine.Sprite.Create(FxTextures.Get("star"), new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f)); icon.color = RingLav; }
 
             if (picture != null)
             {
@@ -525,20 +446,9 @@ namespace FairyTales.Lessons.Play
             Sfx.Play("sparkle", 0.4f);
             DOVirtual.DelayedCall(0.2f, () => FxUi("sparkle", new Vector2(0f, PhraseY), 10)).SetTarget(this);
 
-            // Waiting: together it breathes; alone it blinks and hops now and then, calling for the child.
-            if (stage == PhraseStage.Alone)
-            {
-                c.Glow.color = new Color(1f, 0.97f, 0.85f, 0.9f);
-                c.Glow.DOFade(0.15f, 0.55f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.5f).SetTarget(c.Glow);
-                DOTween.Sequence().AppendInterval(1.5f)
-                    .Append(pill.DOPunchScale(Vector3.one * 0.08f, 0.45f, 5, 0.5f))
-                    .SetLoops(-1).SetDelay(0.5f).SetTarget(root);
-            }
-            else
-            {
-                root.DOScale(1.035f, 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetDelay(0.5f).SetTarget(root);
-                c.Glow.DOFade(0.8f, 0.9f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.5f).SetTarget(c.Glow);
-            }
+            // Waiting: it breathes, the glow pulses.
+            root.DOScale(1.035f, 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetDelay(0.5f).SetTarget(root);
+            c.Glow.DOFade(0.8f, 0.9f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetDelay(0.5f).SetTarget(c.Glow);
             return c;
         }
 
