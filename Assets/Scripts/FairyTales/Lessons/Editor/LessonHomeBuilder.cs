@@ -207,19 +207,23 @@ namespace FairyTales.Lessons.EditorTools
             s.trace = View(Card(picksRow, "Trace", 265, PicksH, Pal.Hex("B9A3F5"), "card_trace", "Обведи"));
             s.coloring = View(Card(picksRow, "Coloring", 265, PicksH, Pal.Hex("8CCDF2"), "card_coloring", "Раскраски"));
 
-            // ── the bundled games (plan §2.3) in two rows by what they teach. Art: Tools/games/card.js. ──
-            // The array keeps LessonHomeScreen.GameIds' order: animals, letters, dastarkhan, tahara, aswat.
-            Section(c, "Words", PicksH, out var wordsTitle, out var wordsRow);
-            Label(wordsTitle, "home_words");
-            var animals = View(Card(wordsRow, "GameAnimals", 300, PicksH, Pal.Hex("A6DB8C"), "card_game_animals", "Животные Корана"));
-            var aswat = View(Card(wordsRow, "GameAswat", 300, PicksH, Pal.Hex("B5E08F"), "card_game_aswat", "Звуки животных"));
-            var letters = View(Card(wordsRow, "GameLetters", 300, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба"));
+            // ── «Игры»: the simple games of the MVP (plan §2.3, Resources/Play/games.json) — a card per game that
+            // has levels, cloned from the template at run time — then the word game «Алиф-Ба» until its new
+            // version replaces it. «Животные Корана» and «Звуки животных» left the home on 2026-12-11 (the farm
+            // game takes their place); their data stays. Art: Tools/games/card.js.
+            // The games array keeps LessonHomeScreen.GameIds' order: letters, dastarkhan, tahara.
+            Section(c, "Games", PicksH, out var gamesTitle, out var gamesRow);
+            Label(gamesTitle, "home_games");
+            var playTemplate = View(Card(gamesRow, "PlayGameTemplate", 300, PicksH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Готовим"));
+            playTemplate.gameObject.SetActive(false);
+            s.playTemplate = playTemplate;
+            var letters = View(Card(gamesRow, "GameLetters", 300, PicksH, Pal.Hex("8C79D6"), "card_game_letters", "Алиф-Ба"));
             Section(c, "Habits", TopicH, out var habitsTitle, out var habitsRow);
             Label(habitsTitle, "home_habits");
             var dastarkhan = View(Card(habitsRow, "GameDastarkhan", 310, TopicH, Pal.Hex("F2B27A"), "card_game_dastarkhan", "Дастархан"));
             var tahara = View(Card(habitsRow, "GameTahara", 310, TopicH, Pal.Hex("8FD3F0"), "card_game_tahara", "Чистота"));
             s.habitsRow = habitsRow.Rt;
-            s.games = new[] { animals, letters, dastarkhan, tahara, aswat };
+            s.games = new[] { letters, dastarkhan, tahara };
 
             // ── «Моя семья»: the family as their avatars, on the sea ──
             var family = Section(c, "Family", FamilyH, out var familyTitle, out var familyRow);

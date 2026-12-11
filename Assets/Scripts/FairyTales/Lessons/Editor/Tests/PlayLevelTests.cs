@@ -114,6 +114,27 @@ namespace FairyTales.Lessons.EditorTools.Tests
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 
+        /// <summary>The home's games (Resources/Play/games.json): titles in the three languages, levels that exist,
+        /// a card picture for every game that is on the home.</summary>
+        [Test]
+        public void Every_game_is_whole()
+        {
+            PlayGames.ResetForTests();
+            var problems = new List<string>();
+            var ids = new HashSet<string>();
+            Assert.That(PlayGames.All, Is.Not.Empty, "no games in Play/games.json");
+            foreach (var g in PlayGames.All)
+            {
+                if (string.IsNullOrEmpty(g.id) || !ids.Add(g.id)) problems.Add($"game id «{g.id}» empty or twice");
+                foreach (var lang in new[] { "ru", "kz", "en" })
+                    if (!g.title.TryGetValue(lang, out var t) || string.IsNullOrEmpty(t)) problems.Add($"{g.id}: no title in {lang}");
+                foreach (var l in g.levels)
+                    if (Resources.Load<TextAsset>(PlayGame.LevelPath(l)) == null) problems.Add($"{g.id}: no level {l}");
+                if (g.levels.Count > 0 && Resources.Load<Sprite>(g.card) == null) problems.Add($"{g.id}: no card picture {g.card}");
+            }
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
         private static IEnumerable<string> Ids(PlayStepData s)
         {
             if (s.target != null) yield return s.target;

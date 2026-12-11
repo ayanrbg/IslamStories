@@ -5,6 +5,11 @@
 // Reads Assets/Resources/Games/<id>/game.json and art/, writes
 // Assets/UI/Lessons/Art/card_game_<id>.png (880×640, the home tile's 2× size).
 // Layout per game below: which stickers, where (fractions of the card), how tall.
+//
+// The simple games (Resources/Play/games.json) have cards too, until their art is drawn (stage 2–3):
+//   node Tools/games/card.js play_cook      → Assets/Resources/Play/cards/cook.png
+// Such a layout names its background (bg) and sticker folders (dirs) itself.
+const fs = require('fs');
 const path = require('path');
 const sharp = require(path.join(__dirname, '../art/node_modules/sharp'));
 
@@ -50,6 +55,28 @@ const LAYOUTS = {
       { id: 'towel', x: 0.82, y: 0.92, h: 0.27 },
     ],
   },
+  play_cook: {
+    // The kitchen: the kazan on the fire, the dough and golden baursaks beside it.
+    bg: 'Games/dastarkhan/art/kitchen.jpg', dirs: ['Games/dastarkhan/art'],
+    crop: { left: 470, top: 300, width: 1100, height: 800 },
+    stickers: [
+      { id: 'kazan', x: 0.36, y: 0.9, h: 0.56 },
+      { id: 'dough', x: 0.68, y: 0.9, h: 0.2 },
+      { id: 'baursak', x: 0.87, y: 0.9, h: 0.17 },
+      { id: 'baursak', x: 0.86, y: 0.79, h: 0.15, flip: true },
+    ],
+  },
+  play_wash: {
+    // The bathroom: the kumgan over the basin, soap and a dish to wash.
+    bg: 'Games/tahara/art/bathroom.jpg', dirs: ['Games/tahara/art'],
+    crop: { left: 700, top: 330, width: 1100, height: 800 },
+    stickers: [
+      { id: 'soap', x: 0.13, y: 0.92, h: 0.16 },
+      { id: 'basin', x: 0.38, y: 0.92, h: 0.24 },
+      { id: 'kumgan', x: 0.65, y: 0.92, h: 0.52, flip: true },
+      { id: 'dish', x: 0.88, y: 0.93, h: 0.18 },
+    ],
+  },
   letters: {
     // The mosque and its lit door, the courtyard floor below.
     crop: { left: 420, top: 330, width: 1100, height: 800 },
@@ -66,14 +93,16 @@ async function main() {
   const id = process.argv[2] || 'animals';
   const layout = LAYOUTS[id];
   if (!layout) throw new Error('no layout for ' + id);
-  const dir = path.join(ROOT, 'Assets/Resources/Games', id, 'art');
-  const game = require(path.join(ROOT, 'Assets/Resources/Games', id, 'game.json'));
-  const bg = await sharp(path.join(dir, game.scene + '.jpg'))
-    .extract(layout.crop).resize(W, H).toBuffer();
+  const play = id.startsWith('play_');
+  const dirs = play ? layout.dirs.map(d => path.join(ROOT, 'Assets/Resources', d)) : [path.join(ROOT, 'Assets/Resources/Games', id, 'art')];
+  const bgPath = play ? path.join(ROOT, 'Assets/Resources', layout.bg)
+    : path.join(dirs[0], require(path.join(ROOT, 'Assets/Resources/Games', id, 'game.json')).scene + '.jpg');
+  const bg = await sharp(bgPath).extract(layout.crop).resize(W, H).toBuffer();
+  const sticker = id2 => dirs.map(d => path.join(d, id2 + '.png')).find(p => fs.existsSync(p));
 
   const layers = [];
   for (const s of layout.stickers) {
-    let img = sharp(path.join(dir, s.id + '.png')).trim();
+    let img = sharp(sticker(s.id)).trim();
     const h = Math.round(H * s.h);
     img = img.resize({ height: h });
     if (s.flip) img = img.flop();
@@ -90,7 +119,9 @@ async function main() {
     }
     layers.push({ input: buf, left, top });
   }
-  const out = path.join(ROOT, 'Assets/UI/Lessons/Art', `card_game_${id}.png`);
+  const out = play ? path.join(ROOT, 'Assets/Resources/Play/cards', id.slice(5) + '.png')
+    : path.join(ROOT, 'Assets/UI/Lessons/Art', `card_game_${id}.png`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   await sharp(bg).composite(layers).png().toFile(out);
   console.log('wrote', out);
 }

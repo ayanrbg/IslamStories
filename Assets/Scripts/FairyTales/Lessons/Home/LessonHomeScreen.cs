@@ -7,6 +7,7 @@ using FairyTales.Api;
 using FairyTales.Diagnostics;
 using FairyTales.IAP;
 using FairyTales.Lessons.Learn;
+using FairyTales.Lessons.Play;
 using FairyTales.UI.Core;
 using FairyTales.UI.Library;
 using FairyTales.UI.Onboarding;
@@ -50,10 +51,12 @@ namespace FairyTales.Lessons
         public TMP_Text picksTitle;
         public LessonTileView day;
         /// <summary>
-        /// The bundled games (plan §2.3, row «Для {имени}»), in the order of <see cref="GameIds"/>:
-        /// «Животные Корана», «Алиф-Ба», «Дастархан». They work offline.
+        /// The bundled word games (plan §2.3), in the order of <see cref="GameIds"/>: «Алиф-Ба», «Дастархан»,
+        /// «Чистота» — until the simple games replace them. They work offline.
         /// </summary>
         public LessonTileView[] games = Array.Empty<LessonTileView>();
+        /// <summary>The card of a simple game (Resources/Play/games.json), cloned per game at the start of the «Игры» row.</summary>
+        public LessonTileView playTemplate;
         public LessonTileView trace;
         public LessonTileView coloring;
         public LessonTileView tales;
@@ -111,7 +114,10 @@ namespace FairyTales.Lessons
         private readonly List<LessonHomeSection> _coming = new();
         private ComingList _comingList;
         private bool _loading;
-        private static readonly string[] GameIds = { "animals", "letters", "dastarkhan", "tahara", "aswat" };
+        private static readonly string[] GameIds = { "letters", "dastarkhan", "tahara" };
+        /// <summary>«Скоро» rows (Resources/Coming): off since 2026-12-11 — the home shows only what plays (plan stage 4).</summary>
+        private const bool ComingRows = false;
+        private readonly List<(LessonTileView tile, PlayGame game)> _play = new();
         private GameDef[] _games;
         public const string AvatarOfferKey = "lessons_avatar_offered";
 
@@ -341,7 +347,9 @@ namespace FairyTales.Lessons
         private void Render()
         {
             RenderTopics();
-            RenderComing();
+            RenderPlay();
+            if (ComingRows) RenderComing();
+            else foreach (var sec in _coming) sec.gameObject.SetActive(false);
             // Every word learned: ✓ on the card; the game stays open for practice.
             for (int i = 0; i < games.Length && _games != null && i < _games.Length; i++)
                 if (_games[i]?.items != null)
@@ -460,6 +468,47 @@ namespace FairyTales.Lessons
                 StartCoroutine(LessonHomeCache.Cover(lesson.coverUrl, sp => { if (sp != null && tile != null) tile.SetPicture(sp); }));
             tile.button.onClick.RemoveAllListeners();
             tile.button.onClick.AddListener(() => OpenLesson(_sm, lesson, Catalog));
+        }
+
+        // ─────────────────────────── simple games ───────────────────────────
+
+        /// <summary>A card per simple game that has levels, first in the «Игры» row.</summary>
+        private void RenderPlay()
+        {
+            if (playTemplate == null) return;
+            var lang = LessonStrings.Lang;
+            var list = PlayGames.Playable.ToList();
+            while (_play.Count < list.Count)
+            {
+                var tile = Instantiate(playTemplate, playTemplate.transform.parent);
+                _play.Add((tile, null));
+            }
+            for (int i = 0; i < _play.Count; i++)
+            {
+                var tile = _play[i].tile;
+                bool on = i < list.Count;
+                tile.gameObject.SetActive(on);
+                if (!on) continue;
+                var g = list[i];
+                _play[i] = (tile, g);
+                tile.name = "Play " + g.id;
+                tile.transform.SetSiblingIndex(i);
+                tile.SetLabel(g.Title(lang));
+                tile.SetBadge(LessonTileView.Badge.None);
+                var card = Resources.Load<Sprite>(g.card);
+                if (card != null) tile.SetPicture(card);
+                var b = tile.transform.Find("Base")?.GetComponent<Image>();
+                if (b != null && ColorUtility.TryParseHtmlString(g.color, out var c)) b.color = Color.Lerp(c, Color.black, 0.32f);
+                tile.button.onClick.RemoveAllListeners();
+                var id = g.id;
+                tile.button.onClick.AddListener(() => OnPlay(id));
+            }
+        }
+
+        private void OnPlay(string id)
+        {
+            Analytics.Log("game_open", ("game", "play." + id), ("from", "home"));
+            if (!PlayScreen.Open(id)) Toast.Show(LessonStrings.T("home_soon"));
         }
 
         // ─────────────────────────── games to come ───────────────────────────
