@@ -14,20 +14,20 @@ const stream=(x,y0,y1)=>`<path d="M ${x} ${y0} L ${x} ${y1}" stroke="#7cd0f2" st
 const fall=(x,y)=>[0,1,2,3].map(i=>`<path d="M ${x+(i%2?14:-12)} ${y+i*26} q 7 12 0 18 q -7 -6 0 -18" fill="#7cd0f2" stroke="#2f8fc0" stroke-width="2"/>`).join('');
 // layers: [key or file, centre x, bottom y, height, {rot, flip, alpha}]
 const wide=(o={})=>{
- const L=[[D+'tap'+(o.open?'_open':'')+'.png',530,245,150],[D+'basin.png',600,395,95]];
- if(!o.noColander)L.push(['colander',o.cx||600,o.cy||372,95,{rot:o.crot||0}]);
+ const L=[[D+'tap'+(o.open?'_open':'')+'.png',530,245,150],[D+'sink.png',600,480,175]];
+ if(!o.noColander)L.push(['colander',o.cx||600,o.cy||350,95,{rot:o.crot||0}]);
  L.push(['basket',150,395,90],['plate',372,402,80]);
  return L;};
-const fruitsIn=(dust,drops,dx=0,dy=0)=>{const a=[['apple',570+dx,330+dy,48],['pomegranate',612+dx,328+dy,50],['pear',592+dx,312+dy,58],['grapes',640+dx,322+dy,56]];return a.concat(dust?[['dust',570+dx,315+dy,18],['dust',615+dx,312+dy,18],['dust',597+dx,290+dy,16]]:[]).concat(drops?[['drops',575+dx,318+dy,22],['drops',612+dx,315+dy,22],['drops',640+dx,300+dy,20]]:[]);};
+const fruitsIn=(dust,drops,dx=0,dy0=0)=>{const dy=dy0-22;const a=[['apple',570+dx,330+dy,48],['pomegranate',612+dx,328+dy,50],['pear',592+dx,312+dy,58],['grapes',640+dx,322+dy,56]];return a.concat(dust?[['dust',570+dx,315+dy,18],['dust',615+dx,312+dy,18],['dust',597+dx,290+dy,16]]:[]).concat(drops?[['drops',575+dx,318+dy,22],['drops',612+dx,315+dy,22],['drops',640+dx,300+dy,20]]:[]);};
 const inBasket=(dust=1)=>[['apple',115,350,50],['pear',160,345,60],['pomegranate',200,352,52],['grapes',140,320,55]].concat(dust?[['dust',115,335,18],['dust',200,336,18],['dust',160,315,16]]:[]);
 const plateFruits=(n,ghost)=>{const all=[['apple',346,386,48],['pomegranate',400,386,50],['pear',373,362,56],['grapes',373,318,50]];return all.slice(0,n).concat(ghost&&n<4?[[all[n][0],...all[n].slice(1,4),{alpha:.7,white:1}]]:[]);};
 const F=[
  {t:'1. Бисмиллях', g:'нажать на кнопку', v:'«Начинаем! Бисмиллях!»', sp:[...wide(),...inBasket()], svg:button(390,150), over:[[P+'art/ui_speaker.png',390,200,100]], dot:[420,175]},
  {t:'2. Фрукты — под кран', g:'перетащить 4 фрукта в дуршлаг', v:'«Под кран!»', sp:[...wide(),['apple',115,350,50],['pomegranate',200,352,52],['grapes',140,320,55],['pear',330,215,60],['apple',590,335,48]], svg:arrow('M 190 290 Q 260 170 320 200')+head(320,200,20)+arrow('M 350 190 Q 480 120 570 270')+head(570,270,60), dot:[330,190]},
- {t:'3. Открой кран', g:'нажать на кран — вода смывает пыль', v:'«Открой кран!»', close:1, sp:[[D+'tap_open.png',530,245,150],[D+'basin.png',600,395,95],['colander',600,372,95],...fruitsIn(1,0)], svg:stream(599,250,330)+spark(700,250,.5), dot:[547,108]},
- {t:'4. Закрой кран — воду бережём', g:'нажать на кран', v:'«Закрой кран!»', close:1, sp:[[D+'tap.png',530,245,150],[D+'basin.png',600,395,95],['colander',600,372,95],...fruitsIn(0,1)], svg:spark(500,260,.6)+spark(690,255,.5), dot:[547,108]},
- {t:'5. Стряхни воду', g:'взять дуршлаг и потрясти', v:'«Трясём!»', close:1, sp:[[D+'tap.png',530,245,150],[D+'basin.png',600,395,95],['colander',600,322,95,{rot:-6}],...fruitsIn(0,1,0,-50)], svg:fall(600,330)+arrow('M 470 200 L 540 180 L 620 200 L 700 180')+head(700,180,-15), dot:[520,300]},
- {t:'6. На тарелку — по порядку', g:'перетащить; бледный фрукт показывает, куда', v:'«Ставим по порядку!»', sp:[...wide(),['pear',588,326,56],['grapes',622,326,50],...plateFruits(2,1)], svg:arrow('M 580 250 Q 480 170 390 300')+head(390,300,110), dot:[588,290]},
+ {t:'3. Открой кран', g:'нажать на кран — вода смывает пыль', v:'«Открой кран!»', close:1, sp:[[D+'tap_open.png',530,245,150],[D+'sink.png',600,480,175],['colander',600,350,95],...fruitsIn(1,0)], svg:stream(599,250,310)+spark(700,250,.5), dot:[547,108]},
+ {t:'4. Закрой кран — воду бережём', g:'нажать на кран', v:'«Закрой кран!»', close:1, sp:[[D+'tap.png',530,245,150],[D+'sink.png',600,480,175],['colander',600,350,95],...fruitsIn(0,1)], svg:spark(500,260,.6)+spark(690,255,.5), dot:[547,108]},
+ {t:'5. Стряхни воду', g:'взять дуршлаг и потрясти', v:'«Трясём!»', close:1, sp:[[D+'tap.png',530,245,150],[D+'sink.png',600,480,175],['colander',600,300,95,{rot:-6}],...fruitsIn(0,1,0,-50)], svg:fall(600,308)+arrow('M 470 200 L 540 180 L 620 200 L 700 180')+head(700,180,-15), dot:[520,300]},
+ {t:'6. На тарелку — по порядку', g:'перетащить; бледный фрукт показывает, куда', v:'«Ставим по порядку!»', sp:[...wide(),['pear',588,304,56],['grapes',622,304,50],...plateFruits(2,1)], svg:arrow('M 580 250 Q 480 170 390 300')+head(390,300,110), dot:[588,290]},
  {t:'7. Чистые! → Альхамдулиллях', g:'смотрит; нажать на кнопку', v:'«Чистые!» … «Альхамдулиллях!»', sp:[...wide(),...plateFruits(4)], svg:spark(300,280,.7)+spark(450,250,.6)+button(600,140), over:[[P+'art/ui_speaker.png',600,190,100]], dot:[630,165]},
  {t:'8. Наклейка в альбом', g:'смотрит', v:'«Гранат!»', sp:[['pomegranate',390,330,200]], svg:`<rect x="250" y="70" width="280" height="300" rx="30" fill="#fff" fill-opacity=".6" stroke="#fff" stroke-width="10"/>`+spark(240,80)+spark(560,90,.8)+arrow('M 540 250 Q 660 250 720 400')+head(720,400,70), under:1},
 ];
@@ -59,7 +59,7 @@ const F=[
  }
  const C=4,PAD=40,CAP=120,W=PAD+C*(FW+PAD),rows=Math.ceil(F.length/C),H=130+rows*(FH+CAP+PAD);
  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
- const out=[{input:svg(W,120,`<text x="${PAD}" y="62" font-family="Arial" font-size="50" font-weight="bold" fill="#2a4a6a">Моем: фрукты. Раскадровка</text><text x="${PAD}" y="104" font-family="Arial" font-size="27" fill="#5a7a8a">Белые точки со стрелкой — путь пальца. Белая точка — подсказка, где коснуться. Голос 1–3 слова. Фрукты, дуршлаг, корзинка, тарелка — уже из Flow; кран и таз — из уровня «Посуда».</text>`),left:0,top:0}];
+ const out=[{input:svg(W,120,`<text x="${PAD}" y="62" font-family="Arial" font-size="50" font-weight="bold" fill="#2a4a6a">Моем: фрукты. Раскадровка</text><text x="${PAD}" y="104" font-family="Arial" font-size="27" fill="#5a7a8a">Белые точки со стрелкой — путь пальца. Белая точка — подсказка, где коснуться. Голос 1–3 слова. Фрукты, дуршлаг, корзинка, тарелка — уже из Flow; кран и раковина — из уровня «Посуда».</text>`),left:0,top:0}];
  F.forEach((f,i)=>{const x=PAD+(i%C)*(FW+PAD),y=130+Math.floor(i/C)*(FH+CAP+PAD);
   out.push({input:tiles[i],left:x,top:y});
   out.push({input:svg(FW,CAP,`<text x="0" y="40" font-family="Arial" font-size="32" font-weight="bold" fill="#3a2a22">${esc(f.t)}</text><text x="0" y="78" font-family="Arial" font-size="25" fill="#555">Палец: ${esc(f.g)}</text><text x="0" y="110" font-family="Arial" font-size="25" fill="#2a6a9a">Голос: ${esc(f.v)}</text>`),left:x,top:y+FH+8});});

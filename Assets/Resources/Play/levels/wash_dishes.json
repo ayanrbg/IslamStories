@@ -24,8 +24,8 @@
     },
     "sink": {
       "x": 480,
-      "y": -210,
-      "h": 800,
+      "y": -330,
+      "h": 820,
       "minW": 1100
     },
     "kazan": {
@@ -48,7 +48,7 @@
       "id": "tap",
       "sprite": "tap",
       "x": 361,
-      "y": -110,
+      "y": -230,
       "w": 330,
       "shadow": false,
       "states": {
@@ -57,22 +57,23 @@
       }
     },
     {
-      "id": "basin",
-      "sprite": "basin",
+      "id": "sink",
+      "sprite": "sink",
       "x": 480,
-      "y": -580,
-      "w": 640,
+      "y": -1066,
+      "w": 720,
       "shadow": false
     },
     {
       "id": "water",
       "sprite": "water",
       "x": 480,
-      "y": -368,
+      "y": -532,
       "w": 70,
       "shadow": false,
       "hidden": true,
-      "idle": "flow"
+      "idle": "flow",
+      "h": 302
     },
     {
       "id": "spot",
@@ -136,7 +137,7 @@
     },
     {
       "id": "p1",
-      "sprite": "platter",
+      "sprite": "plate",
       "x": -430,
       "y": -540,
       "w": 280
@@ -145,7 +146,7 @@
       "id": "s1",
       "sprite": "smear1",
       "x": -430,
-      "y": -520,
+      "y": -505,
       "w": 100,
       "shadow": false,
       "on": "p1"
@@ -154,7 +155,7 @@
       "id": "f1",
       "sprite": "foam1",
       "x": -430,
-      "y": -525,
+      "y": -510,
       "w": 150,
       "shadow": false,
       "hidden": true,
@@ -162,7 +163,7 @@
     },
     {
       "id": "p2",
-      "sprite": "platter",
+      "sprite": "plate",
       "x": -150,
       "y": -540,
       "w": 220
@@ -171,7 +172,7 @@
       "id": "s2",
       "sprite": "crumbs1",
       "x": -150,
-      "y": -520,
+      "y": -510,
       "w": 100,
       "shadow": false,
       "on": "p2"
@@ -180,7 +181,7 @@
       "id": "f2",
       "sprite": "foam2",
       "x": -150,
-      "y": -525,
+      "y": -515,
       "w": 130,
       "shadow": false,
       "hidden": true,
@@ -188,17 +189,17 @@
     },
     {
       "id": "bowl",
-      "sprite": "bowl",
+      "sprite": "piala",
       "x": 70,
       "y": -540,
-      "w": 170
+      "w": 180
     },
     {
       "id": "s3",
       "sprite": "crumbs2",
       "x": 70,
-      "y": -455,
-      "w": 95,
+      "y": -462,
+      "w": 80,
       "shadow": false,
       "on": "bowl"
     },
@@ -206,8 +207,8 @@
       "id": "f3",
       "sprite": "foam1",
       "x": 70,
-      "y": -465,
-      "w": 120,
+      "y": -466,
+      "w": 110,
       "shadow": false,
       "hidden": true,
       "on": "bowl"
@@ -222,29 +223,29 @@
         "p2",
         "bowl"
       ],
-      "target": "basin",
+      "target": "sink",
       "slots": [
         [
-          -140,
-          190
+          -150,
+          500
         ],
         [
-          60,
-          200
+          30,
+          508
         ],
         [
-          195,
-          160
+          170,
+          500
         ]
       ],
       "fx": "splash",
-      "say": "into_basin"
+      "say": "into_sink"
     },
     {
       "type": "scrub",
       "shot": "sink",
       "tool": "sponge",
-      "target": "basin",
+      "target": "sink",
       "items": [
         "s1",
         "s2",
@@ -295,7 +296,7 @@
       ],
       "to": [
         119,
-        -230
+        -302
       ],
       "say": "open_tap"
     },
@@ -310,7 +311,7 @@
       ],
       "to": [
         119,
-        -230
+        -302
       ],
       "say": "close_tap"
     },
@@ -330,11 +331,11 @@
         ],
         [
           0,
-          36
+          30
         ],
         [
           0,
-          72
+          62
         ]
       ],
       "say": "stack_up",

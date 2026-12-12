@@ -46,6 +46,10 @@ async function pickFlow(){
   for(let y=0;y<info.height*.45;y++)for(let x=Math.floor(info.width*.85);x<info.width;x++){const i=(y*info.width+x)*4;if(data[i]>225&&data[i+1]>225&&data[i+2]>225)data[i+3]=0;}
   await s(data,{raw:info}).png().toFile(FIN+'kazan_empty.tmp.png');fs.renameSync(FIN+'kazan_empty.tmp.png',FIN+'kazan_empty.png');}
  const basin='Design/Games/wash/art/flow_v1/basin_1_cut.png';if(fs.existsSync(basin))fs.copyFileSync(basin,FIN+'basin.png');
+ // v2 (user, 2026-12-12: the old cook bowl stood out of the style; a sink instead of the basin): a sink unit, a piala and
+ // the plate of the fruit level — one blue-ornament set. Trimmed: the contact point is the picture's bottom.
+ for(const [src,name] of [[FIN+'flow_v2/sink_cabinet_1_cut.png','sink.png'],[FIN+'flow_v2/piala_1_cut.png','piala.png'],['Design/Games/wash/art_fruits/flow_v1/fruit_plate_2_cut.png','plate.png']])
+  if(fs.existsSync(src))await s(src).trim({threshold:1}).png().toFile(FIN+name);
  const a=JSON.parse(fs.readFileSync(FLOW+'tap_1_cut.json','utf8')).rect,b=JSON.parse(fs.readFileSync(FLOW+'tap_open_1_cut.json','utf8')).rect;
  const x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1]),x1=Math.max(a[0]+a[2],b[0]+b[2]),y1=Math.max(a[1]+a[3],b[1]+b[3]);
  for(const [r,src,out] of [[a,'tap_1_cut.png','tap.png'],[b,'tap_open_1_cut.png','tap_open.png']])
@@ -64,6 +68,7 @@ async function pickFlow(){
  for(const [i,seed] of [[1,13],[2,31],[3,43]])await put(`soot${i}.png`,o=>s(soot(seed)).png().toFile(o));
  await put('st_drop.png',o=>s(drop).png().toFile(o));
  await put('basin.png',o=>s(T+'basin.png').toFile(o));
+ for(const n of ['sink.png','piala.png','plate.png'])if(fs.existsSync(FIN+n))fs.copyFileSync(FIN+n,OUT+n);
  await put('rag.png',o=>s(T+'towel.png').toFile(o));
  // the kazan, emptied: the oil (warm yellow) becomes the dark iron inside
  await put('kazan_empty.png',async o=>{const {data,info}=await s(C+'kazan.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});

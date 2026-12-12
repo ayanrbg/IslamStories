@@ -142,10 +142,11 @@ namespace FairyTales.Lessons.Play
         public override void OnDown(Vector2 p)
         {
             if (_held != null) return;
-            for (int i = _left.Count - 1; i >= 0; i--)
+            // The topmost under the finger; in a stack, where things overlap (dishes in the sink), the one that goes next.
+            int hit = D.stack && _left.Count > 0 && _left[0].Contains(p) ? 0 : _left.FindLastIndex(it => it.Contains(p));
+            if (hit >= 0)
             {
-                if (!_left[i].Contains(p)) continue;
-                _held = _left[i];
+                _held = _left[hit];
                 // The item jumps a little above the finger, so the finger does not hide it.
                 _grabOffset = _held.Pos - p + new Vector2(0f, -_held.Size.y * 0.15f);
                 _downAt = p;
