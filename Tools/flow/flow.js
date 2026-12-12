@@ -12,6 +12,7 @@
 //       --out <dir>        output folder (default Tools/flow/out)
 //       --name <base>      file base name (default from the prompt)
 //       --cut              also cut the background out: Tools/art/cutout.js --paper (<name>_cut.png + _check)
+//       --no-open          don't open the result for the user (batches: open one overview sheet at the end instead)
 //       --account <email>  use this account (default: the active one, rotating on limits)
 //   node flow.js login [label]                  open a fresh profile on Google sign-in; log in by hand
 //   node flow.js accounts                       list accounts, which is active, which hit a limit
@@ -466,6 +467,11 @@ async function cmdGen(prompt, o) {
       await exportCookies(ctx, email);
       state.accounts[email].lastUsed = new Date().toISOString(); saveState(state);
       for (const f of files) console.log(f);
+      // the user checks every result: open it (the sheet when there are several) in the default viewer
+      if (!o['no-open']) {
+        const show = files.length > 1 ? path.join(out, `${name}_sheet.png`) : files[0];
+        spawn('cmd.exe', ['/c', `start "" "${show}"`], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
+      }
       return;
     } finally {
       await browser.close().catch(() => {}); // disconnects; Chrome keeps running
@@ -480,7 +486,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (!a.startsWith('--')) { pos.push(a); continue; }
     const k = a.slice(2);
-    if (k === 'cut') { o.cut = true; continue; }
+    if (k === 'cut' || k === 'no-open') { o[k] = true; continue; }
     const v = argv[++i];
     if (k === 'ref') (o.ref ??= []).push(v); else o[k] = v;
   }
