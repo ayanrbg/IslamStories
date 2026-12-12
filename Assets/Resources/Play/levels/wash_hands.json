@@ -87,52 +87,22 @@
       "still": true
     },
     {
-      "id": "m_r1",
-      "sprite": "mud1",
-      "x": 200,
-      "y": -700,
-      "w": 110,
-      "shadow": false
+      "id": "l_r",
+      "sprite": "dirt_hand_r",
+      "x": 250,
+      "y": -770,
+      "w": 400,
+      "shadow": false,
+      "on": "hand_r"
     },
     {
-      "id": "m_r2",
-      "sprite": "mud2",
-      "x": 330,
-      "y": -630,
-      "w": 100,
-      "shadow": false
-    },
-    {
-      "id": "m_r3",
-      "sprite": "mud3",
-      "x": 255,
-      "y": -560,
-      "w": 90,
-      "shadow": false
-    },
-    {
-      "id": "m_l1",
-      "sprite": "mud1",
-      "x": -200,
-      "y": -700,
-      "w": 110,
-      "shadow": false
-    },
-    {
-      "id": "m_l2",
-      "sprite": "mud2",
-      "x": -330,
-      "y": -630,
-      "w": 100,
-      "shadow": false
-    },
-    {
-      "id": "m_l3",
-      "sprite": "mud3",
-      "x": -255,
-      "y": -560,
-      "w": 90,
-      "shadow": false
+      "id": "l_l",
+      "sprite": "dirt_hand_l",
+      "x": -250,
+      "y": -770,
+      "w": 400,
+      "shadow": false,
+      "on": "hand_l"
     },
     {
       "id": "f_r1",
@@ -306,34 +276,32 @@
       "tool": "soap",
       "target": "hand_r",
       "items": [
-        "m_r1",
-        "m_r2",
-        "m_r3"
+        "l_r"
       ],
-      "become": [
+      "fx": "foam",
+      "say": "right",
+      "erase": true,
+      "showAfter": [
         "f_r1",
         "f_r2",
         "f_r3"
-      ],
-      "fx": "foam",
-      "say": "right"
+      ]
     },
     {
       "type": "scrub",
       "tool": "soap",
       "target": "hand_l",
       "items": [
-        "m_l1",
-        "m_l2",
-        "m_l3"
+        "l_l"
       ],
-      "become": [
+      "fx": "foam",
+      "say": "left",
+      "erase": true,
+      "showAfter": [
         "f_l1",
         "f_l2",
         "f_l3"
-      ],
-      "fx": "foam",
-      "say": "left"
+      ]
     },
     {
       "type": "tap",

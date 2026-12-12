@@ -1,4 +1,4 @@
-// Stand-in art for «Моем: руки перед едой» → Assets/Resources/Play/wash/art/.
+// Art for «Моем: руки перед едой» → Assets/Resources/Play/wash/art/.
 // Old «Чистота» sprites + mud, foam, bubble drawn here. Final sprites (user, Google Flow) go to Design/Games/wash/art/
 // under the same names and replace these (a file there wins).
 const s=require(process.cwd()+'/Tools/art/node_modules/sharp');
@@ -15,7 +15,24 @@ const mud=(seed)=>{const q=rnd(seed);let b=`<path d="${blob(110,90,70,9,seed)}" 
 const foam=(seed,n)=>{const q=rnd(seed);let b='';const c=[];for(let i=0;i<n;i++)c.push([150+(q()-.5)*170,115+(q()-.5)*90,26+q()*30]);
  c.sort((a,b)=>a[1]-b[1]);for(const [x,y,r] of c)b+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" stroke="#9fd4ec" stroke-width="5"/><circle cx="${x-r*.35}" cy="${y-r*.35}" r="${r*.18}" fill="#e3f5ff"/>`;return svg(300,230,b)};
 const bubble=svg(220,220,`<circle cx="110" cy="110" r="96" fill="#dff4ff" fill-opacity=".45" stroke="#6fc0e6" stroke-width="9"/><path d="M 52 92 A 62 62 0 0 1 96 48" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="150" cy="156" r="9" fill="#fff" opacity=".9"/>`);
+// The Flow (Nano Banana 3) set, chosen variants → Design/Games/wash/art/<name> (trimmed: the contact point is the bottom).
+const FLOW=FIN+'flow_v1/';
+const PICK={'hand_r.png':'palm_right_1','hand_l.png':'palm_left_1','basin.png':'basin_1','kumgan.png':'kumgan_1','soap.png':'soap_1',
+ 'towel.png':'towel_1','foam1.png':'foam_1','foam2.png':'foam_2','bubble.png':'bubble_1'};
+// The dirt on the palms: Nano Banana 3 edits of the same pictures (flow_v2) → layers exactly over the hands (Tools/art/dirt_layer.js);
+// the soap rubs them off where it goes (scrub + erase).
+const DIRTY={'hand_r.png':'palm_right_dirty_1','hand_l.png':'palm_left_dirty_1'};
+async function pickFlow(){
+ for(const [name,src] of Object.entries(PICK))if(fs.existsSync(FLOW+src+'_cut.png'))await s(FLOW+src+'_cut.png').trim({threshold:1}).png().toFile(FIN+name);
+ if(fs.existsSync(FLOW+'bathroom_wall_2k.png'))await s(FLOW+'bathroom_wall_2k.png').jpeg({quality:90}).toFile(FIN+'bath_wall.jpg');
+ const drops='Design/Games/wash/art_fruits/flow_v1/drops_1_cut.png';if(fs.existsSync(drops))await s(drops).trim({threshold:1}).png().toFile(FIN+'drop.png');
+ const {dirtLayer}=require(process.cwd()+'/Tools/art/dirt_layer.js');
+ for(const [name,dirty] of Object.entries(DIRTY)){const src=FLOW+PICK[name],d=FIN+'flow_v2/'+dirty+'.png';
+  if(fs.existsSync(d))await dirtLayer({clean:src+'.png',cut:src+'_cut.png',dirty:d,sprite:FIN+name,out:FIN+'dirt_'+name,threshold:45});}
+}
 (async()=>{
+ await pickFlow();
+ for(const n of ['dirt_hand_r.png','dirt_hand_l.png'])if(fs.existsSync(FIN+n))fs.copyFileSync(FIN+n,OUT+n);
  const put=async(name,make)=>{const fin=FIN+name;if(fs.existsSync(fin)){fs.copyFileSync(fin,OUT+name);return}await make(OUT+name)};
  await put('hand_r.png',o=>s(T+'hand.png').toFile(o));
  await put('hand_l.png',o=>s(T+'hand.png').flop().toFile(o));
