@@ -7,6 +7,8 @@
 //       --n <1-4>          images per prompt (default 1)
 //       --aspect <a:b>     1:1 (default), 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 4:5, 5:4, 21:9, 1:4, 4:1, 1:8, 8:1
 //       --model <name>     model as written in Flow (default "Nano Banana 3")
+//       --res <1K|2K>      resolution (default 1K = 1024 px; 2K = 2048 px for backgrounds and anything
+//                          that needs detail — only on the paid account, free ones fall back to 1K)
 //       --out <dir>        output folder (default Tools/flow/out)
 //       --name <base>      file base name (default from the prompt)
 //       --cut              also cut the background out: Tools/art/cutout.js --paper (<name>_cut.png + _check)
@@ -14,6 +16,7 @@
 //   node flow.js login [label]                  open a fresh profile on Google sign-in; log in by hand
 //   node flow.js accounts                       list accounts, which is active, which hit a limit
 //   node flow.js use <email>                    make this account active
+//   node flow.js primary <email|none>           account always tried first (the paid one); others only while it is limited
 //   node flow.js reset [email]                  clear the "limit reached" mark (all accounts if none given)
 //   node flow.js shot <out.png>                 screenshot of the Flow tab (to see what went wrong)
 //   node flow.js close                          close the automation Chrome
@@ -140,6 +143,11 @@ function pickAccount(state, wanted) {
   const ok = e => !(state.accounts[e].limitUntil > Date.now());
   const all = Object.keys(state.accounts);
   if (!all.length) throw new Error('no accounts yet; run: node flow.js login');
+  // the primary account (paid plan) always comes first; the others only while it is limited
+  if (state.primary && state.accounts[state.primary] && ok(state.primary)) {
+    if (state.active !== state.primary) { state.active = state.primary; saveState(state); }
+    return state.primary;
+  }
   if (state.active && state.accounts[state.active] && ok(state.active)) return state.active;
   const next = all.find(ok);
   if (!next) {
@@ -239,28 +247,38 @@ async function settingsChip(p) {
   return p.locator('button').filter({ hasText: /x[1-4]\s*$/ }).last();
 }
 
-async function applySettings(p, { model, aspect, n }) {
+async function applySettings(p, { model, aspect, n, res }) {
   const chip = await settingsChip(p);
   const text = (await chip.innerText()).replace(/\s+/g, ' ');
   await chip.click(); await p.waitForTimeout(700);
   const img = p.getByText(/^(Изображение|Image)$/).first();
   if (await img.count()) { await img.click(); await p.waitForTimeout(300); }
   // aspect: the dropdown whose label is an a:b ratio
-  const ratioBtn = p.locator('button, [role=combobox]').filter({ hasText: /^\s*\S*\s*\d+:\d+\s*$/ }).first();
+  // (its text may carry icon ligatures like "crop_square" / "arrow_drop_down", so match loosely, but
+  // only a control with exactly one ratio in it — not the open menu with all of them)
+  const ratioBtn = p.locator('.cdk-overlay-pane button, .cdk-overlay-pane [role=combobox]')
+    .filter({ hasText: /\b\d{1,2}:\d{1,2}\b/ })
+    .filter({ hasNotText: /\d{1,2}:\d{1,2}[\s\S]*\d{1,2}:\d{1,2}/ }).first();
+  const curRatio = async () => (((await ratioBtn.innerText().catch(() => '')) || '').match(/\d{1,2}:\d{1,2}/) || [])[0];
   if (await ratioBtn.count()) {
-    const cur = ((await ratioBtn.innerText()).match(/\d+:\d+/) || [])[0];
-    if (cur !== aspect) {
-      await ratioBtn.click(); await p.waitForTimeout(500);
-      await p.locator('[role=menu] *, [role=listbox] *').filter({ hasText: new RegExp('^' + aspect.replace(':', '\\:') + '$') }).last().click();
-      await p.waitForTimeout(400);
+    if (await curRatio() !== aspect) {
+      await ratioBtn.click(); await p.waitForTimeout(600);
+      await p.locator('[role=menu] *, [role=listbox] *').filter({ hasText: new RegExp('^\\s*' + aspect.replace(':', '\\:') + '\\s*$') }).last().click();
+      await p.waitForTimeout(500);
     }
-  }
+    const now = await curRatio();
+    if (now !== aspect) throw new Error(`aspect did not apply: wanted ${aspect}, the panel shows ${now}`);
+  } else if (aspect !== '1:1') throw new Error('aspect control not found in the settings panel');
   if (!text.includes(model)) {
     const modelBtn = p.locator('button, [role=combobox]').filter({ hasText: /Nano Banana|Imagen|Gemini|GPT|Seedream/ }).last();
     await modelBtn.click(); await p.waitForTimeout(500);
     await p.locator('[role=menu] *, [role=listbox] *, [role=option]').filter({ hasText: model }).last().click();
     await p.waitForTimeout(400);
   }
+  // resolution: paid plans show a 1K / 2K switch (free plans have none — 1K only)
+  const resBtn = p.locator('.cdk-overlay-pane button, .cdk-overlay-pane [role=radio], .cdk-overlay-pane [role=tab]').filter({ hasText: new RegExp(`^\\s*${res}\\s*$`) }).last();
+  if (await resBtn.isVisible().catch(() => false)) { await resBtn.click(); await p.waitForTimeout(300); }
+  else if (res !== '1K') log(`${res} is not offered on this account (free plan) — getting 1K`);
   await p.getByText(`x${n}`, { exact: true }).last().click(); await p.waitForTimeout(300);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   const after = (await (await settingsChip(p)).innerText()).replace(/\s+/g, ' ');
@@ -332,35 +350,43 @@ async function attachRef(p, file, tmpDir) {
   await p.keyboard.press('Escape').catch(() => {});
 }
 
-const tileIds = p => p.evaluate(() => [...document.querySelectorAll('img[data-media-id]')].map(e => e.dataset.mediaId));
-const pageTexts = p => p.evaluate(() => [...document.querySelectorAll('[role=alert], [role=status], mat-snack-bar-container, .mat-mdc-snack-bar-container, flow-grid-tile-container, [class*=toast], [class*=error]')]
+// The project grid is a virtual scroller, newest first: tiles further down are rendered only when in
+// view, so "ids not seen before" is NOT a safe test for new images (old tiles pop into the DOM when
+// the grid re-lays out). New results are the tiles ABOVE the tile that was first before submitting.
+const scrollGridTop = p => p.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; });
+const gridTiles = p => p.evaluate(() => [...document.querySelectorAll('flow-grid-tile-container')].map(t => {
+  const img = t.querySelector('img[data-media-id]');
+  return { id: img ? img.dataset.mediaId : null, text: t.innerText.trim(), ready: !!img && img.complete && img.naturalWidth > 0 };
+}));
+const toastTexts = p => p.evaluate(() => [...document.querySelectorAll('[role=alert], mat-snack-bar-container, .mat-mdc-snack-bar-container, [class*=toast]')]
   .map(e => e.innerText.trim()).filter(Boolean));
 
 async function generate(p, prompt, n) {
-  const before = new Set(await tileIds(p));
-  const textsBefore = new Set(await pageTexts(p));
+  await scrollGridTop(p); await p.waitForTimeout(600);
+  const anchor = ((await gridTiles(p))[0] || {}).id || null;   // newest tile before this prompt
+  const toastsBefore = new Set(await toastTexts(p));
   await p.locator('div.ProseMirror').click();
   await p.keyboard.insertText(prompt.replace(/\s*\n\s*/g, ' '));
   await p.waitForTimeout(400);
   await p.keyboard.press('Enter');
   const t0 = Date.now();
-  let fresh = [];
+  let fresh = [], fresh_ready = false;
   while (Date.now() - t0 < 300000) {
     await p.waitForTimeout(1500);
-    const newTexts = (await pageTexts(p)).filter(t => !textsBefore.has(t) && !/^\d+\s?%$/.test(t));
-    const msg = newTexts.find(t => LIMIT_RE.test(t)) || newTexts.find(t => ERROR_RE.test(t) && t.length < 400);
+    await scrollGridTop(p);
+    const list = await gridTiles(p);
+    const idx = anchor ? list.findIndex(t => t.id === anchor) : list.length;
+    if (idx < 0) continue;                                     // anchor not rendered this instant
+    const mine = list.slice(0, idx);
+    const texts = [...mine.map(t => t.text), ...(await toastTexts(p)).filter(t => !toastsBefore.has(t))].filter(t => t && !/^\d+\s?%$/.test(t));
+    const msg = texts.find(t => LIMIT_RE.test(t)) || texts.find(t => ERROR_RE.test(t) && t.length < 400);
     if (msg) return { error: msg, limit: LIMIT_RE.test(msg) };
-    fresh = (await tileIds(p)).filter(id => !before.has(id));
-    if (fresh.length >= n) {
-      const ready = await p.evaluate(ids => ids.every(id => {
-        const img = document.querySelector(`img[data-media-id="${id}"]`);
-        const tile = img && img.closest('flow-grid-tile-container');
-        return img && img.complete && img.naturalWidth > 0 && !/\d+\s?%/.test(tile ? tile.innerText : '');
-      }), fresh);
-      if (ready) break;
-    }
+    fresh = mine.filter(t => t.id).map(t => t.id);
+    fresh_ready = mine.length >= n && mine.every(t => t.id && t.ready && !/\d+\s?%/.test(t.text));
+    if (fresh.length >= n && fresh_ready) break;
   }
-  if (fresh.length < n) return { error: `timed out: ${fresh.length}/${n} images after ${(Date.now() - t0) / 1000}s` };
+  if (fresh.length < n || !fresh_ready) return { error: `timed out: ${fresh.length}/${n} images after ${(Date.now() - t0) / 1000}s` };
+  fresh = fresh.slice(0, n);
   await p.waitForTimeout(1500); // the tile swaps the blurred preview for the final image
   const urls = await p.evaluate(ids => ids.map(id => document.querySelector(`img[data-media-id="${id}"]`).src.replace(/=[^=/]*$/, '=s0-rp')), fresh);
   return { ids: fresh, urls, seconds: (Date.now() - t0) / 1000 };
@@ -388,6 +414,8 @@ async function cmdGen(prompt, o) {
   const n = Math.max(1, Math.min(4, +o.n || 1));
   const aspect = o.aspect || '1:1';
   const model = o.model || 'Nano Banana 3';
+  const res = String(o.res || '1K').toUpperCase();
+  if (!['1K', '2K', '4K'].includes(res)) throw new Error('--res is 1K, 2K or 4K');
   const out = path.resolve(o.out || path.join(__dirname, 'out'));
   const name = o.name || slug(prompt);
   const refs = (o.ref || []).map(f => path.resolve(f));
@@ -403,9 +431,9 @@ async function cmdGen(prompt, o) {
       const p = await flowPage(ctx);
       await openProject(p, state, email);
       await clearPrompt(p);
-      await applySettings(p, { model, aspect, n });
+      await applySettings(p, { model, aspect, n, res });
       for (const f of refs) await attachRef(p, f, tmpDir);
-      log(`${email}: generating ${n} × ${aspect} with ${model}${refs.length ? `, ${refs.length} ref(s)` : ''}`);
+      log(`${email}: generating ${n} × ${aspect} ${res} with ${model}${refs.length ? `, ${refs.length} ref(s)` : ''}`);
       const r = await generate(p, prompt, n);
       if (r.error) {
         const shot = path.join(out, `${name}_error.png`);
@@ -473,11 +501,15 @@ function parseArgs(argv) {
       for (const [e, a] of Object.entries(state.accounts)) {
         const lim = a.limitUntil > Date.now() ? `limit until ${new Date(a.limitUntil).toLocaleString()}` : 'ok';
         const here = fs.existsSync(path.join(PROFILES, a.label)) ? 'profile here' : 'from synced cookies';
-        console.log(`${e === state.active ? '*' : ' '} ${e}  [${a.label}]  ${lim}  (${here})${a.lastUsed ? '  last ' + a.lastUsed.slice(0, 16) : ''}`);
+        console.log(`${e === state.active ? '*' : ' '} ${e}  [${a.label}]${e === state.primary ? ' PRIMARY' : ''}  ${lim}  (${here})${a.lastUsed ? '  last ' + a.lastUsed.slice(0, 16) : ''}`);
       }
       break;
     case 'use':
       if (!state.accounts[pos[0]]) throw new Error('unknown account'); state.active = pos[0]; saveState(state); break;
+    case 'primary': // the account always tried first (paid plan); "none" to clear
+      if (pos[0] === 'none') delete state.primary;
+      else { if (!state.accounts[pos[0]]) throw new Error('unknown account'); state.primary = pos[0]; }
+      saveState(state); break;
     case 'reset':
       for (const [e, a] of Object.entries(state.accounts)) if (!pos[0] || e === pos[0]) delete a.limitUntil;
       saveState(state); break;
