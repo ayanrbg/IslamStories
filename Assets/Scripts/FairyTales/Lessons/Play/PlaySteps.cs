@@ -666,7 +666,11 @@ namespace FairyTales.Lessons.Play
                 _become.Add(D.become != null && i < D.become.Count ? S.Prop(D.become[i]) : null);
             }
             _left = _spots.Count;
+            if (D.erase)
+                foreach (var sp in _spots) _layers.Add(EraseLayer.Make(sp));
         }
+
+        private readonly List<EraseLayer> _layers = new();
 
         public override void OnDown(Vector2 p)
         {
@@ -699,6 +703,22 @@ namespace FairyTales.Lessons.Play
             {
                 if (_dirt[i] <= 0f) continue;
                 var sp = _spots[i];
+                if (D.erase)
+                {
+                    // A hole under the brush; the mud is gone when most of it is rubbed off.
+                    if (_layers[i] == null || !_layers[i].Rub(S, c, Reach, d)) continue;
+                    rubbing = true;
+                    if (_layers[i].Left > 0.15f) continue;
+                    _dirt[i] = 0f;
+                    sp.Puff();
+                    _left--;
+                    _cleaned++;
+                    if (_become[i] != null) _become[i].Pop();
+                    S.Fx("sparkle", sp.Center, 8);
+                    S.Sfx.Play("pop", 0.8f, 0.04f, 0.04f, 1f + _cleaned * 0.1f);
+                    _tool.Kick(0.12f);
+                    continue;
+                }
                 if ((sp.Center - c).magnitude > Reach + sp.Size.x * 0.4f) continue;
                 rubbing = true;
                 _dirt[i] -= d / Need;
@@ -750,7 +770,13 @@ namespace FairyTales.Lessons.Play
         {
             var pts = new List<Vector2> { _tool.Center };
             var dirty = new List<Vector2>();
-            for (int i = 0; i < _spots.Count; i++) if (_dirt[i] > 0f) dirty.Add(_spots[i].Center);
+            for (int i = 0; i < _spots.Count; i++)
+                if (_dirt[i] > 0f)
+                {
+                    // A layer: over the blots that are left, not the middle of the picture.
+                    if (D.erase && _layers[i] != null) dirty.AddRange(_layers[i].Blots(S, 3));
+                    else dirty.Add(_spots[i].Center);
+                }
             if (dirty.Count == 0 && Target != null) dirty.Add(Target.Center);
             foreach (var c in dirty)
             {
@@ -767,6 +793,112 @@ namespace FairyTales.Lessons.Play
         }
 
         public override Vector2 Focus => Target != null ? Target.Center : _spots.Count > 0 ? _spots[0].Center : _tool.Center;
+    }
+
+    /// <summary>
+    /// A picture rubbed off where the tool goes (scrub + erase): a writable copy of the prop's sprite whose alpha
+    /// drops in a soft circle under the brush. <see cref="Left"/> — how much of what was there at first is still there.
+    /// </summary>
+    public class EraseLayer
+    {
+        private const int MaxSide = 512, Grid = 8;
+        private Texture2D _tex;
+        private Color32[] _px;
+        private bool[] _was;
+        private int _w, _h, _total, _gone;
+        private PropView _prop;
+
+        public float Left => _total > 0 ? 1f - (float)_gone / _total : 0f;
+
+        public static EraseLayer Make(PropView prop)
+        {
+            var src = prop.Picture;
+            if (src == null) return null;
+            // The whole sprite, empty margins too: textureRect is only the opaque part (a tight sprite), but the Image draws rect.
+            var r = src.rect;
+            float k = Mathf.Min(1f, MaxSide / Mathf.Max(r.width, r.height));
+            var e = new EraseLayer { _prop = prop, _w = Mathf.Max(1, Mathf.RoundToInt(r.width * k)), _h = Mathf.Max(1, Mathf.RoundToInt(r.height * k)) };
+            // A readable copy through the GPU: the imported texture itself is not readable.
+            var rt = RenderTexture.GetTemporary(e._w, e._h, 0, RenderTextureFormat.ARGB32);
+            var ts = new Vector2(src.texture.width, src.texture.height);
+            Graphics.Blit(src.texture, rt, r.size / ts, r.position / ts);
+            var was = RenderTexture.active;
+            RenderTexture.active = rt;
+            e._tex = new Texture2D(e._w, e._h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            e._tex.ReadPixels(new Rect(0, 0, e._w, e._h), 0, 0);
+            e._tex.Apply();
+            RenderTexture.active = was;
+            RenderTexture.ReleaseTemporary(rt);
+            e._px = e._tex.GetPixels32();
+            e._was = new bool[e._px.Length];
+            for (int i = 0; i < e._px.Length; i++)
+                if (e._px[i].a > 64) { e._was[i] = true; e._total++; }
+            PropView.SetSprite(prop.Art, Sprite.Create(e._tex, new Rect(0, 0, e._w, e._h), new Vector2(0.5f, 0.5f), 100f));
+            return e;
+        }
+
+        private RectTransform Rt => _prop.Art.rectTransform;
+
+        private Vector2 ToPixel(PlayStage s, Vector2 stage)
+        {
+            var local = (Vector2)Rt.InverseTransformPoint(s.Main.TransformPoint(stage));
+            var rect = Rt.rect;
+            return new Vector2((local.x - rect.xMin) / rect.width * _w, (local.y - rect.yMin) / rect.height * _h);
+        }
+
+        private Vector2 ToStage(PlayStage s, Vector2 px)
+        {
+            var rect = Rt.rect;
+            var local = new Vector2(rect.xMin + px.x / _w * rect.width, rect.yMin + px.y / _h * rect.height);
+            return s.Main.InverseTransformPoint(Rt.TransformPoint(local));
+        }
+
+        /// <summary>Rubs a soft hole of <paramref name="reach"/> (stage units) at <paramref name="at"/>; false when nothing was under it.</summary>
+        public bool Rub(PlayStage s, Vector2 at, float reach, float travel)
+        {
+            var c = ToPixel(s, at);
+            float r = reach / Mathf.Max(1f, Rt.rect.width * Rt.lossyScale.x / s.Main.lossyScale.x) * _w;
+            if (c.x < -r || c.y < -r || c.x > _w + r || c.y > _h + r) return false;
+            // Two or three passes take the mud off; the edge of the brush only thins it.
+            float bite = Mathf.Clamp01(travel / 45f) * 0.55f;
+            int x0 = Mathf.Max(0, (int)(c.x - r)), x1 = Mathf.Min(_w - 1, (int)(c.x + r));
+            int y0 = Mathf.Max(0, (int)(c.y - r)), y1 = Mathf.Min(_h - 1, (int)(c.y + r));
+            bool any = false;
+            for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                int i = y * _w + x;
+                if (_px[i].a == 0) continue;
+                float dist = Mathf.Sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y)) / r;
+                if (dist >= 1f) continue;
+                float k = bite * (1f - dist * dist);
+                byte before = _px[i].a;
+                _px[i].a = (byte)Mathf.Max(0, before - Mathf.CeilToInt(255f * k));
+                any = true;
+                if (_was[i] && before > 64 && _px[i].a <= 64) _gone++;
+            }
+            if (any) { _tex.SetPixels32(_px); _tex.Apply(false); }
+            return any;
+        }
+
+        /// <summary>Where most of the picture is still left: up to <paramref name="n"/> spots, for the hint.</summary>
+        public List<Vector2> Blots(PlayStage s, int n)
+        {
+            var count = new int[Grid * Grid];
+            for (int y = 0; y < _h; y += 2)
+            for (int x = 0; x < _w; x += 2)
+                if (_was[y * _w + x] && _px[y * _w + x].a > 64) count[y * Grid / _h * Grid + x * Grid / _w]++;
+            var cells = new List<int>();
+            for (int i = 0; i < count.Length; i++) if (count[i] > 12) cells.Add(i);
+            cells.Sort((a, b) => count[b].CompareTo(count[a]));
+            var res = new List<Vector2>();
+            for (int k = 0; k < Mathf.Min(n, cells.Count); k++)
+            {
+                int cx = cells[k] % Grid, cy = cells[k] / Grid;
+                res.Add(ToStage(s, new Vector2((cx + 0.5f) * _w / Grid, (cy + 0.5f) * _h / Grid)));
+            }
+            return res;
+        }
     }
 
     // ─────────────────────────── swipe: cut, roll, wipe along a line ───────────────────────────

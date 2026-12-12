@@ -135,6 +135,9 @@ namespace FairyTales.Lessons.Play
         /// <summary>drag: the items stay in the target and go wherever it goes (fruit in a colander that is shaken next);
         /// a later drag takes them out again.</summary>
         public bool stick;
+        /// <summary>scrub: the items are layers (mud painted exactly over the lamb) rubbed off where the tool goes,
+        /// a hole under the brush at a time; the clean picture under them shows through.</summary>
+        public bool erase;
         /// <summary>tap: taps to finish.</summary>
         public int count = 3;
         /// <summary>rub / shake: finger travel to finish (world units); pour: seconds of pouring.</summary>

@@ -76,20 +76,50 @@
       "w": 761
     },
     {
-      "id": "m1",
-      "sprite": "mud",
-      "x": -198,
-      "y": -768,
-      "w": 173,
+      "id": "mud",
+      "sprite": "mud_layer",
+      "x": 0,
+      "y": -1020,
+      "w": 761,
       "shadow": false,
       "on": "lamb"
     },
     {
       "id": "f1",
       "sprite": "foam",
-      "x": -198,
-      "y": -764,
-      "w": 166,
+      "x": -161,
+      "y": -628,
+      "w": 140,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "f2",
+      "sprite": "foam",
+      "x": -293,
+      "y": -822,
+      "w": 140,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "f3",
+      "sprite": "foam",
+      "x": -49,
+      "y": -781,
+      "w": 140,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "f4",
+      "sprite": "foam",
+      "x": 211,
+      "y": -852,
+      "w": 140,
       "shadow": false,
       "hidden": true,
       "on": "lamb"
@@ -97,28 +127,9 @@
     {
       "id": "d1",
       "sprite": "drops",
-      "x": -210,
-      "y": -762,
-      "w": 102,
-      "shadow": false,
-      "hidden": true,
-      "on": "lamb"
-    },
-    {
-      "id": "m2",
-      "sprite": "mud",
-      "x": 54,
-      "y": -726,
-      "w": 153,
-      "shadow": false,
-      "on": "lamb"
-    },
-    {
-      "id": "f2",
-      "sprite": "foam",
-      "x": 54,
-      "y": -722,
-      "w": 146,
+      "x": -171,
+      "y": -611,
+      "w": 90,
       "shadow": false,
       "hidden": true,
       "on": "lamb"
@@ -126,28 +137,9 @@
     {
       "id": "d2",
       "sprite": "drops",
-      "x": 68,
-      "y": -720,
+      "x": -281,
+      "y": -805,
       "w": 90,
-      "shadow": false,
-      "hidden": true,
-      "on": "lamb"
-    },
-    {
-      "id": "m3",
-      "sprite": "mud",
-      "x": 222,
-      "y": -846,
-      "w": 137,
-      "shadow": false,
-      "on": "lamb"
-    },
-    {
-      "id": "f3",
-      "sprite": "foam",
-      "x": 222,
-      "y": -842,
-      "w": 131,
       "shadow": false,
       "hidden": true,
       "on": "lamb"
@@ -155,9 +147,19 @@
     {
       "id": "d3",
       "sprite": "drops",
-      "x": 210,
-      "y": -840,
-      "w": 81,
+      "x": -59,
+      "y": -764,
+      "w": 90,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "d4",
+      "sprite": "drops",
+      "x": 223,
+      "y": -835,
+      "w": 90,
       "shadow": false,
       "hidden": true,
       "on": "lamb"
@@ -179,17 +181,17 @@
       "tool": "brush",
       "target": "lamb",
       "items": [
-        "m1",
-        "m2",
-        "m3"
+        "mud"
       ],
-      "become": [
-        "f1",
-        "f2",
-        "f3"
-      ],
+      "erase": true,
       "fx": "foam",
       "say": "brush",
+      "showAfter": [
+        "f1",
+        "f2",
+        "f3",
+        "f4"
+      ],
       "hideAfter": [
         "brush"
       ]
@@ -201,13 +203,15 @@
       "items": [
         "f1",
         "f2",
-        "f3"
+        "f3",
+        "f4"
       ],
       "amount": 2.4,
       "showAfter": [
         "d1",
         "d2",
-        "d3"
+        "d3",
+        "d4"
       ],
       "say": "water_it"
     },
@@ -221,7 +225,8 @@
       "items": [
         "d1",
         "d2",
-        "d3"
+        "d3",
+        "d4"
       ],
       "fx": "dust",
       "say": "wipe",
