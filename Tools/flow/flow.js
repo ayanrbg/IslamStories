@@ -253,17 +253,15 @@ async function applySettings(p, { model, aspect, n, res }) {
   await chip.click(); await p.waitForTimeout(700);
   const img = p.getByText(/^(Изображение|Image)$/).first();
   if (await img.count()) { await img.click(); await p.waitForTimeout(300); }
-  // aspect: the dropdown whose label is an a:b ratio
-  // (its text may carry icon ligatures like "crop_square" / "arrow_drop_down", so match loosely, but
-  // only a control with exactly one ratio in it — not the open menu with all of them)
-  const ratioBtn = p.locator('.cdk-overlay-pane button, .cdk-overlay-pane [role=combobox]')
-    .filter({ hasText: /\b\d{1,2}:\d{1,2}\b/ })
-    .filter({ hasNotText: /\d{1,2}:\d{1,2}[\s\S]*\d{1,2}:\d{1,2}/ }).first();
-  const curRatio = async () => (((await ratioBtn.innerText().catch(() => '')) || '').match(/\d{1,2}:\d{1,2}/) || [])[0];
+  // aspect: Flow's own aspect-ratio menu trigger (aria-label "Соотношение сторон: 1:1")
+  const ratioBtn = p.locator('button.aspect-ratio-menu-trigger').last();
+  const curRatio = async () => ((((await ratioBtn.getAttribute('aria-label').catch(() => '')) || '') + ' ' +
+    ((await ratioBtn.innerText().catch(() => '')) || '')).match(/\d{1,2}:\d{1,2}/) || [])[0];
   if (await ratioBtn.count()) {
     if (await curRatio() !== aspect) {
       await ratioBtn.click(); await p.waitForTimeout(600);
-      await p.locator('[role=menu] *, [role=listbox] *').filter({ hasText: new RegExp('^\\s*' + aspect.replace(':', '\\:') + '\\s*$') }).last().click();
+      await p.locator('[role=menu] [role=menuitem], [role=menu] button, [role=listbox] [role=option]')
+        .filter({ hasText: new RegExp('(^|\\D)' + aspect.replace(':', '\\:') + '(\\D|$)') }).first().click();
       await p.waitForTimeout(500);
     }
     const now = await curRatio();
@@ -276,7 +274,8 @@ async function applySettings(p, { model, aspect, n, res }) {
     await p.waitForTimeout(400);
   }
   // resolution: paid plans show a 1K / 2K switch (free plans have none — 1K only)
-  const resBtn = p.locator('.cdk-overlay-pane button, .cdk-overlay-pane [role=radio], .cdk-overlay-pane [role=tab]').filter({ hasText: new RegExp(`^\\s*${res}\\s*$`) }).last();
+  const resBtn = p.locator('flow-toggles[aria-label*="Разрешение"] button[role=radio], flow-toggles[aria-label*="esolution"] button[role=radio]')
+    .filter({ hasText: new RegExp(`^\\s*${res}\\s*$`) }).first();
   if (await resBtn.isVisible().catch(() => false)) { await resBtn.click(); await p.waitForTimeout(300); }
   else if (res !== '1K') log(`${res} is not offered on this account (free plan) — getting 1K`);
   await p.getByText(`x${n}`, { exact: true }).last().click(); await p.waitForTimeout(300);
