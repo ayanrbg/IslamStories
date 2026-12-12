@@ -1,6 +1,7 @@
 // Stand-in art for «Моем: посуда после баурсаков» → Assets/Resources/Play/dishes/art/.
-// Cook sprites (plates, bowl, kazan without the oil) + a tap, water, sponge, rag, rack, leftovers drawn here.
-// Final sprites go to Design/Games/wash/art_dishes/ under the same names and replace these (a file there wins).
+// Cook sprites (plates, bowl) + a tap, water, sponge, rag, leftovers drawn here as stand-ins.
+// Final sprites go to Design/Games/wash/art_dishes/ under the same names and replace these (a file there wins);
+// pickFlow() fills that folder from the chosen Flow (Nano Banana 3) results in art_dishes/flow_v1/.
 const s=require(process.cwd()+'/Tools/art/node_modules/sharp');
 const fs=require('fs');
 const C='Assets/Resources/Play/cook/art/', T='Assets/Resources/Games/tahara/art/', OUT='Assets/Resources/Play/dishes/art/', FIN='Design/Games/wash/art_dishes/';
@@ -22,10 +23,6 @@ const water=svg(80,300,`<defs><linearGradient id="g" x1="0" x2="1"><stop offset=
  `<path d="M 22 0 L 58 0 L 62 300 L 18 300 Z" fill="url(#g)"/><path d="M 34 10 L 33 290" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="40 30" opacity=".9"/><path d="M 48 40 L 49 280" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="26 40" opacity=".8"/>`);
 const sponge=svg(260,170,`<rect x="12" y="34" width="236" height="122" rx="32" fill="#ffd94a" stroke="${INK}" stroke-width="9"/><path d="M 12 74 L 12 66 Q 12 34 44 34 L 216 34 Q 248 34 248 66 L 248 74 Z" fill="#58b85a" stroke="${INK}" stroke-width="8"/>`+
  [[70,110,9],[120,128,7],[170,104,10],[205,132,6],[95,138,5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e3b52c"/>`).join(''));
-// a wooden drying rack: a tray with pegs
-const rack=(()=>{let b=`<rect x="10" y="150" width="500" height="44" rx="18" fill="#c08850" stroke="${INK}" stroke-width="8"/><rect x="26" y="158" width="460" height="10" rx="5" fill="#dcae78"/>`;
- for(let i=0;i<9;i++){const x=40+i*55;b=`<rect x="${x-9}" y="30" width="18" height="128" rx="9" fill="#d9a46a" stroke="${INK}" stroke-width="6"/>`+b;}
- return svg(520,200,b)})();
 const blob=(cx,cy,r,n,seed,jit=.3,sq=.6)=>{const q=rnd(seed),pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r*(1-jit/2+q()*jit);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*sq])}
  let d=`M ${(pts[0][0]+pts[n-1][0])/2} ${(pts[0][1]+pts[n-1][1])/2}`;for(let i=0;i<n;i++){const p=pts[i],nx=pts[(i+1)%n];d+=` Q ${p[0]} ${p[1]} ${(p[0]+nx[0])/2} ${(p[1]+nx[1])/2}`}return d+' Z'};
 // leftovers on a plate: an oily smear with sugar crumbs; crumbs alone; burnt crust on the kazan (brown: shows on dark iron)
@@ -36,13 +33,32 @@ const soot=(seed)=>{const q=rnd(seed);let b=`<path d="${blob(110,80,85,9,seed,.3
 // the sticker: a smiling drop
 const drop=svg(360,420,`<path d="M 180 20 C 250 130 320 210 320 280 A 140 140 0 0 1 40 280 C 40 210 110 130 180 20 Z" fill="#6fc3ea" stroke="#2a78a8" stroke-width="12"/><path d="M 100 270 Q 100 210 140 160" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round" opacity=".85"/>`+
  `<circle cx="140" cy="300" r="14" fill="${INK}"/><circle cx="220" cy="300" r="14" fill="${INK}"/><path d="M 150 340 Q 180 366 210 340" stroke="${INK}" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="118" cy="330" r="14" fill="#ff9ab0" opacity=".7"/><circle cx="242" cy="330" r="14" fill="#ff9ab0" opacity=".7"/>`);
+// The chosen Flow variants → final names. The tap's two looks share one canvas (only the lever moves).
+const FLOW=FIN+'flow_v1/';
+const PICK={'sponge.png':'sponge_1_cut.png','kazan_empty.png':'kazan_empty_1_cut.png','smear1.png':'smear_1_cut.png','smear2.png':'smear_2_cut.png',
+ 'crumbs1.png':'crumbs_1_cut.png','crumbs2.png':'crumbs_2_cut.png','soot1.png':'soot_1_cut.png','soot2.png':'soot_2_cut.png','st_drop.png':'st_drop_1_cut.png'};
+async function pickFlow(){
+ fs.mkdirSync(FIN,{recursive:true});
+ for(const [name,src] of Object.entries(PICK))if(fs.existsSync(FLOW+src))fs.copyFileSync(FLOW+src,FIN+name);
+ if(fs.existsSync(FLOW+'soot_1_cut.png'))await s(FLOW+'soot_1_cut.png').flop().toFile(FIN+'soot3.png');
+ // The kazan's right handle keeps a speck of the white sheet inside its loop: clear near-white there.
+ {const {data,info}=await s(FIN+'kazan_empty.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  for(let y=0;y<info.height*.45;y++)for(let x=Math.floor(info.width*.85);x<info.width;x++){const i=(y*info.width+x)*4;if(data[i]>225&&data[i+1]>225&&data[i+2]>225)data[i+3]=0;}
+  await s(data,{raw:info}).png().toFile(FIN+'kazan_empty.tmp.png');fs.renameSync(FIN+'kazan_empty.tmp.png',FIN+'kazan_empty.png');}
+ const basin='Design/Games/wash/art/flow_v1/basin_1_cut.png';if(fs.existsSync(basin))fs.copyFileSync(basin,FIN+'basin.png');
+ const a=JSON.parse(fs.readFileSync(FLOW+'tap_1_cut.json','utf8')).rect,b=JSON.parse(fs.readFileSync(FLOW+'tap_open_1_cut.json','utf8')).rect;
+ const x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1]),x1=Math.max(a[0]+a[2],b[0]+b[2]),y1=Math.max(a[1]+a[3],b[1]+b[3]);
+ for(const [r,src,out] of [[a,'tap_1_cut.png','tap.png'],[b,'tap_open_1_cut.png','tap_open.png']])
+  await s({create:{width:x1-x0,height:y1-y0,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite([{input:FLOW+src,left:r[0]-x0,top:r[1]-y0}]).png().toFile(FIN+out);
+}
 (async()=>{
+ await pickFlow();
+ for(const f of fs.readdirSync(OUT))if(/^rack.png/.test(f))fs.unlinkSync(OUT+f);
  const put=async(name,make)=>{const fin=FIN+name;if(fs.existsSync(fin)){fs.copyFileSync(fin,OUT+name);return}await make(OUT+name)};
  await put('tap.png',o=>s(tap(false)).png().toFile(o));
  await put('tap_open.png',o=>s(tap(true)).png().toFile(o));
  await put('water.png',o=>s(water).png().toFile(o));
  await put('sponge.png',o=>s(sponge).png().toFile(o));
- await put('rack.png',o=>s(rack).png().toFile(o));
  for(const [i,seed] of [[1,7],[2,19]])await put(`smear${i}.png`,o=>s(smear(seed)).png().toFile(o));
  for(const [i,seed] of [[1,5],[2,29]])await put(`crumbs${i}.png`,o=>s(crumbs(seed)).png().toFile(o));
  for(const [i,seed] of [[1,13],[2,31],[3,43]])await put(`soot${i}.png`,o=>s(soot(seed)).png().toFile(o));

@@ -24,6 +24,8 @@ namespace FairyTales.Lessons.Play
         public bool Alive;
 
         public SoftSprite Soft => Art as SoftSprite;
+        /// <summary>The picture shown now.</summary>
+        public Sprite Picture => GetSprite(Art);
         /// <summary>The prop this one sits on (see <see cref="PlayPropData.on"/>), or null.</summary>
         public PropView Parent { get; private set; }
         public Vector2 Pos

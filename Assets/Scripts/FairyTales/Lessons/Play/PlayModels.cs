@@ -128,6 +128,10 @@ namespace FairyTales.Lessons.Play
         public string land = "on";
         /// <summary>drag: where each item lands, [dx, dy] from the target's contact point (auto if empty).</summary>
         public List<float[]> slots;
+        /// <summary>drag: build a stack (a pyramid of dishes) — the items go one by one in the order of <see cref="items"/>
+        /// onto their <see cref="slots"/>; a pale copy of the next one shows where it goes; another item goes back home
+        /// and the right one hops.</summary>
+        public bool stack;
         /// <summary>tap: taps to finish.</summary>
         public int count = 3;
         /// <summary>rub / shake: finger travel to finish (world units); pour: seconds of pouring.</summary>

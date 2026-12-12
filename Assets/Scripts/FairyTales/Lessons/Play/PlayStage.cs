@@ -541,6 +541,32 @@ namespace FairyTales.Lessons.Play
             if (layer != null) layer.Emit(at, p, count < 0 ? p.count : count, push, k);
         }
 
+        /// <summary>A pale see-through copy of <paramref name="like"/> standing at <paramref name="at"/> (its contact point): where it goes.
+        /// It breathes, so the eye finds it. Destroy it with <see cref="DropGhost"/>.</summary>
+        public Image Ghost(PropView like, Vector2 at)
+        {
+            var img = NewImage("Ghost_" + like.Id, _main, stretch: false);
+            img.raycastTarget = false;
+            img.sprite = like.Picture;
+            img.color = new Color(1f, 1f, 1f, 0f);
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = like.Size;
+            rt.anchoredPosition = at;
+            BringToFront(rt);
+            img.DOFade(0.45f, 0.3f).SetTarget(img);
+            rt.DOScale(1.05f, 0.55f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetTarget(img);
+            return img;
+        }
+
+        public void DropGhost(Image g)
+        {
+            if (g == null) return;
+            DOTween.Kill(g);
+            Destroy(g.gameObject);
+        }
+
         /// <summary>Puts the prop over the others (what the finger holds is on top), effects stay over all.</summary>
         public void BringToFront(PropView p)
         {

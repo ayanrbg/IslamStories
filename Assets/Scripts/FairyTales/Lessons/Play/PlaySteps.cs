@@ -92,8 +92,19 @@ namespace FairyTales.Lessons.Play
         private PropView _held;
         private Vector2 _grabOffset, _downAt;
         private bool _moved, _over;
+        private UnityEngine.UI.Image _ghost;
 
         public override bool Busy => _flying > 0 || _held != null;
+
+        /// <summary>A stack: a pale copy of the next item at its place.</summary>
+        private void NextGhost()
+        {
+            S.DropGhost(_ghost);
+            _ghost = null;
+            if (D.stack && _left.Count > 0) _ghost = S.Ghost(_left[0], _slots[Mathf.Min(_placed, _slots.Count - 1)]);
+        }
+
+        public override void Dispose() => S.DropGhost(_ghost);
 
         public override void Begin()
         {
@@ -116,6 +127,7 @@ namespace FairyTales.Lessons.Play
                     _slots.Add(t.Pos + new Vector2(x, D.land == "into" ? t.Size.y * 0.6f : t.Size.y * 0.25f));
                 }
             }
+            NextGhost();
         }
 
         private bool InZone(PropView item)
@@ -164,7 +176,16 @@ namespace FairyTales.Lessons.Play
             _held = null;
             item.Release();
             _over = false;
-            if (!_moved || InZone(item)) Place(item, _moved ? 70f : 220f, _moved ? 0.3f : 0.55f);
+            if (D.stack && item != _left[0])
+            {
+                // Not this one yet: it goes back, the one that goes next hops, its outline breathes.
+                S.Sfx.Play("back", 0.7f);
+                item.ReturnHome();
+                _left[0].Hop(80f);
+                if (_ghost != null) _ghost.rectTransform.DOPunchScale(Vector3.one * 0.12f, 0.35f).SetTarget(_ghost);
+            }
+            else if (!_moved || InZone(item) || (D.stack && (item.Pos - _slots[Mathf.Min(_placed, _slots.Count - 1)]).magnitude < item.Size.x * 0.8f))
+                Place(item, _moved ? 70f : 220f, _moved ? 0.3f : 0.55f);
             else
             {
                 S.Sfx.Play("back", 0.7f);
@@ -178,6 +199,13 @@ namespace FairyTales.Lessons.Play
             var slot = _slots[Mathf.Min(_placed, _slots.Count - 1)];
             _placed++;
             _flying++;
+            if (D.stack)
+            {
+                // The next outline shows once this one has landed (not under it in flight).
+                S.DropGhost(_ghost);
+                _ghost = null;
+                DOVirtual.DelayedCall(time + 0.05f, NextGhost).SetTarget(S);
+            }
             if (time > 0.4f) S.Sfx.Play("whoosh", 0.5f);
             if (D.land == "give")
             {
@@ -228,7 +256,7 @@ namespace FairyTales.Lessons.Play
             if (_left.Count == 0) return null;
             var item = _left[0];
             var from = item.Center;
-            var to = Target.Pos + new Vector2(0f, Target.Size.y * 0.6f);
+            var to = D.stack ? _slots[Mathf.Min(_placed, _slots.Count - 1)] + new Vector2(0f, item.Size.y * 0.5f) : Target.Pos + new Vector2(0f, Target.Size.y * 0.6f);
             var mid = (from + to) * 0.5f + new Vector2(0f, 160f);
             return Gesture.Path(1000f, from, mid, to);
         }

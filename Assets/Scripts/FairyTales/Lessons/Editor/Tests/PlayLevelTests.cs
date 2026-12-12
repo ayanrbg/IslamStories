@@ -114,6 +114,8 @@ namespace FairyTales.Lessons.EditorTools.Tests
                             Bad($"{at}: needs a tool"); break;
                         case "trace" when LetterBook.Find(s.letter) is not { strokes: { Count: > 0 } }:
                             Bad($"{at}: no strokes for letter {s.letter}"); break;
+                        case "drag" when s.stack && (s.slots == null || s.slots.Count < s.items.Count):
+                            Bad($"{at}: a stack needs a slot for every item"); break;
                         case "faucet" when s.from is not { Length: 2 } || s.to is not { Length: 2 }:
                             Bad($"{at}: needs from (the spout) and to (where the water lands)"); break;
                         case "swipe" when s.from is not { Length: 2 } || s.to is not { Length: 2 }:
