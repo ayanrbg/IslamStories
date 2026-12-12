@@ -1,0 +1,323 @@
+{
+  "id": "wash_fruits",
+  "art": [
+    "Play/fruits/art",
+    "Play/dishes/art",
+    "Play/wash/art",
+    "Play/cook/art"
+  ],
+  "backdrop": "#F6DCC8",
+  "startShot": "wide",
+  "endShot": "wide",
+  "begin": "bismillah",
+  "end": "alhamdulillah",
+  "sticker": {
+    "id": "pomegranate",
+    "sprite": "st_pomegranate",
+    "say": "st_pomegranate"
+  },
+  "shots": {
+    "wide": {
+      "x": 150,
+      "y": -290,
+      "h": 950,
+      "minW": 2100
+    },
+    "sink": {
+      "x": 480,
+      "y": -360,
+      "h": 820,
+      "minW": 1100
+    }
+  },
+  "props": [
+    {
+      "id": "wall",
+      "sprite": "kitchen",
+      "x": 0,
+      "y": -1100,
+      "w": 3600,
+      "shadow": false
+    },
+    {
+      "id": "tap",
+      "sprite": "tap",
+      "x": 361,
+      "y": -230,
+      "w": 330,
+      "shadow": false,
+      "states": {
+        "open": "tap_open",
+        "closed": "tap"
+      }
+    },
+    {
+      "id": "sink",
+      "sprite": "sink",
+      "x": 480,
+      "y": -1066,
+      "w": 720,
+      "shadow": false
+    },
+    {
+      "id": "colander",
+      "sprite": "colander",
+      "x": 480,
+      "y": -615,
+      "w": 360
+    },
+    {
+      "id": "basket",
+      "sprite": "basket",
+      "x": -600,
+      "y": -540,
+      "w": 480
+    },
+    {
+      "id": "plate",
+      "sprite": "fruit_plate",
+      "x": -80,
+      "y": -540,
+      "w": 440
+    },
+    {
+      "id": "apple",
+      "sprite": "apple",
+      "x": -730,
+      "y": -458,
+      "w": 145
+    },
+    {
+      "id": "d1",
+      "sprite": "dust1",
+      "x": -738,
+      "y": -393,
+      "w": 73,
+      "shadow": false,
+      "on": "apple"
+    },
+    {
+      "id": "w1",
+      "sprite": "drops",
+      "x": -715,
+      "y": -383,
+      "w": 52,
+      "shadow": false,
+      "hidden": true,
+      "on": "apple"
+    },
+    {
+      "id": "pear",
+      "sprite": "pear",
+      "x": -640,
+      "y": -458,
+      "w": 128
+    },
+    {
+      "id": "d2",
+      "sprite": "dust2",
+      "x": -630,
+      "y": -400,
+      "w": 64,
+      "shadow": false,
+      "on": "pear"
+    },
+    {
+      "id": "w2",
+      "sprite": "drops",
+      "x": -658,
+      "y": -390,
+      "w": 46,
+      "shadow": false,
+      "hidden": true,
+      "on": "pear"
+    },
+    {
+      "id": "pomegranate",
+      "sprite": "pomegranate",
+      "x": -548,
+      "y": -458,
+      "w": 150
+    },
+    {
+      "id": "d3",
+      "sprite": "dust1",
+      "x": -555,
+      "y": -390,
+      "w": 75,
+      "shadow": false,
+      "on": "pomegranate"
+    },
+    {
+      "id": "w3",
+      "sprite": "drops",
+      "x": -533,
+      "y": -380,
+      "w": 54,
+      "shadow": false,
+      "hidden": true,
+      "on": "pomegranate"
+    },
+    {
+      "id": "grapes",
+      "sprite": "grapes",
+      "x": -455,
+      "y": -458,
+      "w": 130
+    },
+    {
+      "id": "d4",
+      "sprite": "dust2",
+      "x": -445,
+      "y": -399,
+      "w": 65,
+      "shadow": false,
+      "on": "grapes"
+    },
+    {
+      "id": "w4",
+      "sprite": "drops",
+      "x": -472,
+      "y": -390,
+      "w": 47,
+      "shadow": false,
+      "hidden": true,
+      "on": "grapes"
+    },
+    {
+      "id": "water",
+      "sprite": "water",
+      "x": 480,
+      "y": -530,
+      "w": 70,
+      "shadow": false,
+      "hidden": true,
+      "idle": "flow",
+      "h": 300
+    }
+  ],
+  "steps": [
+    {
+      "type": "drag",
+      "shot": "wide",
+      "items": [
+        "apple",
+        "pear",
+        "pomegranate",
+        "grapes"
+      ],
+      "target": "colander",
+      "slots": [
+        [
+          -95,
+          92
+        ],
+        [
+          95,
+          92
+        ],
+        [
+          -30,
+          110
+        ],
+        [
+          40,
+          118
+        ]
+      ],
+      "stick": true,
+      "fx": "sparkle",
+      "say": "under_tap"
+    },
+    {
+      "type": "faucet",
+      "shot": "sink",
+      "target": "tap",
+      "state": "open",
+      "tool": "water",
+      "items": [
+        "d1",
+        "d2",
+        "d3",
+        "d4"
+      ],
+      "amount": 2.4,
+      "from": [
+        119,
+        4
+      ],
+      "to": [
+        119,
+        -300
+      ],
+      "showAfter": [
+        "w1",
+        "w2",
+        "w3",
+        "w4"
+      ],
+      "say": "open_tap"
+    },
+    {
+      "type": "faucet",
+      "target": "tap",
+      "state": "closed",
+      "tool": "water",
+      "from": [
+        119,
+        4
+      ],
+      "to": [
+        119,
+        -300
+      ],
+      "say": "close_tap"
+    },
+    {
+      "type": "shake",
+      "shot": "sink",
+      "tool": "colander",
+      "target": "sink",
+      "fx": "stream",
+      "amount": 1600,
+      "hideAfter": [
+        "w1",
+        "w2",
+        "w3",
+        "w4"
+      ],
+      "say": "shake"
+    },
+    {
+      "type": "drag",
+      "shot": "wide",
+      "items": [
+        "apple",
+        "pomegranate",
+        "pear",
+        "grapes"
+      ],
+      "target": "plate",
+      "slots": [
+        [
+          -82,
+          62
+        ],
+        [
+          82,
+          62
+        ],
+        [
+          0,
+          118
+        ],
+        [
+          0,
+          245
+        ]
+      ],
+      "stack": true,
+      "say": "stack_up"
+    }
+  ]
+}
