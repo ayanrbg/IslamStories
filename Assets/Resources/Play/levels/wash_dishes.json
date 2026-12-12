@@ -101,28 +101,10 @@
     },
     {
       "id": "k1",
-      "sprite": "soot1",
-      "x": -900,
-      "y": -522,
-      "w": 100,
-      "shadow": false,
-      "on": "kazan"
-    },
-    {
-      "id": "k2",
-      "sprite": "soot2",
-      "x": -705,
-      "y": -517,
-      "w": 92,
-      "shadow": false,
-      "on": "kazan"
-    },
-    {
-      "id": "k3",
-      "sprite": "soot3",
-      "x": -805,
-      "y": -505,
-      "w": 75,
+      "sprite": "dirt_kazan",
+      "x": -800,
+      "y": -540,
+      "w": 360,
       "shadow": false,
       "on": "kazan"
     },
@@ -144,10 +126,10 @@
     },
     {
       "id": "s1",
-      "sprite": "smear1",
+      "sprite": "dirt_plate1",
       "x": -430,
-      "y": -505,
-      "w": 100,
+      "y": -540,
+      "w": 280,
       "shadow": false,
       "on": "p1"
     },
@@ -170,10 +152,10 @@
     },
     {
       "id": "s2",
-      "sprite": "crumbs1",
+      "sprite": "dirt_plate2",
       "x": -150,
-      "y": -510,
-      "w": 100,
+      "y": -540,
+      "w": 220,
       "shadow": false,
       "on": "p2"
     },
@@ -196,10 +178,10 @@
     },
     {
       "id": "s3",
-      "sprite": "crumbs2",
+      "sprite": "dirt_piala",
       "x": 70,
-      "y": -462,
-      "w": 80,
+      "y": -540,
+      "w": 180,
       "shadow": false,
       "on": "bowl"
     },
@@ -257,7 +239,8 @@
         "f3"
       ],
       "fx": "foam",
-      "say": "scrub"
+      "say": "scrub",
+      "erase": true
     },
     {
       "type": "scrub",
@@ -268,15 +251,14 @@
       "tool": "rag",
       "target": "kazan",
       "items": [
-        "k1",
-        "k2",
-        "k3"
+        "k1"
       ],
       "fx": "dust",
       "say": "kazan",
       "hideAfter": [
         "rag"
-      ]
+      ],
+      "erase": true
     },
     {
       "type": "faucet",

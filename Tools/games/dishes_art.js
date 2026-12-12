@@ -54,6 +54,13 @@ async function pickFlow(){
  const x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1]),x1=Math.max(a[0]+a[2],b[0]+b[2]),y1=Math.max(a[1]+a[3],b[1]+b[3]);
  for(const [r,src,out] of [[a,'tap_1_cut.png','tap.png'],[b,'tap_open_1_cut.png','tap_open.png']])
   await s({create:{width:x1-x0,height:y1-y0,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite([{input:FLOW+src,left:r[0]-x0,top:r[1]-y0}]).png().toFile(FIN+out);
+ // v3: the dirt as layers exactly over the clean dishes (Tools/art/dirt_layer.js) from Nano Banana 3 edits of the same
+ // pictures (flow_v3): the sponge and the rag rub them off where they go (scrub + erase).
+ const {dirtLayer}=require(process.cwd()+'/Tools/art/dirt_layer.js');
+ const PL='Design/Games/wash/art_fruits/flow_v1/fruit_plate_2', V3=FIN+'flow_v3/';
+ for(const [clean,dirty,sprite,out] of [[PL,'plate_dirty_1','plate.png','dirt_plate1.png'],[PL,'plate_dirty_2','plate.png','dirt_plate2.png'],
+   [FIN+'flow_v2/piala_1','piala_dirty_2','piala.png','dirt_piala.png'],[FLOW+'kazan_empty_1','kazan_dirty_2','kazan_empty.png','dirt_kazan.png']])
+  if(fs.existsSync(V3+dirty+'.png'))await dirtLayer({clean:clean+'.png',cut:clean+'_cut.png',dirty:V3+dirty+'.png',sprite:FIN+sprite,out:FIN+out});
 }
 (async()=>{
  await pickFlow();
@@ -68,7 +75,7 @@ async function pickFlow(){
  for(const [i,seed] of [[1,13],[2,31],[3,43]])await put(`soot${i}.png`,o=>s(soot(seed)).png().toFile(o));
  await put('st_drop.png',o=>s(drop).png().toFile(o));
  await put('basin.png',o=>s(T+'basin.png').toFile(o));
- for(const n of ['sink.png','piala.png','plate.png'])if(fs.existsSync(FIN+n))fs.copyFileSync(FIN+n,OUT+n);
+ for(const n of ['sink.png','piala.png','plate.png','dirt_plate1.png','dirt_plate2.png','dirt_piala.png','dirt_kazan.png'])if(fs.existsSync(FIN+n))fs.copyFileSync(FIN+n,OUT+n);
  await put('rag.png',o=>s(T+'towel.png').toFile(o));
  // the kazan, emptied: the oil (warm yellow) becomes the dark iron inside
  await put('kazan_empty.png',async o=>{const {data,info}=await s(C+'kazan.png').ensureAlpha().raw().toBuffer({resolveWithObject:true});
