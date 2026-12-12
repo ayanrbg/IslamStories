@@ -132,6 +132,9 @@ namespace FairyTales.Lessons.Play
         /// onto their <see cref="slots"/>; a pale copy of the next one shows where it goes; another item goes back home
         /// and the right one hops.</summary>
         public bool stack;
+        /// <summary>drag: the items stay in the target and go wherever it goes (fruit in a colander that is shaken next);
+        /// a later drag takes them out again.</summary>
+        public bool stick;
         /// <summary>tap: taps to finish.</summary>
         public int count = 3;
         /// <summary>rub / shake: finger travel to finish (world units); pour: seconds of pouring.</summary>

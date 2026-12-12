@@ -150,6 +150,8 @@ namespace FairyTales.Lessons.Play
                 _grabOffset = _held.Pos - p + new Vector2(0f, -_held.Size.y * 0.15f);
                 _downAt = p;
                 _moved = false;
+                // Lifted out of what it sat in (a colander): it is on the stage again.
+                _held.Detach();
                 _held.Grab();
                 S.BringToFront(_held);
                 S.Sfx.Play("pick");
@@ -240,6 +242,7 @@ namespace FairyTales.Lessons.Play
                     S.Sfx.Play("plop");
                     Target.Kick(0.1f, Random.Range(-3f, 3f));
                     item.Home = slot;
+                    if (D.stick) item.AttachTo(Target);
                     _flying--;
                 });
             }

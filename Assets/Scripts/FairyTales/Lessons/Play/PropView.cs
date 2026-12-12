@@ -44,6 +44,19 @@ namespace FairyTales.Lessons.Play
             Pos = at;
             Home = at;
         }
+
+        /// <summary>Takes this prop out of the one it sits in, back onto the stage's layer, where it is now.</summary>
+        public void Detach()
+        {
+            if (Parent == null) return;
+            var at = Pos;
+            var top = Parent;
+            while (top.Parent != null) top = top.Parent;
+            Root.SetParent(top.Root.parent, false);
+            Root.anchorMin = Root.anchorMax = new Vector2(0.5f, 0.5f);
+            Parent = null;
+            Pos = at;
+        }
         public float Height => _hop + _arc + _lift * LiftHeight;
         /// <summary>The middle of the picture, in world units (where sparkles burst, where a hand points).</summary>
         public Vector2 Center => Pos + new Vector2(0f, Size.y * 0.5f + Height);
