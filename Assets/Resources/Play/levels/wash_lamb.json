@@ -1,0 +1,249 @@
+{
+  "id": "wash_lamb",
+  "art": [
+    "Play/lamb/art",
+    "Play/fruits/art",
+    "Play/wash/art"
+  ],
+  "backdrop": "#BFE6F7",
+  "startShot": "wide",
+  "endShot": "wide",
+  "begin": "bismillah",
+  "end": "alhamdulillah",
+  "sticker": {
+    "id": "lamb",
+    "sprite": "st_lamb",
+    "say": "st_lamb"
+  },
+  "shots": {
+    "wide": {
+      "x": 0,
+      "y": -440,
+      "h": 1260,
+      "minW": 2800
+    },
+    "close": {
+      "x": 0,
+      "y": -600,
+      "h": 1000,
+      "minW": 1600
+    }
+  },
+  "props": [
+    {
+      "id": "field",
+      "sprite": "steppe",
+      "x": 0,
+      "y": -1100,
+      "w": 3200,
+      "shadow": false
+    },
+    {
+      "id": "puddle",
+      "sprite": "puddle",
+      "x": -885,
+      "y": -1035,
+      "w": 304,
+      "shadow": false
+    },
+    {
+      "id": "bucket",
+      "sprite": "bucket",
+      "x": -495,
+      "y": -1026,
+      "w": 222
+    },
+    {
+      "id": "brush",
+      "sprite": "brush",
+      "x": 390,
+      "y": -1029,
+      "w": 232,
+      "idle": "alive"
+    },
+    {
+      "id": "hay",
+      "sprite": "hay",
+      "x": 975,
+      "y": -1029,
+      "w": 278
+    },
+    {
+      "id": "lamb",
+      "sprite": "lamb",
+      "x": 0,
+      "y": -1020,
+      "w": 761
+    },
+    {
+      "id": "m1",
+      "sprite": "mud",
+      "x": -198,
+      "y": -768,
+      "w": 173,
+      "shadow": false,
+      "on": "lamb"
+    },
+    {
+      "id": "f1",
+      "sprite": "foam",
+      "x": -198,
+      "y": -764,
+      "w": 166,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "d1",
+      "sprite": "drops",
+      "x": -210,
+      "y": -762,
+      "w": 102,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "m2",
+      "sprite": "mud",
+      "x": 54,
+      "y": -726,
+      "w": 153,
+      "shadow": false,
+      "on": "lamb"
+    },
+    {
+      "id": "f2",
+      "sprite": "foam",
+      "x": 54,
+      "y": -722,
+      "w": 146,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "d2",
+      "sprite": "drops",
+      "x": 68,
+      "y": -720,
+      "w": 90,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "m3",
+      "sprite": "mud",
+      "x": 222,
+      "y": -846,
+      "w": 137,
+      "shadow": false,
+      "on": "lamb"
+    },
+    {
+      "id": "f3",
+      "sprite": "foam",
+      "x": 222,
+      "y": -842,
+      "w": 131,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "d3",
+      "sprite": "drops",
+      "x": 210,
+      "y": -840,
+      "w": 81,
+      "shadow": false,
+      "hidden": true,
+      "on": "lamb"
+    },
+    {
+      "id": "towel",
+      "sprite": "towel",
+      "x": 430,
+      "y": -1030,
+      "w": 230,
+      "hidden": true,
+      "idle": "alive"
+    }
+  ],
+  "steps": [
+    {
+      "type": "scrub",
+      "shot": "close",
+      "tool": "brush",
+      "target": "lamb",
+      "items": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "become": [
+        "f1",
+        "f2",
+        "f3"
+      ],
+      "fx": "foam",
+      "say": "brush",
+      "hideAfter": [
+        "brush"
+      ]
+    },
+    {
+      "type": "pour",
+      "tool": "bucket",
+      "target": "lamb",
+      "items": [
+        "f1",
+        "f2",
+        "f3"
+      ],
+      "amount": 2.4,
+      "showAfter": [
+        "d1",
+        "d2",
+        "d3"
+      ],
+      "say": "water_it"
+    },
+    {
+      "type": "scrub",
+      "show": [
+        "towel"
+      ],
+      "tool": "towel",
+      "target": "lamb",
+      "items": [
+        "d1",
+        "d2",
+        "d3"
+      ],
+      "fx": "dust",
+      "say": "wipe",
+      "hideAfter": [
+        "towel"
+      ]
+    },
+    {
+      "type": "drag",
+      "shot": "wide",
+      "items": [
+        "hay"
+      ],
+      "target": "lamb",
+      "slots": [
+        [
+          450,
+          -12
+        ]
+      ],
+      "fx": "sparkle",
+      "say": "feed"
+    }
+  ]
+}
