@@ -22,5 +22,8 @@ if(require.main===module)(async()=>{
  const {dirtLayer}=require(process.cwd()+'/Tools/art/dirt_layer.js');
  await dirtLayer({clean:FLOW+'shelf_1.png',cut:FLOW+'shelf_1_cut.png',dirty:FIN+'flow_v2/shelf_dusty_1.png',sprite:FIN+'shelf.png',out:FIN+'dust_shelf.png',threshold:40});
  fs.copyFileSync(FIN+'dust_shelf.png',OUT+'dust_shelf.png');
+ // the toys in the box, the same way: a Nano Banana 3 edit of the empty box (flow_v2/toybox_full_1) → a layer over it
+ await dirtLayer({clean:FLOW+'toybox_1.png',cut:FLOW+'toybox_1_cut.png',dirty:FIN+'flow_v2/toybox_full_1.png',sprite:FIN+'toybox.png',out:FIN+'box_toys.png',threshold:40});
+ fs.copyFileSync(FIN+'box_toys.png',OUT+'box_toys.png');
  for(const f of fs.readdirSync(OUT).filter(f=>/\.(png|jpg)$/.test(f))){const m=await s(OUT+f).metadata();console.log(f,m.width,m.height,(m.width/m.height).toFixed(3));}
 })().catch(e=>{console.error(e);process.exit(1)});

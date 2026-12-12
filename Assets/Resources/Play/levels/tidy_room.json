@@ -1,0 +1,267 @@
+{
+  "id": "tidy_room",
+  "art": [
+    "Play/room/art",
+    "Play/wash/art"
+  ],
+  "backdrop": "#E9D2AE",
+  "startShot": "wide",
+  "endShot": "wide",
+  "begin": "bismillah",
+  "end": "alhamdulillah",
+  "sticker": {
+    "id": "rug",
+    "sprite": "st_rug",
+    "say": "st_rug"
+  },
+  "shots": {
+    "wide": {
+      "x": 0,
+      "y": -440,
+      "h": 1260,
+      "minW": 2800
+    },
+    "shelf": {
+      "x": 760,
+      "y": -560,
+      "h": 1020,
+      "minW": 1500
+    }
+  },
+  "props": [
+    {
+      "id": "room",
+      "sprite": "room",
+      "x": 0,
+      "y": -1100,
+      "w": 4000,
+      "shadow": false
+    },
+    {
+      "id": "shelf",
+      "sprite": "shelf",
+      "x": 760,
+      "y": -1000,
+      "w": 1181
+    },
+    {
+      "id": "dust",
+      "sprite": "dust_shelf",
+      "x": 760,
+      "y": -1000,
+      "w": 1181,
+      "shadow": false,
+      "on": "shelf"
+    },
+    {
+      "id": "quran",
+      "sprite": "quran",
+      "x": 400,
+      "y": -848,
+      "w": 170
+    },
+    {
+      "id": "rug",
+      "sprite": "rug_open",
+      "x": -380,
+      "y": -1065,
+      "w": 500,
+      "shadow": false
+    },
+    {
+      "id": "rug_folded",
+      "sprite": "rug_folded",
+      "x": -380,
+      "y": -1065,
+      "w": 280,
+      "hidden": true
+    },
+    {
+      "id": "toybox",
+      "sprite": "toybox",
+      "x": -1080,
+      "y": -1030,
+      "w": 560
+    },
+    {
+      "id": "box_toys",
+      "sprite": "box_toys",
+      "x": -1080,
+      "y": -1030,
+      "w": 560,
+      "shadow": false,
+      "hidden": true,
+      "on": "toybox"
+    },
+    {
+      "id": "blocks",
+      "sprite": "blocks",
+      "x": -740,
+      "y": -1040,
+      "w": 210
+    },
+    {
+      "id": "ball",
+      "sprite": "ball",
+      "x": -520,
+      "y": -1035,
+      "w": 190
+    },
+    {
+      "id": "teddy",
+      "sprite": "teddy",
+      "x": -230,
+      "y": -1010,
+      "w": 230
+    },
+    {
+      "id": "car",
+      "sprite": "car",
+      "x": 40,
+      "y": -1045,
+      "w": 230
+    },
+    {
+      "id": "book_red",
+      "sprite": "book_red",
+      "x": 250,
+      "y": -1040,
+      "w": 125
+    },
+    {
+      "id": "book_blue",
+      "sprite": "book_blue",
+      "x": 375,
+      "y": -1035,
+      "w": 130
+    },
+    {
+      "id": "book_yellow",
+      "sprite": "book_yellow",
+      "x": 500,
+      "y": -1040,
+      "w": 125
+    },
+    {
+      "id": "cloth",
+      "sprite": "cloth",
+      "x": 1180,
+      "y": -1040,
+      "w": 320,
+      "hidden": true,
+      "idle": "alive"
+    }
+  ],
+  "steps": [
+    {
+      "type": "drag",
+      "shot": "wide",
+      "items": [
+        "ball",
+        "teddy",
+        "blocks",
+        "car"
+      ],
+      "target": "toybox",
+      "land": "into",
+      "fx": "sparkle",
+      "say": "toys_box",
+      "showAfter": [
+        "box_toys"
+      ]
+    },
+    {
+      "type": "scrub",
+      "shot": "shelf",
+      "show": [
+        "cloth"
+      ],
+      "tool": "cloth",
+      "target": "shelf",
+      "items": [
+        "dust"
+      ],
+      "erase": true,
+      "fx": "dust",
+      "say": "wipe_shelf",
+      "hideAfter": [
+        "cloth"
+      ]
+    },
+    {
+      "type": "drag",
+      "items": [
+        "book_red",
+        "book_blue",
+        "book_yellow"
+      ],
+      "target": "shelf",
+      "slots": [
+        [
+          -330,
+          377
+        ],
+        [
+          -190,
+          377
+        ],
+        [
+          -50,
+          377
+        ]
+      ],
+      "stack": true,
+      "say": "books_shelf"
+    },
+    {
+      "type": "drag",
+      "items": [
+        "quran"
+      ],
+      "target": "shelf",
+      "slots": [
+        [
+          0,
+          616
+        ]
+      ],
+      "stack": true,
+      "say": "quran_up"
+    },
+    {
+      "type": "swipe",
+      "shot": "wide",
+      "target": "rug",
+      "from": [
+        -200,
+        110
+      ],
+      "to": [
+        200,
+        110
+      ],
+      "say": "fold_rug",
+      "hideAfter": [
+        "rug"
+      ],
+      "showAfter": [
+        "rug_folded"
+      ]
+    },
+    {
+      "type": "drag",
+      "items": [
+        "rug_folded"
+      ],
+      "target": "shelf",
+      "slots": [
+        [
+          -300,
+          152
+        ]
+      ],
+      "stack": true,
+      "say": "to_shelf"
+    }
+  ]
+}

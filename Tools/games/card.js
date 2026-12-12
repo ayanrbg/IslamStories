@@ -77,6 +77,18 @@ const LAYOUTS = {
       { id: 'dish', x: 0.88, y: 0.93, h: 0.18 },
     ],
   },
+  play_tidy: {
+    // The children's room: the toy box, the teddy and the ball, books and the Quran.
+    bg: 'Play/room/art/room.jpg', dirs: ['Play/room/art'],
+    crop: { left: 470, top: 240, width: 700, height: 509 },
+    stickers: [
+      { id: 'toybox', x: 0.19, y: 0.93, h: 0.38 },
+      { id: 'teddy', x: 0.45, y: 0.93, h: 0.48 },
+      { id: 'ball', x: 0.64, y: 0.94, h: 0.26 },
+      { id: 'book_red', x: 0.78, y: 0.93, h: 0.36 },
+      { id: 'quran', x: 0.9, y: 0.93, h: 0.42 },
+    ],
+  },
   letters: {
     // The mosque and its lit door, the courtyard floor below.
     crop: { left: 420, top: 330, width: 1100, height: 800 },

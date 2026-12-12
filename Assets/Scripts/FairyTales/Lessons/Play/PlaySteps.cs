@@ -708,7 +708,8 @@ namespace FairyTales.Lessons.Play
                     // A hole under the brush; the mud is gone when most of it is rubbed off.
                     if (_layers[i] == null || !_layers[i].Rub(S, c, Reach, d)) continue;
                     rubbing = true;
-                    if (_layers[i].Left > 0.15f) continue;
+                    // Three quarters rubbed off is enough: the rest goes with the sparkle (a big dusty shelf took too long at 85%).
+                    if (_layers[i].Left > 0.25f) continue;
                     _dirt[i] = 0f;
                     sp.Puff();
                     _left--;
